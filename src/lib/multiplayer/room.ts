@@ -13,6 +13,11 @@
 // SEATS: a player keeps their seat when their connection drops (connected:
 // false). Coming back within RECONNECT_GRACE_MS puts them right back, even
 // mid-game. Outside a game, a seat left empty longer than that is freed.
+// Coming back NEVER restarts your clock: you pick up with the time that was
+// left, so reloading the page can't buy extra thinking time.
+//
+// KICKED players are remembered (kickedIds) and can't take a seat again in
+// this room, so "Join room" or a reload doesn't undo the host's decision.
 //
 // Every player gets the SAME sequence of letter pairs (from the shared seed)
 // and plays their own game. Two modes (see lib/game/modes.ts):
@@ -59,6 +64,7 @@ export interface RoomState {
   seed: string | null; // decides the letter pairs (see lib/game/random.ts)
   mode: GameMode | null; // Streak (seconds per word) or Sprint; kept after a game so the host's last choice is remembered
   startedAt: number | null; // server time (ms) the game began; Sprint's shared clock counts from here
+  kickedIds: string[]; // players the host removed; they can't join this room again
 }
 
 /** Everything that can happen in a room. `now` is the server's clock in ms. */
@@ -81,8 +87,11 @@ export type RoomWords = Pick<WordData, "validation" | "eligiblePairs">;
 
 /** A brand-new, empty room. */
 export function createRoom(): RoomState {
-  return { phase: "lobby", players: [], hostId: null, seed: null, mode: null, startedAt: null };
+  return { phase: "lobby", players: [], hostId: null, seed: null, mode: null, startedAt: null, kickedIds: [] };
 }
+
+/** What a removed player is told when they try to come back. */
+export const KICKED_MESSAGE = "The host removed you from this room.";
 
 /** A player as they are in the lobby: no game state yet. */
 function lobbyPlayer(id: string, name: string): RoomPlayer {
@@ -116,17 +125,26 @@ export function cleanNickname(raw: string): string {
 }
 
 /**
- * When the server stops waiting for this player's answer (ms): the round's
- * time (Streak: from when this pair began; Sprint: from when the game began,
- * the same moment for everyone) plus a little grace for network delay. The
- * player's own screen runs out first, so the grace never gives anyone extra
- * thinking time.
+ * The moment (server ms) this player's time runs out: the round's time
+ * (Streak: from when this pair began; Sprint: from when the game began, the
+ * same moment for everyone). The player's screen counts down to this, also
+ * after a reload, and it's when a timed-out player counts as "out".
  */
-export function roundDeadline(player: RoomPlayer, state: Pick<RoomState, "mode" | "startedAt">): number | null {
+export function roundEndsAt(player: RoomPlayer, state: Pick<RoomState, "mode" | "startedAt">): number | null {
   if (player.status !== "playing" || state.mode === null) return null;
   const startedAt = isSprint(state.mode) ? state.startedAt : player.roundStartedAt;
   if (startedAt === null) return null;
-  return startedAt + modeSeconds(state.mode) * 1000 + TIMEOUT_GRACE_MS;
+  return startedAt + modeSeconds(state.mode) * 1000;
+}
+
+/**
+ * When the server stops waiting for this player's answer (ms): roundEndsAt
+ * plus a little grace for network delay. The player's own screen runs out
+ * first, so the grace never gives anyone extra thinking time.
+ */
+export function roundDeadline(player: RoomPlayer, state: Pick<RoomState, "mode" | "startedAt">): number | null {
+  const endsAt = roundEndsAt(player, state);
+  return endsAt === null ? null : endsAt + TIMEOUT_GRACE_MS;
 }
 
 /**
@@ -167,9 +185,23 @@ function updatePlayer(state: RoomState, id: string, update: (p: RoomPlayer) => R
   return { ...state, players: state.players.map((p) => (p.id === id ? update(p) : p)) };
 }
 
-/** Knock a player out. */
-function knockOut(player: RoomPlayer, reason: GameOverReason, now: number | null, input: string | null): RoomPlayer {
-  return { ...player, status: "out", gameOverReason: reason, outAt: now, lastInput: input, roundStartedAt: null };
+/**
+ * Knock a player out. `outAt` is the moment they went out; it breaks ties in
+ * Streak ("out later beats out earlier"), so every kind of knockout must use
+ * the same meaning: the moment the mistake happened, or for a timeout, the
+ * moment their time ran out (see timeOut below).
+ */
+function knockOut(player: RoomPlayer, reason: GameOverReason, outAt: number | null, input: string | null): RoomPlayer {
+  return { ...player, status: "out", gameOverReason: reason, outAt, lastInput: input, roundStartedAt: null };
+}
+
+/**
+ * Knock a player out for running out of time. They count as out at the
+ * moment their time ran out (roundEndsAt), whoever noticed it: their own
+ * screen, a late answer, or the server's clock a moment later.
+ */
+function timeOut(player: RoomPlayer, state: RoomState, input: string | null): RoomPlayer {
+  return knockOut(player, "TIMEOUT", roundEndsAt(player, state), input);
 }
 
 /** Free a seat; if it was the host's, the longest-waiting player takes over. */
@@ -205,22 +237,17 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       if (!name) return refuse("Please choose a nickname.");
 
       // Already has a seat: rename, and/or come back after a lost connection.
-      // Mid-game in Streak, a returning player gets a fresh round clock: their
-      // screen starts the round again, and the server's clock should match it.
-      // Sprint's clock is shared, so it keeps running; nobody gets extra time.
+      // The round clock is NOT touched: a returning player's screen resumes
+      // with the time that's left (see roundEndsAt). Restarting it here would
+      // let anyone reload the page, or just send "join" again, to get a fresh
+      // timer on a hard pair, forever.
       if (state.players.some((p) => p.id === event.playerId)) {
         return accept(
-          updatePlayer(state, event.playerId, (p) => ({
-            ...p,
-            name,
-            connected: true,
-            disconnectedAt: null,
-            roundStartedAt:
-              p.status === "playing" && state.mode !== null && !isSprint(state.mode) ? event.now : p.roundStartedAt,
-          })),
+          updatePlayer(state, event.playerId, (p) => ({ ...p, name, connected: true, disconnectedAt: null })),
         );
       }
 
+      if (state.kickedIds.includes(event.playerId)) return refuse(KICKED_MESSAGE);
       if (state.phase !== "lobby") return refuse("This game has already started.");
       if (state.players.length >= MAX_PLAYERS) return refuse(`This room is full (${MAX_PLAYERS} players).`);
 
@@ -251,7 +278,9 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       if (state.phase === "playing") return refuse("You can't remove players during a game.");
       if (event.targetId === event.playerId) return refuse("You can't remove yourself. Use Leave room instead.");
       if (!state.players.some((p) => p.id === event.targetId)) return accept(state);
-      return accept(removePlayer(state, event.targetId));
+      // Remember them, so they can't simply join again (see "join").
+      const removed = removePlayer(state, event.targetId);
+      return accept({ ...removed, kickedIds: [...removed.kickedIds, event.targetId] });
     }
 
     // --- The host starts the game ----------------------------------------------
@@ -291,7 +320,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       // Too late? The server's clock has the final say.
       const deadline = roundDeadline(player, state);
       if (deadline !== null && event.now > deadline) {
-        return accept(finishIfDone(updatePlayer(state, player.id, (p) => knockOut(p, "TIMEOUT", event.now, event.input))));
+        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, event.input))));
       }
 
       const result = validateAnswer({
@@ -329,7 +358,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.streak) {
         return accept(state);
       }
-      return accept(finishIfDone(updatePlayer(state, player.id, (p) => knockOut(p, "TIMEOUT", p.roundStartedAt, null))));
+      return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, null))));
     }
 
     // --- The server's clock: knock out anyone whose round has expired --------
@@ -341,7 +370,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       if (state.phase === "playing") {
         const players = state.players.map((p) => {
           const deadline = roundDeadline(p, state);
-          return deadline !== null && event.now > deadline ? knockOut(p, "TIMEOUT", event.now, null) : p;
+          return deadline !== null && event.now > deadline ? timeOut(p, state, null) : p;
         });
         return accept(finishIfDone({ ...state, players }));
       }

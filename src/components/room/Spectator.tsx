@@ -5,10 +5,12 @@
 // the lobby's player list, or the live standings of the game in progress.
 // When a running game goes back to the lobby, useRoom takes a seat for them
 // automatically; in a full lobby they can try again once someone leaves.
+// Someone the host REMOVED can't come back (the server refuses), so they get
+// a plain "you were removed" screen without a join button.
 // =============================================================================
 
 import { MAX_PLAYERS } from "@/lib/multiplayer/config";
-import type { RoomState } from "@/lib/multiplayer/room";
+import { KICKED_MESSAGE, type RoomState } from "@/lib/multiplayer/room";
 import { BackLink, Button, ScreenHeader } from "../ui";
 import { PlayerList } from "./PlayerList";
 import { Standings } from "./Standings";
@@ -21,6 +23,16 @@ export interface SpectatorProps {
 }
 
 export function Spectator({ code, room, reason, onRetry }: SpectatorProps) {
+  // Removed by the host: no way back in, so don't offer one.
+  if (reason === KICKED_MESSAGE) {
+    return (
+      <section className="flex w-full flex-col items-center gap-8 text-center">
+        <ScreenHeader title="You were removed" subtitle={`The host removed you from room ${code}.`} />
+        <BackLink>Home</BackLink>
+      </section>
+    );
+  }
+
   if (room.phase === "lobby") {
     const full = room.players.length >= MAX_PLAYERS;
     return (

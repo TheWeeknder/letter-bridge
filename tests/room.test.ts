@@ -8,6 +8,7 @@ import { MAX_PLAYERS, RECONNECT_GRACE_MS, TIMEOUT_GRACE_MS } from "@/lib/multipl
 import {
   cleanNickname,
   createRoom,
+  KICKED_MESSAGE,
   nextWakeup,
   placesFor,
   rankPlayers,
@@ -16,6 +17,7 @@ import {
   type RoomState,
   type RoomWords,
   roomReducer,
+  roundEndsAt,
 } from "@/lib/multiplayer/room";
 
 // A tiny dictionary with two letter pairs, so the right answer is obvious.
@@ -213,6 +215,28 @@ describe("timeouts and the server clock", () => {
     expect(player(after, "a")).toMatchObject({ status: "out", gameOverReason: "TIMEOUT" });
   });
 
+  it("a timeout counts as out when the time RAN OUT, however it was noticed", () => {
+    // 5s mode, round started at T0: the time ran out at T0+5000.
+    const reported = apply(playing, { type: "timeout", playerId: "a", round: 0 });
+    const lateAnswer = apply(playing, answer(playing, "a", T0 + 5000 + TIMEOUT_GRACE_MS + 1));
+    const serverClock = apply(playing, { type: "tick", now: T0 + 5000 + TIMEOUT_GRACE_MS + 1 });
+    for (const state of [reported, lateAnswer, serverClock]) {
+      expect(player(state, "a").outAt).toBe(T0 + 5000);
+    }
+  });
+
+  it("on equal points, whoever lasted longer ranks higher, even when one timed out", () => {
+    // Both score 0. Ann types a wrong word at T0+4000; Bo's time runs out at
+    // T0+5000. Bo lasted longer, so Bo must rank first. (A timeout used to be
+    // stamped with the round's START, T0, which ranked Bo last.)
+    const state = apply(
+      playing,
+      answer(playing, "a", T0 + 4000, "zebra"),
+      { type: "timeout", playerId: "b", round: 0 },
+    );
+    expect(rankPlayers(state.players, state.mode).map((p) => p.id)).toEqual(["b", "a"]);
+  });
+
   it("ignores a timeout for an old round", () => {
     const one = apply(playing, answer(playing, "a", T0 + 100));
     expect(apply(one, { type: "timeout", playerId: "a", round: 0 })).toEqual(one);
@@ -283,10 +307,29 @@ describe("lost connections and seats", () => {
     expect(back.players).toHaveLength(2);
   });
 
-  it("can come back mid-game, keeping the streak, with a fresh round clock", () => {
+  it("can come back mid-game, keeping the streak AND the running round clock", () => {
+    const one = apply(playing, answer(playing, "b", T0 + 1000)); // Bo's round 1 started at T0+1000
+    const back = apply(one, disconnect("b", T0 + 2000), join("b", "Bo", T0 + 4000));
+    expect(player(back, "b")).toMatchObject({ status: "playing", streak: 1, connected: true, roundStartedAt: T0 + 1000 });
+  });
+
+  it("reloading or re-joining never buys extra time on a hard pair", () => {
+    // Bo is stuck on round 0. Reloading the page (disconnect + join) or just
+    // sending "join" again must not move his deadline.
+    const reloaded = apply(playing, disconnect("b", T0 + 4000), join("b", "Bo", T0 + 4500));
+    const renamed = apply(playing, join("b", "Bobby", T0 + 4500));
+    for (const state of [reloaded, renamed]) {
+      expect(player(state, "b").roundStartedAt).toBe(T0);
+      // ...so the server's clock still knocks him out on the original schedule.
+      const tick = apply(state, { type: "tick", now: T0 + 5000 + TIMEOUT_GRACE_MS + 1 });
+      expect(player(tick, "b")).toMatchObject({ status: "out", gameOverReason: "TIMEOUT" });
+    }
+  });
+
+  it("roundEndsAt tells a returning player's screen when their time runs out", () => {
     const one = apply(playing, answer(playing, "b", T0 + 1000));
     const back = apply(one, disconnect("b", T0 + 2000), join("b", "Bo", T0 + 4000));
-    expect(player(back, "b")).toMatchObject({ status: "playing", streak: 1, connected: true, roundStartedAt: T0 + 4000 });
+    expect(roundEndsAt(player(back, "b"), back)).toBe(T0 + 1000 + 5000); // 5s mode, from the round's start
   });
 
   it("frees a lobby seat that stays empty past the grace period (and moves host on)", () => {
@@ -324,6 +367,30 @@ describe("kick", () => {
     expect(refusal(three, kick("b", "c"))).toMatch(/host/);
     expect(refusal(three, kick("a", "a"))).toMatch(/yourself/);
     expect(refusal(playing, kick("a", "b"))).toMatch(/during a game/);
+  });
+
+  it("a removed player can't simply join again (Join room button, reload, or rematch)", () => {
+    const kicked = apply(three, kick("a", "c"));
+    expect(kicked.kickedIds).toEqual(["c"]);
+    expect(refusal(kicked, join("c"))).toBe(KICKED_MESSAGE);
+  });
+
+  it("stays removed after a rematch", () => {
+    // Kicked on the results screen, then the host starts a rematch: the
+    // browser tries to rejoin automatically, and must still be refused.
+    const done = apply(
+      apply(three, start("a")),
+      { type: "timeout", playerId: "a", round: 0 },
+      { type: "timeout", playerId: "b", round: 0 },
+      { type: "timeout", playerId: "c", round: 0 },
+    );
+    const lobby = apply(done, kick("a", "c"), { type: "rematch", playerId: "a" });
+    expect(refusal(lobby, join("c"))).toBe(KICKED_MESSAGE);
+  });
+
+  it("other players can still join after someone is removed", () => {
+    const kicked = apply(three, kick("a", "c"));
+    expect(apply(kicked, join("d")).players.map((p) => p.id)).toEqual(["a", "b", "d"]);
   });
 });
 

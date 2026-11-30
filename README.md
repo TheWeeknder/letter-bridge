@@ -63,6 +63,7 @@ npm run dev      # start the game at http://localhost:3000
 | `npm run party:dev` | Start the multiplayer room server locally on port 8787 (run it next to `npm run dev`) |
 | `npm run dev:lan` / `npm run party:dev:lan` | The same two servers, reachable from phones on your Wi-Fi (see [Playing on a phone](#playing-on-a-phone)) |
 | `npm run party:check` | Type-check the room server |
+| `npm run typecheck` | Type-check everything: the app and the room server (also regenerates route types, so it works right after a fresh clone or pull) |
 | `npm run party:types` | Regenerate the room server's Cloudflare types (after changing `wrangler.jsonc`) |
 | `npm run party:deploy` | Deploy the room server to Cloudflare (needs your own Cloudflare account) |
 

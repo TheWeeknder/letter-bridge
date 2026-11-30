@@ -4,7 +4,7 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 
 ## Commands
 - `npm test`: run unit tests. **Never `npx vitest` directly**: on Windows a lowercase drive letter (`c:\…`) makes Vitest crash; `scripts/run-tests.mjs` fixes it. Filter with `npm test -- room`.
-- `npx tsc --noEmit`: typecheck the app. `npm run party:check`: typecheck the room server (separate tsconfig, Cloudflare types).
+- `npm run typecheck`: typecheck everything (regenerates route types, then the app, then the room server). Use this after a fresh clone or pull, where plain `tsc` fails on missing route types. Separately: `npx tsc --noEmit` (app) and `npm run party:check` (room server: separate tsconfig, Cloudflare types).
 - `npm run lint`, `npm run build`.
 - After adding or renaming a route, run `npx next typegen` so `PageProps<"/…">` types exist.
 - Local multiplayer needs **two** servers: `npm run dev` + `npm run party:dev` (port 8787). For phones on the same Wi-Fi: `npm run dev:lan` + `npm run party:dev:lan`.

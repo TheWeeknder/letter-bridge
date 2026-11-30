@@ -11,9 +11,10 @@
 //   if it knocks you out (e.g. your answer arrived too late), your screen
 //   follows.
 // - Everyone's game uses the room's seed, so you all get the same pairs.
-// - Sprint: the clock is shared. We work out how much of it is left from the
-//   server's start time and clock (serverOffset), so a reload mid-sprint
-//   picks up with the time that's really left, not a fresh 30 seconds.
+// - The clock comes from the SERVER: we work out how much of the current
+//   round is left from the server's times and clock (serverOffset). So a
+//   reload picks up with the time that's really left (in Streak: of this
+//   word; in Sprint: of the shared 30 seconds), never a fresh timer.
 //
 // The parent renders this with key={seed}, so every new game starts fresh.
 //
@@ -28,7 +29,7 @@ import { isSprint, modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { pointsLabel, scoreFor } from "@/lib/game/scoring";
 import type { WordData } from "@/lib/game/types";
 import { explainGameOver } from "@/lib/game/validator";
-import { placesFor, rankPlayers, type RoomState } from "@/lib/multiplayer/room";
+import { placesFor, rankPlayers, roundEndsAt, type RoomState } from "@/lib/multiplayer/room";
 import { PlayingScreen } from "../PlayingScreen";
 import { BackLink, Button, LinkButton, ScreenHeader } from "../ui";
 import { OpponentsStrip } from "./OpponentsStrip";
@@ -58,27 +59,30 @@ export function MultiplayerGame({
   const me = room.players.find((p) => p.id === myId);
   const sprint = room.mode !== null && isSprint(room.mode);
 
-  // Sprint: what's left of the shared clock, worked out ONCE when this game
-  // appears (lazy state, so it isn't recomputed on every render).
-  const [sprintSecondsLeft] = useState(() => {
-    if (!sprint || room.mode === null || room.startedAt === null) return undefined;
-    const endsAt = room.startedAt + modeSeconds(room.mode) * 1000;
-    const secondsLeft = (endsAt - (Date.now() + serverOffset)) / 1000;
-    return Math.min(modeSeconds(room.mode), Math.max(0, secondsLeft));
+  // What's left of my current round on the server's clock, worked out ONCE
+  // when this game appears (lazy state, so it isn't recomputed on every
+  // render). For a brand-new game that's (almost) the full time; after a
+  // reload it's whatever was left. 0 means time already ran out: the screen
+  // times out at once and the server agrees.
+  const [secondsLeft] = useState(() => {
+    if (!me || room.mode === null) return undefined;
+    const endsAt = roundEndsAt(me, room);
+    if (endsAt === null) return undefined;
+    const left = (endsAt - (Date.now() + serverOffset)) / 1000;
+    return Math.min(modeSeconds(room.mode), Math.max(0, left));
   });
 
   const game = useGame(data, {
-    // Pick up where the server says we are: round 0 for a new game, or our
-    // streak, words and pair if we're coming back after a reload. A sprint
-    // always resumes, so its clock matches the shared one.
+    // Pick up exactly where the server says we are: our streak, words, pair
+    // and the time left on the clock. For a new game that's round 0.
     autoStart:
       room.seed && room.mode
         ? {
             seed: room.seed,
             mode: room.mode,
             resume:
-              me && me.pair && (sprint || me.streak > 0 || me.usedWords.length > 0)
-                ? { streak: me.streak, usedWords: me.usedWords, pair: me.pair, secondsLeft: sprintSecondsLeft }
+              me && me.status === "playing" && me.pair
+                ? { streak: me.streak, usedWords: me.usedWords, pair: me.pair, secondsLeft }
                 : undefined,
           }
         : undefined,

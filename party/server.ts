@@ -25,7 +25,14 @@ import {
   parseConnectionQuery,
   type ServerMessage,
 } from "../src/lib/multiplayer/protocol";
-import { createRoom, nextWakeup, type RoomEvent, type RoomState, roomReducer } from "../src/lib/multiplayer/room";
+import {
+  createRoom,
+  KICKED_MESSAGE,
+  nextWakeup,
+  type RoomEvent,
+  type RoomState,
+  roomReducer,
+} from "../src/lib/multiplayer/room";
 import { getWords } from "./words";
 
 export class LetterRoom extends Server {
@@ -142,7 +149,7 @@ export class LetterRoom extends Server {
         if (this.apply({ type: "kick", playerId, targetId: message.playerId }, connection)) {
           for (const connectionId of targetConnections) {
             const target = this.getConnection(connectionId);
-            if (target) this.sendTo(target, { type: "error", message: "The host removed you from the room." });
+            if (target) this.sendTo(target, { type: "error", message: KICKED_MESSAGE });
           }
         }
         return;
