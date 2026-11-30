@@ -181,10 +181,11 @@ Zilla Slab is a free (SIL Open Font Licence) heavy slab serif, chosen to give th
 | Thing | Class | Size |
 |---|---|---|
 | Letter tile (room code) | `size-tile`, plus `border-2 border-tile-border` | 62×62 |
-| Required-letter tile (playing screen, landing example) | `LetterTile accent`: `border-3 border-accent` | 96×96 hero / 62×62 small |
+| Playing tile (start / end letter) | `LetterTile matched={…}`: `border-3 border-tile-border`, turning `border-accent` once the typed word matches that end (`transition-colors duration-300 ease-out`) | 96×96 hero (62×62 compact) |
+| Landing example tile | `LetterTile accent`: always `border-3 border-accent` | 62×62 |
 | Hero letter tile (while playing) | `size-hero-tile text-7xl` | 96×96 |
 
-**Start and end letters share one colour:** both get the emerald outline, matching the wordmark's W and d. Position, case and the captions tell them apart; a second hue would read as a status (red = problem). Outline, not fill: a filled green tile reads as "correct", and white on emerald is too low-contrast.
+**Live feedback while typing:** each playing tile rests grey and smoothly turns emerald as soon as the word in the answer box starts (or ends) with its letter (`matchedEnds` in `lib/game/display.ts`; the end needs 2+ letters). **Start and end share one colour:** both turn the same emerald, matching the wordmark's W and d. Position, case and the captions tell them apart; a second hue would read as a status (red = problem). Outline, not fill: a filled green tile reads as "correct", and white on emerald is too low-contrast.
 | Key height | `h-key` | 58px |
 | Button height | `min-h-12` | 48px (keeps the 48px tap target, a little over the reference's 44) |
 

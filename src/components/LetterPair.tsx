@@ -11,9 +11,12 @@
 //   2. Each letter has a small label underneath ("starts with" / "ends with"),
 //      so even without the font you always know which is which.
 //
-// COLOUR: both required letters get the same thick emerald outline, just
-// like the W and d of the "Weld" wordmark: the two ends of one word. One colour for both on
-// purpose: position, case and captions already tell them apart, and a
+// COLOUR: while you play, each tile has a thick grey border that smoothly
+// turns emerald once the word in the answer box already matches that end
+// (it starts with the start letter / ends with the end letter; the rule is
+// matchedEnds in lib/game/display.ts). Delete the letter and it fades back.
+// Both ends use the same emerald on purpose, like the W and d of the "Weld"
+// wordmark: position, case and captions already tell them apart, and a
 // second colour (amber, red) would look like a warning.
 //
 // LetterTile is exported too: the landing page uses smaller tiles for its
@@ -26,6 +29,7 @@ import type { LetterPair as LetterPairType } from "@/lib/game/types";
 
 export interface LetterPairProps {
   pair: LetterPairType;
+  matched?: { start: boolean; end: boolean }; // which tiles the typed word already matches (turn emerald)
 }
 
 /** The two tile sizes: "hero" while playing, "small" for examples. */
@@ -35,31 +39,40 @@ const TILE_SIZES = {
 } as const;
 
 /**
- * One letter in a square tile. The letter's case is kept as given.
- * accent: a required letter (3px emerald outline); otherwise a plain 2px grey border.
+ * One letter in a square tile. The letter's case is kept as given. Borders:
+ *   accent         always emerald, 3px (the landing page's "A … e" example)
+ *   matched (bool) a playing tile: 3px grey, emerald once matched
+ *   neither        a plain 2px grey border (the lobby's room code)
  */
 export function LetterTile({
   letter,
   size = "hero",
   accent = false,
+  matched,
 }: {
   letter: string;
   size?: keyof typeof TILE_SIZES;
   accent?: boolean;
+  matched?: boolean;
 }) {
-  const border = accent ? "border-3 border-accent" : "border-2 border-tile-border";
+  let border = "border-2 border-tile-border";
+  if (accent) border = "border-3 border-accent";
+  else if (matched !== undefined) border = matched ? "border-3 border-accent" : "border-3 border-tile-border";
   return (
-    <span className={`flex items-center justify-center ${border} leading-none font-bold ${TILE_SIZES[size]}`}>
+    // transition-colors: the border fades between grey and emerald instead of jumping.
+    <span
+      className={`flex items-center justify-center ${border} leading-none font-bold transition-colors duration-300 ease-out ${TILE_SIZES[size]}`}
+    >
       {letter}
     </span>
   );
 }
 
 /** A big letter tile with a small caption below it. */
-function LetterBox({ letter, caption }: { letter: string; caption: string }) {
+function LetterBox({ letter, caption, matched }: { letter: string; caption: string; matched: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <LetterTile letter={letter} accent />
+      <LetterTile letter={letter} matched={matched} />
       {/* Hidden when space is tiny (keyboard open on a small phone). The
           font and the case still tell the letters apart, and screen
           readers get the aria-label below either way. */}
@@ -68,19 +81,19 @@ function LetterBox({ letter, caption }: { letter: string; caption: string }) {
   );
 }
 
-export function LetterPair({ pair }: LetterPairProps) {
+export function LetterPair({ pair, matched = { start: false, end: false } }: LetterPairProps) {
   const start = displayStart(pair);
   const end = displayEnd(pair);
 
   return (
     // aria-label gives screen readers a clear sentence instead of "I dot dot dot l".
     <div className="flex items-start gap-4" aria-label={`Starts with ${start}, ends with lowercase ${end}`}>
-      <LetterBox letter={start} caption="starts with" />
+      <LetterBox letter={start} caption="starts with" matched={matched.start} />
       {/* Centred on the tiles (hero tile = 96px tall, 62px on short screens). */}
       <span className="flex h-hero-tile items-center text-4xl text-muted compact:h-tile compact:text-2xl" aria-hidden>
         …
       </span>
-      <LetterBox letter={end} caption="ends with" />
+      <LetterBox letter={end} caption="ends with" matched={matched.end} />
     </div>
   );
 }

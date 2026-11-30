@@ -28,7 +28,8 @@
 // =============================================================================
 
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { matchedEnds } from "@/lib/game/display";
 import { isSprint, modeLabel, modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
 import type { GameState } from "@/lib/game/types";
@@ -50,6 +51,10 @@ export interface PlayingScreenProps {
 
 export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdownEndsAt }: PlayingScreenProps) {
   const reduceMotion = useReducedMotion(); // hooks must run before any early return
+  // What's in the answer box right now, so each letter tile can turn green
+  // once the word matches its end. The box empties after every answer, so
+  // a new pair always starts with both tiles grey.
+  const [typed, setTyped] = useState("");
   if (!state.pair || !state.mode) return null;
   const pair = state.pair;
   const counting = state.phase === "countdown";
@@ -84,7 +89,7 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
               best={best}
             />
           </div>
-          <LetterPair pair={pair} />
+          <LetterPair pair={pair} matched={matchedEnds(typed, pair)} />
           <div className="flex w-full flex-col items-center gap-1">
             <CountdownBar
               seconds={state.timerSeconds}
@@ -112,6 +117,7 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
           warning={state.warning ? explainWarning(state.warning, pair) : null}
           shakeKey={state.warningCount}
           locked={counting}
+          onTextChange={setTyped}
         />
       </motion.div>
     </section>

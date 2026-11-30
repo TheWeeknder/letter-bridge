@@ -31,10 +31,23 @@ export interface AnswerInputProps {
   warning?: string | null; // e.g. "'ab' is too short. Use at least 3 letters!"
   shakeKey?: number; // changes every time the box should shake again
   locked?: boolean; // true = ignore typing and Enter (the 3 · 2 · 1 before a game)
+  onTextChange?: (text: string) => void; // told about every change, so the letter tiles can react while you type
 }
 
-export function AnswerInput({ onSubmit, warning = null, shakeKey = 0, locked = false }: AnswerInputProps) {
+export function AnswerInput({
+  onSubmit,
+  warning = null,
+  shakeKey = 0,
+  locked = false,
+  onTextChange,
+}: AnswerInputProps) {
   const [text, setText] = useState("");
+
+  /** Change the text AND tell the parent (the tiles turn green as you type). */
+  function updateText(next: string) {
+    setText(next);
+    onTextChange?.(next);
+  }
 
   // useAnimate gives us a `scope` (attach it to an element) and an `animate`
   // function to run an animation on that element whenever WE decide, instead
@@ -59,7 +72,7 @@ export function AnswerInput({ onSubmit, warning = null, shakeKey = 0, locked = f
     onSubmit(text);
     // Empty the box after every answer, right or wrong, so the next word can
     // be typed straight away (and the same box keeps focus, see above).
-    setText("");
+    updateText("");
   }
 
   return (
@@ -68,7 +81,7 @@ export function AnswerInput({ onSubmit, warning = null, shakeKey = 0, locked = f
         ref={scope}
         value={text}
         onChange={(e) => {
-          if (!locked) setText(e.target.value); // locked: the letters just don't appear
+          if (!locked) updateText(e.target.value); // locked: the letters just don't appear
         }}
         autoFocus
         maxLength={MAX_ANSWER_LENGTH}
