@@ -181,10 +181,11 @@ Zilla Slab is a free (SIL Open Font Licence) heavy slab serif, chosen to give th
 | Thing | Class | Size |
 |---|---|---|
 | Letter tile (room code) | `size-tile`, plus `border-2 border-tile-border` | 62×62 |
-| Required-letter tile (playing screen, landing example) | `LetterTile accent`: `border-3 border-accent` | 96×96 hero / 62×62 small |
+| Playing tile (start / end letter) | `LetterTile matched={…}`: `border-3 border-tile-border`, turning `border-accent` once the typed word matches that end (`transition-colors duration-300 ease-out`) | 96×96 hero (62×62 compact) |
+| Landing example tile | `LetterTile accent`: always `border-3 border-accent` | 62×62 |
 | Hero letter tile (while playing) | `size-hero-tile text-7xl` | 96×96 |
 
-**Start and end letters share one colour:** both get the emerald outline, matching the wordmark's W and d and the outlined keyboard keys. Position, case and the captions tell them apart; a second hue would read as a status (red = problem). Outline, not fill: a filled green tile reads as "correct", and white on emerald is too low-contrast.
+**Live feedback while typing:** each playing tile rests grey and smoothly turns emerald as soon as the word in the answer box starts (or ends) with its letter (`matchedEnds` in `lib/game/display.ts`; the end needs 2+ letters). **Start and end share one colour:** both turn the same emerald, matching the wordmark's W and d. Position, case and the captions tell them apart; a second hue would read as a status (red = problem). Outline, not fill: a filled green tile reads as "correct", and white on emerald is too low-contrast.
 | Key height | `h-key` | 58px |
 | Button height | `min-h-12` | 48px (keeps the 48px tap target, a little over the reference's 44) |
 
@@ -211,7 +212,7 @@ Use these instead of repeating the classes:
 | `LIST_CARD` | A bordered list card with thin lines between rows (high scores, players, standings) |
 | `INPUT_BASE` + `INPUT_BORDER` | A text box with a 2px tile-style border. The border darkens while you type and turns red after a wrong try |
 | `LetterTile` (in `LetterPair.tsx`) | One letter in a square tile, `hero` or `small` size |
-| `OnScreenKeyboard` | The in-game QWERTY keyboard for touch screens (`bg-key rounded-key`, `h-key`); the current start and end letters get `ring-2 ring-accent` |
+| `StartCountdown` | The full-screen "3 · 2 · 1" before a game: the only thing on screen, "Get ready" above and the mode below. A slab (`font-display`) number in `text-countdown` (144px), `text-accent-text`. The old number shrinks out in 0.15s, then the new one pops in from 1.8× with a spring (a plain swap with reduce motion). The game then fades in. The answer box is already there, hidden (`sr-only`) and locked, so the phone keyboard is up when the game appears |
 
 ### Buttons
 | Kind | Classes |
@@ -230,14 +231,15 @@ Use these instead of repeating the classes:
 | Divider | `border-t border-line` (the top bar uses `border-b border-line`) |
 
 ### Layout
-- **Short screens:** the `short:` variant (`max-height: 720px`) tightens the playing screen so the on-screen keyboard fits: hero tiles drop to `size-tile`, gaps shrink, keys become `h-11`, and the top bar gets smaller.
-- The page uses `min-h-dvh` (the height you can really see on iPhones) and `viewport-fit=cover`; the keyboard pads itself with `env(safe-area-inset-bottom)`.
+- **Phones and short screens:** the `compact:` variant (touch phones up to 767px wide, or any window under 720px tall). While you type, the phone keyboard covers the bottom half, so the playing screen moves to the **top** (`compact:justify-start`) and tightens: hero tiles drop to `size-tile`, gaps shrink, the "Points" label hides and the top bar gets smaller. The answer box then ends above the keyboard, so Safari doesn't scroll the letters out of view.
+- **The page never scrolls.** `AppShell`'s outer box is exactly the visible height (`h-[var(--vvh,100dvh)]`, `overflow-hidden`). `useVisualViewportHeight` keeps `--vvh` equal to `window.visualViewport.height`, which shrinks when the phone keyboard opens, and undoes Safari's auto-scroll. The top bar is `shrink-0`; `<main>` is `flex-1 min-h-0 overflow-y-auto`, so a long screen scrolls inside it and the bar stays put. The playing screen is laid out from the top.
+- **Tiny visible height:** the `tight:` variant (the hook sets `data-tight` on `<html>` below 420px visible, e.g. an iPhone SE with the keyboard open) hides the letter captions and the seconds text and shrinks the bar and score further.
+- Text boxes stay at 16px or bigger (`text-lg`, `text-2xl`), or iPhones zoom in when you tap them.
 - **Wordmark:** "Weld" in the slab font, with the **W** and **d** in `text-accent` (the bright emerald; fine here because the wordmark is big): the start and end letters, welded into one word.
 - A full-width top bar (`h-16`, thin line under it) with the game name, from `AppShell`.
 - One centred column below it. Content is no wider than `max-w-sm` for text.
 - Use `max-w-xs` for buttons and lists.
 - `max-w-board` (330px) for a row of tiles.
-- `max-w-keyboard` (500px) for keys.
 - `max-w-modal` (520px) for dialogs.
 - Check every screen at phone width (~390px), in light and dark mode.
 

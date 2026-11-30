@@ -13,9 +13,10 @@ Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" =
 The landing page has two buttons: **Play solo** and **Play with friends**.
 
 1. Choose **Play solo**, then pick a mode (see below).
-2. Type a word that **starts** with the first letter and **ends** with the second, then press Enter.
+2. A quick **3 · 2 · 1** countdown gives you a moment to get ready (in multiplayer everyone's ends at the same moment). The letters and the clock appear when it's over.
+3. Type a word that **starts** with the first letter and **ends** with the second, then press Enter.
 
-On phones and tablets the game shows its **own keyboard** during play (the keys for the current start and end letters are outlined), so the phone's keyboard never pops up and covers the letters or the timer. Computers just use the real keyboard.
+On phones the game sits near the top of the screen while you play, so the letters and the timer stay visible above the phone's keyboard.
 
 **Streak: seconds per word (10, 5 or 3).** Every word gets a fresh timer. Keep going as long as you can. The game ends when:
 - the word isn't in the dictionary or has the wrong first or last letter, or
@@ -114,15 +115,15 @@ The game needs an internet connection to load the first time. Offline play (a se
 
 ## The dictionary
 
-Answers are checked against about 190k words, merged from four files in [data/](data/):
+Answers are checked against about 207k words, merged from four files in [data/](data/):
 - `enable1.txt`: the main list
-- `scowl-additions.txt`: newer words like "selfie"
+- `scowl-additions.txt`: newer and rarer words like "selfie" and "revocably" (SCOWL size 80)
 - `proper-nouns.txt`: everyday capitalised words the big lists skip, like "april", "monday", "canada", "french", "texas" and "london" (months, days, holidays, countries, nationalities, languages, states and big cities; no first names or brands)
 - `extra-words.txt`: words you add by hand, like "nile"
 
 To make a word count, add it to [data/extra-words.txt](data/extra-words.txt) and restart `npm run dev`. To refresh the SCOWL words, run `npm run dict:fetch`. For sources, licenses and more maintenance tips, see [data/SOURCES.md](data/SOURCES.md).
 
-The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 15 common words fit it, so every prompt is solvable by a normal person.
+The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 10 common words fit it (about 200 pairs), so every prompt is solvable by a normal person.
 
 The whole dictionary is downloaded once, and every check happens in your browser. That keeps answers instant, even on the 3-second timer.
 
@@ -158,9 +159,31 @@ The most important design choice is that **the rules in `src/lib/game` know noth
 - They can be tested with plain function calls.
 - They run on the room server unchanged: `party/server.ts` imports the same `lib/game` and `lib/multiplayer` code the browser uses.
 
-## Tech
+## Tech stack
 
-[Next.js](https://nextjs.org) (App Router) · React · TypeScript · [Tailwind CSS](https://tailwindcss.com) · [Motion](https://motion.dev) for animations · [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects for multiplayer rooms · [Vitest](https://vitest.dev) for tests · font: [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), so a capital "I" and a lowercase "l" never look alike.
+| Part | What we use | Notes |
+|---|---|---|
+| Framework | [Next.js](https://nextjs.org) 16 (App Router), [React](https://react.dev) 19, TypeScript | The whole site, solo and multiplayer screens |
+| Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Colours, sizes and fonts are design tokens in `src/app/globals.css` (see [DESIGN.md](DESIGN.md)), with automatic light and dark mode |
+| Animation | [Motion](https://motion.dev) | The 3 · 2 · 1 countdown, score pop, timer bar and the "wrong word" shake. Respects "reduce motion" |
+| Fonts | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [Zilla Slab](https://fonts.google.com/specimen/Zilla+Slab), via `next/font` | Atkinson for text and letters, so a capital "I" and a lowercase "l" never look alike. Zilla Slab for big headings |
+| Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects, [partysocket](https://github.com/cloudflare/partykit/tree/main/packages/partysocket) in the browser | One small server per room code, over WebSockets. partysocket reconnects by itself when a connection drops |
+| QR codes | [qrcode.react](https://github.com/zpao/qrcode.react) | The "scan to join" code in the lobby |
+| Word lists | ENABLE, SCOWL and two hand-picked lists | Plain text files, see [The dictionary](#the-dictionary) |
+| Testing and checks | [Vitest](https://vitest.dev), TypeScript (`tsc`), ESLint | Unit tests cover the game and room rules (`npm test`) |
+| Hosting | [Vercel](https://vercel.com) (site) and [Cloudflare Workers](https://workers.cloudflare.com) (room server) | The site deploys on every push to `main`. The room server deploys with `npm run party:deploy` |
+
+There's no database and no accounts. Everything the game needs is either static files or lives in memory.
+
+### Caching and storage
+
+- **Pages: prerendered and cached at the edge.** `cacheComponents` is on in `next.config.ts`, so Next.js prerenders each page at build time into a static "shell" (Partial Prerendering) that Vercel serves straight from its CDN. `partialPrefetching` makes links download that shell ahead of time, so moving between screens is instant. Pages you've visited are kept alive (hidden, not thrown away), so going back is instant too.
+- **Word lists: downloaded once, kept in memory.** The lists are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads all of them in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy.
+- **Fonts: self-hosted.** `next/font` downloads the fonts at build time and serves them from our own site, so there are no requests to Google.
+- **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary is bundled into the server and built once per room server (`party/words.ts`).
+- **On the player's device:**
+  - `localStorage` keeps the high score boards and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
+  - `sessionStorage` keeps a secret per-tab token that proves a seat is yours when you reconnect to a room.
 
 ## License
 

@@ -10,17 +10,28 @@
  * A letter pair is only offered to the player if at least this many COMMON
  * words start and end with those letters. This is what prevents "impossible"
  * prompts like START "X", END "q".
+ *
+ * WHY 10: that gives 200 pairs (15 gave 161), including pairs that start with
+ * J and Q. Every pair still has at least 10 EVERYDAY answers, and the full
+ * dictionary accepts many more. Run `npm run stats` to see the trade-off.
  */
-export const MIN_WORDS_PER_PAIR = 15;
+export const MIN_WORDS_PER_PAIR = 10;
 
 /** Answers shorter than this are rejected (so "ae" can't sneak through). */
 export const MIN_WORD_LENGTH = 3;
 
 /**
- * The on-screen keyboard stops adding letters past this many. The longest
+ * The answer box accepts at most this many letters. The longest
  * words in the dictionary are about 28 letters, so no real word is cut off.
  */
 export const MAX_ANSWER_LENGTH = 30;
+
+/**
+ * How long the "3 · 2 · 1" countdown before every game lasts, in seconds.
+ * Solo, the countdown screen and the room server all use this one number,
+ * so multiplayer players all start at the same moment.
+ */
+export const START_COUNTDOWN_SECONDS = 3;
 
 /**
  * The time limits (in seconds) the player can choose before a game.
@@ -54,7 +65,7 @@ export const EXAMPLE_WORD_COUNT = 2;
  * The game merges them into one big list, so a word counts if it is in ANY of
  * them. To add another list, drop the file in /data and add its name here.
  *   enable1.txt          ~173k words, the main list
- *   scowl-additions.txt  ~17k newer words ENABLE lacks ("blog", "selfie")
+ *   scowl-additions.txt  ~34k newer and rarer words ENABLE lacks ("blog", "revocably")
  *   proper-nouns.txt     capitalised everyday words the big lists skip:
  *                        months, days, holidays, countries, nationalities,
  *                        languages, states and big cities ("april", "canada")
