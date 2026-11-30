@@ -9,7 +9,9 @@
 // screen (--vvh, kept up to date by useVisualViewportHeight; it shrinks when
 // the phone keyboard opens). The top bar keeps its size and the screen area
 // takes the rest. If a screen is ever taller than that (a long standings
-// list), only the screen area scrolls; the top bar stays put.
+// list, the waiting room on a short window), only the screen area scrolls;
+// the top bar stays put. The scroll area is full width (its scrollbar sits
+// at the window's edge); the screen itself sits in a centred column inside.
 // =============================================================================
 
 import Link from "next/link";
@@ -34,13 +36,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         </h1>
       </header>
 
-      {/* The current screen: takes the rest of the height (flex-1), may
-          shrink below its content (min-h-0) and then scrolls inside itself.
-          justify-center-safe: centred, but if the content is too tall it
-          starts at the top instead of being cut off above. The playing
-          screen fills this area and lays itself out from the top. */}
-      <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-8 overflow-y-auto px-6 pt-8 pb-4 compact:pt-3 tight:pt-2">
-        {children}
+      {/* The scroll area: takes the rest of the height (flex-1), may shrink
+          below its content (min-h-0) and then scrolls inside itself. It's
+          FULL WIDTH on purpose: a scrollbar sits on the right edge of
+          whatever scrolls, so this puts it at the window's edge instead of
+          right next to the narrow game column. */}
+      <main className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+        {/* The column the screen lives in: centred, at most max-w-xl wide.
+            flex-1: at least as tall as the scroll area (the playing screen
+            and the 3 · 2 · 1 fill it), and taller when the content needs it,
+            which is when the scroll area above starts scrolling.
+            justify-center-safe: centred, but if the content is too tall it
+            starts at the top instead of being cut off above. */}
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-8 px-6 pt-8 pb-4 compact:pt-3 tight:pt-2">
+          {children}
+        </div>
       </main>
     </div>
   );
