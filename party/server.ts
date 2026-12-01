@@ -138,8 +138,12 @@ export class LetterRoom extends Server {
       case "timeout":
         this.apply({ type: "timeout", playerId, round: message.round }, connection);
         return;
-      case "rematch":
-        this.apply({ type: "rematch", playerId }, connection);
+      case "playAgain":
+        // A fresh seed for the next game, chosen here like for "start".
+        this.apply({ type: "playAgain", playerId, seed: newSeed(), now }, connection);
+        return;
+      case "backToLobby":
+        this.apply({ type: "backToLobby", playerId }, connection);
         return;
       case "leave":
         this.apply({ type: "leave", playerId }, connection);

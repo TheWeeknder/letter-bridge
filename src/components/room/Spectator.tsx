@@ -3,8 +3,9 @@
 // Spectator — for someone in the room without a seat: the room was full, the
 // game had already started, or the host removed them. They can still watch:
 // the lobby's player list, or the live standings of the game in progress.
-// When a running game goes back to the lobby, useRoom takes a seat for them
-// automatically; in a full lobby they can try again once someone leaves.
+// When the host takes the room back to the lobby ("Back to waiting room"),
+// useRoom takes a seat for them automatically; "Play again" starts the next
+// game without them. In a full lobby they can try again once someone leaves.
 // Someone the host REMOVED can't come back (the server refuses), so they get
 // a plain "you were removed" screen without a join button.
 // =============================================================================
@@ -60,8 +61,8 @@ export function Spectator({ code, room, reason, onRetry }: SpectatorProps) {
         title="You're watching"
         subtitle={
           room.phase === "playing"
-            ? "This game started before you joined. You'll get a seat automatically for the next one."
-            : "This game just finished. You'll get a seat if the host starts a rematch."
+            ? "This game started before you joined. You'll get a seat when the host goes back to the waiting room."
+            : "This game just finished. You'll get a seat when the host goes back to the waiting room."
         }
       />
       <Standings room={room} myId={null} title={room.phase === "playing" ? "Live standings" : "Final standings"} />

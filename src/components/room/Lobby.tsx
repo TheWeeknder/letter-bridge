@@ -30,7 +30,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
   const isHost = room.hostId === myId;
   const host = room.players.find((p) => p.id === room.hostId);
   const enoughPlayers = room.players.length >= MIN_PLAYERS;
-  // Starts on the mode of the last game in this room (a rematch), else 10s.
+  // Starts on the mode of the last game in this room (after "Back to waiting room"), else 10s.
   const [mode, setMode] = useState<GameMode>(room.mode ?? 10);
   const [copied, setCopied] = useState(false);
 

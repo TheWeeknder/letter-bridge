@@ -22,7 +22,8 @@ describe("parseClientMessage", () => {
       input: "able",
     });
     expect(parseClientMessage(encodeMessage({ type: "timeout", round: 0 }))).toEqual({ type: "timeout", round: 0 });
-    expect(parseClientMessage(encodeMessage({ type: "rematch" }))).toEqual({ type: "rematch" });
+    expect(parseClientMessage(encodeMessage({ type: "playAgain" }))).toEqual({ type: "playAgain" });
+    expect(parseClientMessage(encodeMessage({ type: "backToLobby" }))).toEqual({ type: "backToLobby" });
     expect(parseClientMessage(encodeMessage({ type: "leave" }))).toEqual({ type: "leave" });
     expect(parseClientMessage(encodeMessage({ type: "kick", playerId: "p1" }))).toEqual({ type: "kick", playerId: "p1" });
   });
@@ -33,6 +34,7 @@ describe("parseClientMessage", () => {
       "null",
       "42",
       '{"type":"explode"}',
+      '{"type":"rematch"}', // the old name: no longer a message
       '{"type":"join"}',
       '{"type":"join","name":7}',
       `{"type":"join","name":"${"x".repeat(500)}"}`,

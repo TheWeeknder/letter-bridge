@@ -73,7 +73,8 @@ export interface UseRoomResult {
   start: (mode: GameMode) => void; // host only
   sendAnswer: (round: number, input: string) => void; // report an answer for round `round`
   sendTimeout: (round: number) => void; // report that time ran out on round `round`
-  rematch: () => void; // host only: back to the lobby
+  playAgain: () => void; // host only: start the next game now, same mode
+  backToLobby: () => void; // host only: everyone back to the waiting room
   retryJoin: () => void; // ask for a seat again (e.g. after "room is full")
   leave: () => void; // free my seat now (before navigating away)
   kick: (playerId: string) => void; // host only: remove a player
@@ -156,10 +157,11 @@ export function useRoom(code: string, nickname: string | null): UseRoomResult {
   const start = useCallback((mode: GameMode) => request({ type: "start", mode }), [request]);
   const sendAnswer = useCallback((round: number, input: string) => send({ type: "answer", round, input }), [send]);
   const sendTimeout = useCallback((round: number) => send({ type: "timeout", round }), [send]);
-  const rematch = useCallback(() => request({ type: "rematch" }), [request]);
+  const playAgain = useCallback(() => request({ type: "playAgain" }), [request]);
+  const backToLobby = useCallback(() => request({ type: "backToLobby" }), [request]);
   const retryJoin = useCallback(() => request({ type: "join", name: nicknameRef.current ?? "" }), [request]);
   const leave = useCallback(() => send({ type: "leave" }), [send]);
   const kick = useCallback((playerId: string) => request({ type: "kick", playerId }), [request]);
 
-  return { room, connected, myId, error, serverOffset, start, sendAnswer, sendTimeout, rematch, retryJoin, leave, kick };
+  return { room, connected, myId, error, serverOffset, start, sendAnswer, sendTimeout, playAgain, backToLobby, retryJoin, leave, kick };
 }

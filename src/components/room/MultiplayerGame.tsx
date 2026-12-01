@@ -23,7 +23,9 @@
 //
 // Screens:  3 · 2 · 1 -> playing -> "You're out" / "Time's up" (others still going) -> results
 // Results: the winner (most points: one per letter of every accepted word),
-// or "It's a tie!" when a sprint ends with equal points.
+// or "It's a tie!" when a sprint ends with equal points. The host then picks
+// "Play again" (straight into the next 3 · 2 · 1, same mode) or "Back to
+// waiting room" (change mode, let friends join). Anyone can "Leave room".
 // =============================================================================
 
 import { useEffect, useState } from "react";
@@ -34,7 +36,7 @@ import type { WordData } from "@/lib/game/types";
 import { explainGameOver } from "@/lib/game/validator";
 import { placesFor, rankPlayers, roundEndsAt, type RoomState } from "@/lib/multiplayer/room";
 import { PlayingScreen } from "../PlayingScreen";
-import { BackLink, Button, LinkButton, ScreenHeader } from "../ui";
+import { BackLink, Button, ScreenHeader } from "../ui";
 import { OpponentsStrip } from "./OpponentsStrip";
 import { Standings } from "./Standings";
 
@@ -45,7 +47,8 @@ export interface MultiplayerGameProps {
   serverOffset: number; // server clock minus this device's clock (ms), see useRoom
   sendAnswer: (round: number, input: string) => void;
   sendTimeout: (round: number) => void;
-  onRematch: () => void;
+  onPlayAgain: () => void; // host only: next game now, same mode
+  onBackToLobby: () => void; // host only: everyone back to the waiting room
   onLeave: () => void; // free my seat before going home
 }
 
@@ -56,7 +59,8 @@ export function MultiplayerGame({
   serverOffset,
   sendAnswer,
   sendTimeout,
-  onRematch,
+  onPlayAgain,
+  onBackToLobby,
   onLeave,
 }: MultiplayerGameProps) {
   const me = room.players.find((p) => p.id === myId);
@@ -156,14 +160,17 @@ export function MultiplayerGame({
         {why && !sprint && <p className="text-sm text-muted">You: {why}</p>}
         <div className="flex w-full max-w-xs flex-col gap-3">
           {isHost ? (
-            <Button onClick={onRematch}>Rematch</Button>
+            <>
+              <Button onClick={onPlayAgain}>Play again</Button>
+              <Button variant="secondary" onClick={onBackToLobby}>
+                Back to waiting room
+              </Button>
+            </>
           ) : (
-            <p className="text-sm text-muted">Waiting for {host?.name ?? "the host"} to start a rematch…</p>
+            <p className="text-sm text-muted">Waiting for {host?.name ?? "the host"} to play again…</p>
           )}
-          <LinkButton href="/" variant="secondary" onClick={onLeave}>
-            Leave room
-          </LinkButton>
         </div>
+        <BackLink onClick={onLeave}>Leave room</BackLink>
       </section>
     );
   }

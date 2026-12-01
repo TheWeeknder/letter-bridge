@@ -123,7 +123,8 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
         serverOffset={serverOffset}
         sendAnswer={roomApi.sendAnswer}
         sendTimeout={roomApi.sendTimeout}
-        onRematch={roomApi.rematch}
+        onPlayAgain={roomApi.playAgain}
+        onBackToLobby={roomApi.backToLobby}
         onLeave={roomApi.leave}
       />
     </>

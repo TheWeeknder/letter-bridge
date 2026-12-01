@@ -8,7 +8,9 @@
 // The current time is passed IN with each event (`now`), so even the timing
 // rules are testable.
 //
-// Phases:  lobby --start--> playing --everyone out--> finished --rematch--> lobby
+// Phases:  lobby --start--> playing --everyone out--> finished
+//           finished --playAgain--> playing     (straight to the 3 · 2 · 1)
+//           finished --backToLobby--> lobby     (change mode, let friends join)
 //
 // SEATS: a player keeps their seat when their connection drops (connected:
 // false). Coming back within RECONNECT_GRACE_MS puts them right back, even
@@ -83,7 +85,8 @@ export type RoomEvent =
   | { type: "answer"; playerId: string; round: number; input: string; now: number }
   | { type: "timeout"; playerId: string; round: number }
   | { type: "tick"; now: number } // the server's clock: expired rounds and abandoned seats
-  | { type: "rematch"; playerId: string };
+  | { type: "playAgain"; playerId: string; seed: string; now: number } // host: same mode, new game now
+  | { type: "backToLobby"; playerId: string }; // host: everyone back to the waiting room
 
 /** Either the new state, or why the event was refused (shown to that player). */
 export type RoomResult = { ok: true; state: RoomState } | { ok: false; error: string };
@@ -235,6 +238,29 @@ function finishIfDone(state: RoomState): RoomState {
   return state;
 }
 
+/**
+ * Start a game: everyone gets fresh stats and round 0's pair (the same for
+ * everyone, it only depends on the seed). Play begins after the 3 · 2 · 1,
+ * the same moment for everyone. Used by "start" and "playAgain".
+ */
+function beginGame(state: RoomState, mode: GameMode, seed: string, now: number, words: RoomWords): RoomState {
+  const firstPair = pairForRound(words.eligiblePairs, seed, 0, null);
+  const playStartsAt = now + START_COUNTDOWN_SECONDS * 1000;
+  return {
+    ...state,
+    phase: "playing",
+    seed,
+    mode,
+    startedAt: playStartsAt,
+    players: state.players.map((p) => ({
+      ...lobbyPlayer(p.id, p.name),
+      status: "playing",
+      pair: firstPair,
+      roundStartedAt: playStartsAt,
+    })),
+  };
+}
+
 export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWords): RoomResult {
   switch (event.type) {
     // --- Someone joins (or renames themselves) ---------------------------------
@@ -296,24 +322,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       if (state.phase !== "lobby") return refuse("The game has already started.");
       if (state.players.length < MIN_PLAYERS) return refuse(`You need at least ${MIN_PLAYERS} players to start.`);
       if (!words) return refuse("The dictionary isn't ready yet. Try again.");
-
-      // Round 0's pair is the same for everyone (it only depends on the seed).
-      const firstPair = pairForRound(words.eligiblePairs, event.seed, 0, null);
-      // Play begins after the 3 · 2 · 1, the same moment for everyone.
-      const playStartsAt = event.now + START_COUNTDOWN_SECONDS * 1000;
-      return accept({
-        ...state,
-        phase: "playing",
-        seed: event.seed,
-        mode: event.mode,
-        startedAt: playStartsAt,
-        players: state.players.map((p) => ({
-          ...lobbyPlayer(p.id, p.name),
-          status: "playing",
-          pair: firstPair,
-          roundStartedAt: playStartsAt,
-        })),
-      });
+      return accept(beginGame(state, event.mode, event.seed, event.now, words));
     }
 
     // --- A player submitted an answer ----------------------------------------
@@ -390,9 +399,19 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       return accept(expired.reduce((s, p) => removePlayer(s, p.id), state));
     }
 
-    // --- The host wants another round with the same players ------------------
-    case "rematch": {
-      if (event.playerId !== state.hostId) return refuse("Only the host can start a rematch.");
+    // --- The host starts the next game right away (same players, same mode) ---
+    case "playAgain": {
+      if (event.playerId !== state.hostId) return refuse("Only the host can start the next game.");
+      if (state.phase !== "finished" || state.mode === null) return refuse("The game isn't over yet.");
+      if (state.players.length < MIN_PLAYERS) return refuse(`You need at least ${MIN_PLAYERS} players to play.`);
+      if (!words) return refuse("The dictionary isn't ready yet. Try again.");
+      return accept(beginGame(state, state.mode, event.seed, event.now, words));
+    }
+
+    // --- The host takes everyone back to the waiting room --------------------
+    // The mode is kept, so the host's picker starts on the last one.
+    case "backToLobby": {
+      if (event.playerId !== state.hostId) return refuse("Only the host can go back to the waiting room.");
       if (state.phase !== "finished") return refuse("The game isn't over yet.");
       return accept({
         ...state,

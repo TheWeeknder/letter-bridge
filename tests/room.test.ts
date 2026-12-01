@@ -282,7 +282,7 @@ describe("timeouts and the server clock", () => {
   });
 });
 
-describe("finishing, ranking and rematch", () => {
+describe("finishing, ranking, play again and back to the waiting room", () => {
   // Ann gets 2 right then fails; Bo gets 1 right then times out.
   let game = playing;
   game = apply(game, answer(game, "a", T0 + 100));
@@ -308,10 +308,47 @@ describe("finishing, ranking and rematch", () => {
     expect(rankPlayers(stillPlaying)[0].id).toBe("a");
   });
 
-  it("rematch (host only) returns everyone to the lobby with fresh stats", () => {
-    expect(refusal(finished, { type: "rematch", playerId: "b" })).toMatch(/host/);
-    expect(refusal(playing, { type: "rematch", playerId: "a" })).toMatch(/isn't over/);
-    const lobby = apply(finished, { type: "rematch", playerId: "a" });
+  const AGAIN_AT = T0 + 60_000; // when the host presses Play again
+  const playAgain = (playerId: string, now = AGAIN_AT): RoomEvent => ({
+    type: "playAgain",
+    playerId,
+    seed: "second-game",
+    now,
+  });
+
+  it("play again (host only) starts the next game straight away, in the same mode", () => {
+    expect(refusal(finished, playAgain("b"))).toMatch(/host/);
+    expect(refusal(playing, playAgain("a"))).toMatch(/isn't over/);
+    expect(refusal(finished, playAgain("a"), null)).toMatch(/dictionary/);
+    const again = apply(finished, playAgain("a"));
+    expect(again).toMatchObject({ phase: "playing", mode: finished.mode, seed: "second-game" });
+    // The 3 · 2 · 1 again: play begins after the countdown, for everyone.
+    expect(again.startedAt).toBe(AGAIN_AT + COUNTDOWN_MS);
+    expect(
+      again.players.every(
+        (p) =>
+          p.status === "playing" &&
+          p.streak === 0 &&
+          p.usedWords.length === 0 &&
+          p.gameOverReason === null &&
+          p.outAt === null &&
+          p.roundStartedAt === AGAIN_AT + COUNTDOWN_MS &&
+          p.pair !== null,
+      ),
+    ).toBe(true);
+    // Everyone gets the same first pair.
+    expect(new Set(again.players.map((p) => `${p.pair?.start}|${p.pair?.end}`)).size).toBe(1);
+  });
+
+  it("play again needs enough players (someone may have left the results screen)", () => {
+    const alone = apply(finished, leave("b"));
+    expect(refusal(alone, playAgain("a"))).toMatch(/at least/);
+  });
+
+  it("back to the waiting room (host only) returns everyone to the lobby with fresh stats", () => {
+    expect(refusal(finished, { type: "backToLobby", playerId: "b" })).toMatch(/host/);
+    expect(refusal(playing, { type: "backToLobby", playerId: "a" })).toMatch(/isn't over/);
+    const lobby = apply(finished, { type: "backToLobby", playerId: "a" });
     expect(lobby.phase).toBe("lobby");
     expect(lobby.seed).toBeNull();
     expect(lobby.players.every((p) => p.status === "lobby" && p.streak === 0 && p.usedWords.length === 0)).toBe(
@@ -395,23 +432,36 @@ describe("kick", () => {
     expect(refusal(playing, kick("a", "b"))).toMatch(/during a game/);
   });
 
-  it("a removed player can't simply join again (Join room button, reload, or rematch)", () => {
+  it("a removed player can't simply join again (Join room button, reload, or back to the waiting room)", () => {
     const kicked = apply(three, kick("a", "c"));
     expect(kicked.kickedIds).toEqual(["c"]);
     expect(refusal(kicked, join("c"))).toBe(KICKED_MESSAGE);
   });
 
-  it("stays removed after a rematch", () => {
-    // Kicked on the results screen, then the host starts a rematch: the
-    // browser tries to rejoin automatically, and must still be refused.
-    const done = apply(
+  // Kicked on the results screen, then the host goes back to the waiting room:
+  // the browser tries to rejoin automatically, and must still be refused.
+  const threeDone = () =>
+    apply(
       apply(three, start("a")),
       { type: "timeout", playerId: "a", round: 0 },
       { type: "timeout", playerId: "b", round: 0 },
       { type: "timeout", playerId: "c", round: 0 },
     );
-    const lobby = apply(done, kick("a", "c"), { type: "rematch", playerId: "a" });
+
+  it("stays removed after going back to the waiting room", () => {
+    const lobby = apply(threeDone(), kick("a", "c"), { type: "backToLobby", playerId: "a" });
     expect(refusal(lobby, join("c"))).toBe(KICKED_MESSAGE);
+  });
+
+  it("isn't in the next game after play again", () => {
+    const again = apply(threeDone(), kick("a", "c"), {
+      type: "playAgain",
+      playerId: "a",
+      seed: "next",
+      now: T0 + 60_000,
+    });
+    expect(again.players.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(refusal(again, join("c"))).toBe(KICKED_MESSAGE);
   });
 
   it("other players can still join after someone is removed", () => {
@@ -475,10 +525,16 @@ describe("sprint mode (one shared clock, mistakes only warn)", () => {
     expect(nextWakeup(back)).toBe(SPRINT_END);
   });
 
-  it("rematch keeps the mode (so the host's picker remembers it) but clears the start time", () => {
+  it("back to the waiting room keeps the mode (so the host's picker remembers it) but clears the start time", () => {
     const over = apply(sprint, { type: "tick", now: SPRINT_END + 1 });
-    const lobby = apply(over, { type: "rematch", playerId: "a" });
+    const lobby = apply(over, { type: "backToLobby", playerId: "a" });
     expect(lobby).toMatchObject({ phase: "lobby", mode: "sprint", startedAt: null });
+  });
+
+  it("play again keeps Sprint and restarts the shared clock after the countdown", () => {
+    const over = apply(sprint, { type: "tick", now: SPRINT_END + 1 });
+    const again = apply(over, { type: "playAgain", playerId: "a", seed: "next", now: SPRINT_END + 5000 });
+    expect(again).toMatchObject({ phase: "playing", mode: "sprint", startedAt: SPRINT_END + 5000 + COUNTDOWN_MS });
   });
 
   it("equal points share the place; Streak keeps breaking ties", () => {

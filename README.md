@@ -36,7 +36,7 @@ Everyone then gets the **same letter pairs in the same order** and plays their o
 - **Streak:** each player has their own timer. A wrong word or running out of time knocks you out; too-short or repeated words are only warnings. When everyone is out, the **most points wins** (on equal points, whoever lasted longer).
 - **Sprint:** one 30-second clock for everyone, and mistakes only warn. When time is up, **the most points wins**. Equal points share the place ("It's a tie!"). Because longer words score more, finding the same number of words is rarely a tie.
 
-The host can then start a **rematch**.
+The host can then press **Play again** to go straight into the next 3 · 2 · 1 with the same mode, or **Back to waiting room** to change the mode or let more friends join. Anyone can **Leave room** to go home.
 
 Answers are checked twice: instantly in your browser, and again by the room server with the same rules and dictionary. The server's verdict is final, so editing the page can't fake a score.
 
@@ -144,7 +144,7 @@ src/
     random.ts            seeded random numbers: same seed = same letter pairs
     timer.ts             countdown math
   lib/multiplayer/     ROOM RULES, also plain TypeScript (shared with the room server)
-    room.ts              the room's state machine (lobby, answers, timeouts, results, rematch)
+    room.ts              the room's state machine (lobby, answers, timeouts, results, play again)
     protocol.ts          the messages the browser and room server exchange
   lib/browser/         download the word lists in the browser (once, cached)
   lib/node/            read the same lists from disk (for tests and scripts)

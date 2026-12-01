@@ -26,7 +26,8 @@ export type ClientMessage =
   | { type: "start"; mode: GameMode } // host only: begin the game in this mode
   | { type: "answer"; round: number; input: string } // an answer for round `round` (= your streak)
   | { type: "timeout"; round: number } // your timer ran out on round `round`
-  | { type: "rematch" }; // host only: back to the lobby for another game
+  | { type: "playAgain" } // host only: start the next game now, same mode
+  | { type: "backToLobby" }; // host only: everyone back to the waiting room
 
 /** Server -> browser. */
 export type ServerMessage =
@@ -69,8 +70,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
         : null;
     case "timeout":
       return isRound(data.round) ? { type: "timeout", round: data.round } : null;
-    case "rematch":
-      return { type: "rematch" };
+    case "playAgain":
+      return { type: "playAgain" };
+    case "backToLobby":
+      return { type: "backToLobby" };
     case "leave":
       return { type: "leave" };
     case "kick":
