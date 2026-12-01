@@ -70,7 +70,7 @@ export function GameOver({
               animate={shouldShake ? { x: SHAKE_X } : undefined}
               transition={{ duration: SHAKE_DURATION }}
             >
-              {explainGameOver(reason, lastInput, pair)}
+              <strong className="text-foreground">{explainGameOver(reason, lastInput, pair)}</strong>
             </motion.span>
           )
         }
@@ -79,13 +79,13 @@ export function GameOver({
       {/* 2. The score: the one big thing on this screen. */}
       <div className="flex flex-col items-center gap-1">
         <div className="text-7xl leading-none font-bold tabular-nums">{points}</div>
-        <div className="text-sm text-muted">Points</div>
-        <div className="text-sm text-muted">
+        <div className="text-lg font-semibold">Points</div>
+        <div className="text-lg font-semibold">
           {wordCountLabel(mode, words.length)}
           {longest && (
             <>
               {" "}
-              · longest: <strong className="text-foreground">{longest}</strong>
+              · longest: <strong className="text-lg text-foreground">{longest}</strong>
             </>
           )}
         </div>
@@ -99,7 +99,7 @@ export function GameOver({
             {rank === 1 ? "New best!" : `New high score! #${rank}`}
           </motion.div>
         ) : (
-          <div className="mt-2 text-sm text-muted tabular-nums">
+          <div className="mt-2 text-sm font-semibold tabular-nums">
             Best: {best}
           </div>
         )}
@@ -110,7 +110,7 @@ export function GameOver({
         <div className="flex w-full flex-col items-center gap-4">
           <HighScoreBoard board={board} mode={mode} highlightIndex={rank === null ? null : rank - 1} />
           {exampleWords.length > 0 && (
-            <p className="text-sm text-muted">
+            <p className="text-sm">
               You could have tried:{" "}
               {exampleWords.map((word, i) => (
                 <span key={word}>

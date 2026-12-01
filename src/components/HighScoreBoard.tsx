@@ -39,17 +39,17 @@ export function HighScoreBoard({ board, mode, highlightIndex }: HighScoreBoardPr
             >
               <details className="group px-3 py-2">
                 <summary className="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-                  <span className="w-5 text-sm text-muted tabular-nums">{i + 1}</span>
+                  <span className="w-5 text-sm font-semibold tabular-nums">{i + 1}</span>
                   <span className={"w-8 tabular-nums " + (highlighted ? "font-bold" : "font-semibold")}>
                     {entryPoints(entry)}
                   </span>
                   {/* One line when closed; the full list is shown below when open. */}
-                  <span className="min-w-0 flex-1 truncate text-sm text-muted group-open:hidden">
+                  <span className="min-w-0 flex-1 truncate text-sm group-open:hidden">
                     {entry.words.join(", ")}
                   </span>
                 </summary>
                 {/* Indent = place (w-5) + points (w-8) + two gap-3s, so it lines up with the words above. */}
-                <p className="pt-1 pl-19 text-sm break-words text-muted">
+                <p className="pt-1 pl-19 text-sm break-words">
                   {entry.words.join(", ")}
                 </p>
               </details>
