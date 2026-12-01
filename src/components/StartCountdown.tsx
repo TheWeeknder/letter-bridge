@@ -30,10 +30,9 @@ function numberAt(endsAt: number, now: number): number {
 
 export interface StartCountdownProps {
   endsAt: number; // when play begins (Date.now() ms)
-  label?: string; // shown under the number, e.g. "30s sprint"
 }
 
-export function StartCountdown({ endsAt, label }: StartCountdownProps) {
+export function StartCountdown({ endsAt }: StartCountdownProps) {
   const reduceMotion = useReducedMotion();
   const [number, setNumber] = useState(() => numberAt(endsAt, Date.now()));
 

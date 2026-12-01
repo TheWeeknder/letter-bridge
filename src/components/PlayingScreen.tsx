@@ -30,7 +30,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { matchedEnds } from "@/lib/game/display";
-import { isSprint, modeLabel, modeSeconds, wordCountLabel } from "@/lib/game/modes";
+import { modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
 import type { GameState } from "@/lib/game/types";
 import { explainWarning } from "@/lib/game/validator";
@@ -67,10 +67,7 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
     <section className="flex w-full flex-1 flex-col items-center justify-start gap-8 pt-2 compact:gap-3 compact:pt-0 tight:gap-2">
       {counting && countdownEndsAt != null ? (
         // --- The 3 · 2 · 1: nothing else on screen (no peeking at the letters) ---
-        <StartCountdown
-          endsAt={countdownEndsAt}
-          label={isSprint(state.mode) ? modeLabel(state.mode) : `Streak · ${state.mode}s per word`}
-        />
+        <StartCountdown endsAt={countdownEndsAt} />
       ) : (
         // --- The game ---
         <motion.div

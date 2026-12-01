@@ -64,7 +64,9 @@ export function ScoreCounter({ points, words, wordsText, lastWordPoints, best }:
           </motion.span>
         )}
       </div>
-      <div className="text-sm text-muted tabular-nums">{details}</div>
+      {/* Hidden when space is tiny (keyboard open on a phone, tight:): the big
+          number is what matters while typing. */}
+      <div className="text-sm text-muted tabular-nums tight:hidden">{details}</div>
     </div>
   );
 }

@@ -4,7 +4,7 @@
 // =============================================================================
 
 /** A room holds at most this many players. */
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 6;
 
 /** A game needs at least this many players before the host can start it. */
 export const MIN_PLAYERS = 2;
