@@ -9,8 +9,9 @@
 //
 // Solo starts a game the moment you tap; the multiplayer lobby only selects
 // (the host presses Start afterwards). Both use this same component, so the
-// two screens always offer the same choices. Under each section an optional
-// "Best" line shows your saved best points for that mode.
+// two screens always offer the same choices. Solo also shows your saved best
+// points right under each key (trophy + number, in emerald: good news), so
+// you can see at a glance which mode you're best at.
 //
 // `compact` (the lobby) is a lighter version of the same choices: one small
 // "Game mode" heading and two short labelled rows, so the waiting room isn't
@@ -30,17 +31,46 @@ export interface ModePickerProps {
   compact?: boolean; // the lighter layout used in the waiting room
 }
 
-/** One mode's section: a heading, a one-line explanation, its buttons and a best line. */
-function Section({ title, hint, best, children }: { title: string; hint: string; best?: string; children: ReactNode }) {
+/** One mode's section: a heading, a one-line explanation, its buttons and (solo) the bests under them. */
+function Section({ title, hint, best, children }: { title: string; hint: string; best?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex flex-col items-center gap-1">
         <h3 className="font-display text-headline">{title}</h3>
         <p className="text-sm">{hint}</p>
       </div>
-      {children}
-      {best && <p className="text-sm text-muted tabular-nums">{best}</p>}
+      <div className="flex flex-col items-center gap-1.5">
+        {children}
+        {best}
+      </div>
     </div>
+  );
+}
+
+/** A small trophy, drawn in the text colour (an emoji would look different on every phone). */
+function Trophy() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" />
+    </svg>
+  );
+}
+
+/**
+ * One best score under its key: trophy + points, as wide as the key above it
+ * (`width`), so a row of them lines up with the keys. Empty (but still taking
+ * its space) when there's no best yet.
+ */
+function BestCell({ points, width, label }: { points: number; width: string; label: string }) {
+  if (points <= 0) return <span className={width} aria-hidden />;
+  return (
+    <span
+      className={`${width} flex items-center justify-center gap-1 text-sm font-normal tabular-nums text-accent-text`}
+      aria-label={`Best in ${label}: ${points} ${points === 1 ? "point" : "points"}`}
+    >
+      <Trophy />
+      {points}
+    </span>
   );
 }
 
@@ -57,11 +87,19 @@ function CompactRow({ label, hint, children }: { label: string; hint: string; ch
 }
 
 export function ModePicker({ onPick, selected = null, bests, compact = false }: ModePickerProps) {
-  // "Best points — 10s: 42 · 5s: 30" for the Streak modes that have a score.
-  const streakBests = TIME_LIMITS.filter((limit) => (bests?.[limit] ?? 0) > 0)
-    .map((limit) => `${limit}s: ${bests?.[limit]}`)
-    .join(" · ");
-  const sprintBest = bests?.sprint ?? 0;
+  // The bests under the keys: one cell per Streak key (same w-20 and gap as
+  // TimeLimitPicker, so each number sits under its key), and one under Sprint.
+  // A row only appears once at least one of its modes has a best.
+  const hasStreakBest = TIME_LIMITS.some((limit) => (bests?.[limit] ?? 0) > 0);
+  const streakBests = hasStreakBest ? (
+    <div className="flex gap-1.5">
+      {TIME_LIMITS.map((limit) => (
+        <BestCell key={limit} points={bests?.[limit] ?? 0} width="w-20" label={`${limit}s`} />
+      ))}
+    </div>
+  ) : undefined;
+  const sprintPoints = bests?.sprint ?? 0;
+  const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} width="w-63" label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
 
   // The same keys in both layouts.
@@ -102,7 +140,7 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
       <Section
         title="Streak"
         hint="Seconds per word. One wrong word ends it."
-        best={streakBests ? `Best points — ${streakBests}` : undefined}
+        best={streakBests}
       >
         {streakKeys}
       </Section>
@@ -110,7 +148,7 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
       <Section
         title="Sprint"
         hint={`${SPRINT_SECONDS} seconds, as many words as you can. `}
-        best={sprintBest > 0 ? `Best — ${sprintBest} ${sprintBest === 1 ? "point" : "points"}` : undefined}
+        best={sprintBest}
       >
         {sprintKey}
       </Section>

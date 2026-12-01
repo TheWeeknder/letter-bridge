@@ -120,14 +120,15 @@ All tokens live in [`src/app/globals.css`](src/app/globals.css).
 
 Colours are CSS variables with a light and a dark value, so one class works in both modes:
 - `bg-key` is light grey in light mode and `#818384` in dark mode.
-- No `dark:` variant is needed for these colours.
+- No `dark:` variant is needed for these colours, and don't use one: Tailwind's `dark:` follows the device only, so it would ignore the switch. Add a token instead (e.g. `text-warning-text` for amber notices).
+- **Which mode:** the app follows the device until the player taps the sun/moon switch in the top bar. That choice is saved (localStorage) and set on `<html>` as `data-theme="light|dark"`, which beats the device setting. A script in `layout.tsx` applies it before the first paint, so there's no flash. Switching fades all colours over 300ms (`data-theme-fade` on `<html>`, only during the switch, and not with reduced motion). `color-scheme` is set per mode so scrollbars and form controls match. The two dark blocks in `globals.css` (`[data-theme="dark"]` and the device media query) must stay identical.
 
 ### Colour
 | Token → class | Light | Dark | Use for |
 |---|---|---|---|
 | `background` → `bg-background` | `#ffffff` | `#121213` | The page |
 | `foreground` → `text-foreground` | `#171717` | `#f8f8f8` | Normal text |
-| `muted` → `text-muted` | `#6b6e70` | `#9a9c9e` | Captions, hints, quiet text (both pass 4.5:1 contrast) |
+| `muted` → `text-muted` | `#6f6a63` | `#aaa59d` | Captions, hints, quiet text. A warm grey, not a cold one (5.4:1 and 7.7:1 contrast, both above 4.5:1) |
 | `surface-muted` → `bg-surface-muted` | `#e3e3e1` | `#1a1a1b` | Quiet panels, intro areas |
 | `line` → `border-line` | `#d3d6da` | `#3a3a3c` | Dividers, outlines |
 | `tile-border` → `border-tile-border` | `#d3d6da` | `#3a3a3c` | Empty letter tile |
@@ -221,6 +222,7 @@ Use these instead of repeating the classes:
 | Secondary | `Button variant="secondary"` → `rounded-full border border-foreground`, with `bg-surface-muted` on hover |
 | Strong neutral (not used yet) | `rounded-full bg-ink text-on-ink` |
 | Choice key | `CHOICE_KEY` → `rounded-key bg-key text-keycap font-bold h-key` |
+| Best score under a key (solo) | Trophy icon + points in `text-sm font-bold text-accent-text`, a cell as wide as the key above it, so each best lines up with its mode |
 
 ### Cards
 | Kind | Classes |
@@ -237,7 +239,7 @@ Use these instead of repeating the classes:
 - **Waiting room:** three groups (invite, players, game mode). The QR code is the hero; the typed code and copy-link button sit in a native `<details>` ("Other ways to join"). The mode picker uses its `compact` layout (one `SectionHeading`, two small labelled rows) instead of the two big `text-headline` sections that solo uses.
 - Text boxes stay at 16px or bigger (`text-lg`, `text-2xl`), or iPhones zoom in when you tap them.
 - **Wordmark:** "Weld" in the slab font, with the **W** and **d** in `text-accent` (the bright emerald; fine here because the wordmark is big): the start and end letters, welded into one word.
-- A full-width top bar (`h-16`, thin line under it) with the game name, from `AppShell`.
+- A full-width top bar (`h-16`, thin line under it), from `AppShell`: on phones the game name is on the left (a link home) and the sun/moon theme switch (`ThemeToggle`, a 44px round button) on the right, both inside the same column as the screen; from `md:` (768px) up the name is centred on the whole bar and the switch sits at the window's right edge. The switch shows the mode you'll get (a moon in light mode, a sun in dark mode).
 - One centred column below it. Content is no wider than `max-w-sm` for text.
 - Use `max-w-xs` for buttons and lists.
 - `max-w-board` (330px) for a row of tiles.

@@ -27,7 +27,7 @@ export function RoomQrCode({ code }: { code: string }) {
         <QRCodeSVG value={url} size={152} level="M" title={`QR code to join room ${code}`} />
       </div>
       {LOCAL_ONLY.has(hostname) && (
-        <p className="max-w-xs text-xs text-amber-700 dark:text-amber-400">
+        <p className="max-w-xs text-xs text-warning-text">
           Phones can&apos;t open &ldquo;{hostname}&rdquo;. Run <code>npm run dev:lan</code> and{" "}
           <code>npm run party:dev:lan</code>, then open this page using your computer&apos;s network address (e.g.{" "}
           <code>http://192.168.1.20:3000</code>).

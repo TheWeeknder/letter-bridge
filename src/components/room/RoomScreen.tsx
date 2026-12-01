@@ -73,7 +73,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
   if (!room) return <p className="text-muted">Connecting to room {code}…</p>;
 
   const banner = !connected && (
-    <p role="status" className="rounded-full bg-amber-500/15 px-3 py-1 text-sm text-amber-800 dark:text-amber-300">
+    <p role="status" className="rounded-full bg-amber-500/15 px-3 py-1 text-sm text-warning-text">
       Connection lost. Reconnecting…
     </p>
   );

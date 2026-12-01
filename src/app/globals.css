@@ -5,6 +5,9 @@
 
    HOW IT FITS TOGETHER (see DESIGN.md for the full spec and the reasons):
    1. :root holds the raw colours, with a second set for dark mode below.
+      Dark applies when the player picked it with the switch in the top bar
+      (data-theme="dark" on <html>) or, if they haven't picked, when the
+      device is in dark mode. Keep the two dark blocks identical.
    2. @theme inline turns each one into Tailwind classes. Because the colours
       point at CSS variables, a class like `bg-key` switches automatically
       between light and dark, with no `dark:` variant needed.
@@ -39,14 +42,38 @@
   --key: #d3d6da; /* on-screen key / neutral filled tile */
   --ink: #121212; /* strong fill: dark pill buttons */
   --on-ink: #ffffff; /* text on top of --ink */
-  --muted: #6b6e70; /* quieter text: captions, hints */
+  --muted: #6f6a63; /* quieter text: captions, hints (a warm grey, 5.4:1 on white) */
   --accent-text: oklch(50.8% 0.118 165.612); /* emerald-700: small green text */
   --danger: oklch(57.7% 0.245 27.325); /* red-600: problems only */
+  --warning-text: oklch(55.5% 0.163 48.4); /* amber-700: connection / network notices */
+  --icon-sun-display: none; /* the theme switch shows a moon in light mode */
+  --icon-moon-display: block;
+  color-scheme: light;
 }
 
-/* ---- Dark mode colours (follows the phone/computer setting) ------------- */
+/* ---- Dark mode colours -------------------------------------------------- */
+/* 1. The player chose dark with the switch. */
+:root[data-theme="dark"] {
+  --background: #121213;
+  --foreground: #f8f8f8;
+  --surface-muted: #1a1a1b;
+  --line: #3a3a3c;
+  --tile-border: #3a3a3c;
+  --key: #818384;
+  --ink: #f8f8f8; /* in dark mode the strong pill flips to light */
+  --on-ink: #121213;
+  --muted: #aaa59d; /* warm grey, 7.7:1 on the dark page */
+  --accent-text: oklch(76.5% 0.177 163.223); /* emerald-400 */
+  --danger: oklch(70.4% 0.191 22.216); /* red-400 */
+  --warning-text: oklch(82.8% 0.189 84.429); /* amber-400 */
+  --icon-sun-display: block; /* the theme switch shows a sun in dark mode */
+  --icon-moon-display: none;
+  color-scheme: dark;
+}
+
+/* 2. No choice yet: follow the phone/computer setting. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #121213;
     --foreground: #f8f8f8;
     --surface-muted: #1a1a1b;
@@ -55,9 +82,29 @@
     --key: #818384;
     --ink: #f8f8f8; /* in dark mode the strong pill flips to light */
     --on-ink: #121213;
-    --muted: #9a9c9e;
+    --muted: #aaa59d; /* warm grey, 7.7:1 on the dark page */
     --accent-text: oklch(76.5% 0.177 163.223); /* emerald-400 */
     --danger: oklch(70.4% 0.191 22.216); /* red-400 */
+    --warning-text: oklch(82.8% 0.189 84.429); /* amber-400 */
+    --icon-sun-display: block; /* the theme switch shows a sun in dark mode */
+    --icon-moon-display: none;
+    color-scheme: dark;
+  }
+}
+
+/* ---- Smooth light/dark switch ------------------------------------------- */
+/* applyTheme() puts data-theme-fade on <html> for a third of a second around
+   a switch, so every colour fades instead of snapping (easier on the eyes).
+   It's only there during the switch, so it can't interfere with the game's
+   own transitions. Skipped for people who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-fade],
+  html[data-theme-fade] *,
+  html[data-theme-fade] *::before,
+  html[data-theme-fade] *::after {
+    transition-property: background-color, border-color, color, fill, stroke, outline-color !important;
+    transition-duration: 300ms !important;
+    transition-timing-function: ease !important;
   }
 }
 
@@ -78,6 +125,8 @@
   --color-accent-text: var(--accent-text);
   /* Red, for problems only. */
   --color-danger: var(--danger);
+  /* Amber text for notices ("Connection lost…"): text-warning-text. */
+  --color-warning-text: var(--warning-text);
 
   /* Fonts (both loaded in layout.tsx).
      `font-sans`    = Atkinson Hyperlegible Next: body text and letters

@@ -1,7 +1,11 @@
 // =============================================================================
-// AppShell — the frame around every screen: a slim bar across the top with
-// the "Weld" wordmark (a link home) and a thin line under it, and
-// the current screen below.
+// AppShell — the frame around every screen: the top bar (the "Weld" wordmark,
+// a link home, and the light/dark switch, with a thin line under it) and the
+// current screen below.
+// TOP BAR: on phones the wordmark is on the left and the switch on the right,
+// both inside the same column as the screen so they line up with it. From
+// tablet width up (`md:`, 768px) the wordmark is centred on the whole bar and
+// the switch sits at the window's right edge.
 // Used by the landing page, solo (app/solo) and multiplayer (app/friends,
 // app/room/…).
 //
@@ -17,6 +21,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { APP_NAME_ENDS } from "@/lib/brand";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -24,16 +29,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-[var(--vvh,100dvh)] flex-col overflow-hidden">
       {/* The app's name, small, so each screen's own title ("How to play",
           "Game over") is the clear headline. shrink-0: never squashed. */}
-      <header className="flex h-16 shrink-0 items-center justify-center border-b border-line compact:h-12">
-        <h1 className="font-display text-3xl compact:text-2xl">
-          {/* "Weld" with the W and d in emerald: the start and end letters,
-              welded into one word, just like an answer in the game. */}
-          <Link href="/">
-            <span className="text-accent">{APP_NAME_ENDS.first}</span>
-            {APP_NAME_ENDS.middle}
-            <span className="text-accent">{APP_NAME_ENDS.last}</span>
-          </Link>
-        </h1>
+      <header className="shrink-0 border-b border-line">
+        <div className="relative mx-auto flex h-16 w-full max-w-xl items-center justify-between px-6 compact:h-12 md:max-w-none md:justify-end">
+          {/* md:absolute + left-1/2: centred on the bar, whatever the switch beside it takes. */}
+          <h1 className="font-display text-3xl compact:text-2xl md:absolute md:left-1/2 md:-translate-x-1/2">
+            {/* "Weld" with the W and d in emerald: the start and end letters,
+                welded into one word, just like an answer in the game. */}
+            <Link href="/">
+              <span className="text-accent">{APP_NAME_ENDS.first}</span>
+              {APP_NAME_ENDS.middle}
+              <span className="text-accent">{APP_NAME_ENDS.last}</span>
+            </Link>
+          </h1>
+          {/* -mr-2.5: the icon (not its 44px tap area) lines up with the column edge. */}
+          <div className="-mr-2.5">
+            <ThemeToggle />
+          </div>
+        </div>
       </header>
 
       {/* The scroll area: takes the rest of the height (flex-1), may shrink

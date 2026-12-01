@@ -34,7 +34,7 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 }
 
 /** The emerald focus ring every clickable thing shares (keyboard users see it). */
-const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+export const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** Classes shared by every pill button. */
 export const BUTTON_BASE =

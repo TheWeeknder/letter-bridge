@@ -164,7 +164,7 @@ The most important design choice is that **the rules in `src/lib/game` know noth
 | Part | What we use | Notes |
 |---|---|---|
 | Framework | [Next.js](https://nextjs.org) 16 (App Router), [React](https://react.dev) 19, TypeScript | The whole site, solo and multiplayer screens |
-| Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Colours, sizes and fonts are design tokens in `src/app/globals.css` (see [DESIGN.md](DESIGN.md)), with automatic light and dark mode |
+| Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Colours, sizes and fonts are design tokens in `src/app/globals.css` (see [DESIGN.md](DESIGN.md)), with light and dark mode (it follows your device until you pick one with the sun/moon switch in the top bar) |
 | Animation | [Motion](https://motion.dev) | The 3 · 2 · 1 countdown, score pop, timer bar and the "wrong word" shake. Respects "reduce motion" |
 | Fonts | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [Zilla Slab](https://fonts.google.com/specimen/Zilla+Slab), via `next/font` | Atkinson for text and letters, so a capital "I" and a lowercase "l" never look alike. Zilla Slab for big headings |
 | Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects, [partysocket](https://github.com/cloudflare/partykit/tree/main/packages/partysocket) in the browser | One small server per room code, over WebSockets. partysocket reconnects by itself when a connection drops |
