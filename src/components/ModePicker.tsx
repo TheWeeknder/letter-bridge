@@ -138,7 +138,7 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
   return (
     <div className="flex flex-col items-center gap-6 mt-5">
       <Section
-        title="Streak"
+        title="Survival"
         hint="Seconds per word. One wrong word ends it."
         best={streakBests}
       >
