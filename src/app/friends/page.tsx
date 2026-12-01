@@ -13,10 +13,10 @@ export default function FriendsPage() {
     <AppShell>
       <section className="flex w-full flex-col items-center gap-8 text-center">
         <ScreenHeader
-          title="Play with friends"
+          title="Multiplayer"
           subtitle={
             <strong className="text-foreground">
-              Race up to ${MAX_PLAYERS - 1} friends on the same letters. Longer words score more; most points wins.
+              Race up to {MAX_PLAYERS - 1} friends on the same letters. Longer words score more; most points wins.
             </strong>
           }
         />
