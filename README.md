@@ -30,7 +30,7 @@ When the game ends you see your points, how many words you found and your longes
 
 ### Playing with friends
 
-Choose **Play with friends**, then **Create a room**, and share the 5-letter code or invite link with up to 5 friends. They choose **Play with friends** too and type the code under **Have a code?**, open the link, or **scan the QR code** in the waiting room with their phone camera, then pick a nickname. The first player in the room is the host: they choose the mode (Streak 10s/5s/3s or the 30-second Sprint) and press **Start game**.
+Choose **Play with friends**, then **Create a room**, and share the room with up to 5 friends. The easiest way is the **QR code** at the top of the waiting room: they scan it with their phone camera and pick a nickname. Under **Other ways to join** are the 5-letter code (friends choose **Play with friends** and type it under **Have a code?**) and **Copy invite link**. The first player in the room is the host: they choose the mode (Streak 10s/5s/3s or the 30-second Sprint) and press **Start game**.
 
 Everyone then gets the **same letter pairs in the same order** and plays their own game, with the others' scores shown live above the letters.
 - **Streak:** each player has their own timer. A wrong word or running out of time knocks you out; too-short or repeated words are only warnings. When everyone is out, the **most points wins** (on equal points, whoever lasted longer).

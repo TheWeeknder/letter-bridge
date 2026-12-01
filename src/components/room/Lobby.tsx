@@ -1,8 +1,12 @@
 "use client";
 // =============================================================================
-// Lobby — the waiting room before a game: the code, link and QR code to
-// share, who's here, and (for the host) the mode (Streak 10s/5s/3s or the
-// 30s Sprint), the Start button and removing players.
+// Lobby — the waiting room before a game, in three groups:
+//   1. Invite   the QR code is the main way in (most people play on phones);
+//               the typed code and "Copy invite link" sit under a quiet
+//               "Other ways to join" so they're there without adding noise.
+//   2. Players  who's here (the host can remove people), change my nickname.
+//   3. Game     for the host: the mode (Streak 10s/5s/3s or the 30s Sprint,
+//               in the lighter `compact` picker) and the Start button.
 // =============================================================================
 
 import { useState } from "react";
@@ -48,21 +52,31 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
     <section className="flex w-full flex-col items-center gap-8 text-center">
       <ScreenHeader
         title="Waiting room"
-        subtitle={`Share the code, link or QR code with up to ${MAX_PLAYERS - 1} friends.`}
+        subtitle={`Scan the QR code with a phone camera. Up to ${MAX_PLAYERS - 1} players can join.`}
       />
 
-      <div className="flex w-full flex-col items-center gap-3">
-        {/* The code in letter tiles, like the game's letters. It sits outside
-            the narrower max-w-xs column: five tiles need ~330px. */}
-        <div className="flex gap-1" role="img" aria-label={`Room code ${[...code].join(" ")}`}>
-          {[...code].map((letter, i) => (
-            <LetterTile key={i} letter={letter} size="small" />
-          ))}
-        </div>
+      <div className="flex w-full flex-col items-center gap-4">
         <RoomQrCode code={code} />
-        <Button variant="secondary" className="w-full max-w-xs" onClick={copyLink}>
-          {copied ? "Link copied!" : "Copy invite link"}
-        </Button>
+        {/* Native <details>: keyboard and screen-reader friendly, no state needed.
+            The marker is hidden (list-none, plus the WebKit one for Safari). */}
+        <details className="w-full text-center">
+          <summary className="cursor-pointer list-none text-sm text-muted underline underline-offset-4 hover:text-foreground [&::-webkit-details-marker]:hidden">
+            Click for room code
+          </summary>
+          <div className="mt-4 flex flex-col items-center gap-3">
+            {/* The code in letter tiles, like the game's letters. It sits outside
+                the narrower max-w-xs column: five tiles need ~330px. */}
+            <div className="flex gap-1" role="img" aria-label={`Room code ${[...code].join(" ")}`}>
+              {[...code].map((letter, i) => (
+                <LetterTile key={i} letter={letter} size="small" />
+              ))}
+            </div>
+            {/* <p className="text-sm text-muted">Friends can also type this code under “Have a code?”</p> */}
+            <Button variant="secondary" className="w-full max-w-xs" onClick={copyLink}>
+              {copied ? "Link copied!" : "Copy invite link"}
+            </Button>
+          </div>
+        </details>
       </div>
 
       <div className="flex w-full flex-col items-center gap-2">
@@ -74,7 +88,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
 
       {isHost ? (
         <div className="flex w-full max-w-xs flex-col items-center gap-6">
-          <ModePicker onPick={setMode} selected={mode} />
+          <ModePicker compact onPick={setMode} selected={mode} />
           <Button className="w-full" disabled={!enoughPlayers} onClick={() => onStart(mode)}>
             Start game
           </Button>
