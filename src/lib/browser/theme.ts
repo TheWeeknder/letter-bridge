@@ -60,21 +60,9 @@ export function syncThemeColor(theme: Theme): void {
   }
 }
 
-/** How long the colour fade lasts (ms). Keep in step with the CSS in globals.css. */
-const FADE_MS = 300;
-let fadeTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Switch the whole app to `theme` and remember it. For a moment <html> also
- * carries data-theme-fade, which globals.css uses to fade every colour
- * (and only during the switch, so the game's own transitions are untouched).
- */
-export function applyTheme(theme: Theme): void {
-  const root = document.documentElement;
-  root.dataset.themeFade = "";
-  clearTimeout(fadeTimer);
-  fadeTimer = setTimeout(() => root.removeAttribute("data-theme-fade"), FADE_MS + 100);
-  root.dataset.theme = theme;
+/** Put `theme` on the page right now (no animation) and remember it. */
+function setTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
   syncThemeColor(theme);
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -82,4 +70,24 @@ export function applyTheme(theme: Theme): void {
     // Storage blocked: the choice still applies until the page is reloaded.
   }
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+}
+
+/**
+ * Switch the whole app to `theme` and remember it, with a smooth cross-fade.
+ *
+ * HOW: the browser's View Transitions API takes a picture of the page in the
+ * old colours, we switch the theme instantly underneath, and the picture fades
+ * away (300ms, set in globals.css). The WHOLE page fades as one, so nothing
+ * lags behind. (Fading each element's colours instead made nested text, like
+ * titles, finish later, especially in Safari.)
+ * Browsers without it (Safari before iOS 18) and people who ask for reduced
+ * motion just get an instant switch.
+ */
+export function applyTheme(theme: Theme): void {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || typeof document.startViewTransition !== "function") {
+    setTheme(theme);
+    return;
+  }
+  document.startViewTransition(() => setTheme(theme));
 }

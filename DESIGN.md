@@ -121,7 +121,7 @@ All tokens live in [`src/app/globals.css`](src/app/globals.css).
 Colours are CSS variables with a light and a dark value, so one class works in both modes:
 - `bg-key` is light grey in light mode and `#818384` in dark mode.
 - No `dark:` variant is needed for these colours, and don't use one: Tailwind's `dark:` follows the device only, so it would ignore the switch. Add a token instead (e.g. `text-warning-text` for amber notices).
-- **Which mode:** the app follows the device until the player taps the sun/moon switch in the top bar. That choice is saved (localStorage) and set on `<html>` as `data-theme="light|dark"`, which beats the device setting. A script in `layout.tsx` applies it before the first paint, so there's no flash. Switching fades all colours over 300ms (`data-theme-fade` on `<html>`, only during the switch, and not with reduced motion). `color-scheme` is set per mode so scrollbars and form controls match. The two dark blocks in `globals.css` (`[data-theme="dark"]` and the device media query) must stay identical.
+- **Which mode:** the app follows the device until the player taps the sun/moon switch in the top bar. That choice is saved (localStorage) and set on `<html>` as `data-theme="light|dark"`, which beats the device setting. A script in `layout.tsx` applies it before the first paint, so there's no flash. Switching cross-fades the whole page over 300ms with the View Transitions API (one fade for everything, so nested text doesn't lag behind); older browsers and reduced motion switch instantly. `color-scheme` is set per mode so scrollbars and form controls match. The two dark blocks in `globals.css` (`[data-theme="dark"]` and the device media query) must stay identical.
 
 ### Colour
 | Token → class | Light | Dark | Use for |
@@ -220,6 +220,7 @@ Use these instead of repeating the classes:
 |---|---|
 | Primary (main action) | `Button` → `rounded-full bg-accent text-white` |
 | Secondary | `Button variant="secondary"` → `rounded-full border border-foreground`, with `bg-surface-muted` on hover |
+| Back / Leave | `BackLink` → no border or fill, `text-sm font-semibold` in full-strength text with a drawn arrow, a 44px-tall pill that gets `bg-surface-muted` on hover |
 | Strong neutral (not used yet) | `rounded-full bg-ink text-on-ink` |
 | Choice key | `CHOICE_KEY` → `rounded-key bg-key text-keycap font-bold h-key` |
 | Best score under a key (solo) | Trophy icon + points in `text-sm font-bold text-accent-text`, a cell as wide as the key above it, so each best lines up with its mode |

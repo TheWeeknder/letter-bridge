@@ -114,7 +114,11 @@ export function LinkButton({
   );
 }
 
-/** A quiet "← Back" link at the bottom of a screen. */
+/**
+ * The "← Back" / "Leave room" link at the bottom of a screen. Quieter than a
+ * Button (no fill, no border) but clearly something you can tap: full-strength
+ * text, a drawn arrow, a 44px-tall pill that fills lightly on hover.
+ */
 export function BackLink({
   href = "/",
   onClick,
@@ -125,8 +129,31 @@ export function BackLink({
   children?: ReactNode;
 }) {
   return (
-    <Link href={href} onClick={onClick} className="text-sm text-muted underline-offset-4 hover:text-foreground hover:underline">
-      ← {children}
+    <Link
+      href={href}
+      onClick={onClick}
+      className={
+        "group inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold " +
+        "transition-colors duration-150 ease-snap hover:bg-surface-muted " +
+        FOCUS_RING
+      }
+    >
+      {/* The arrow nudges left on hover, hinting "go back". */}
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5"
+      >
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      {children}
     </Link>
   );
 }
