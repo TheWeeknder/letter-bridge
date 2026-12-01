@@ -52,7 +52,11 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
     <section className="flex w-full flex-col items-center gap-8 text-center">
       <ScreenHeader
         title="Waiting room"
-        subtitle={`Scan the QR code with a phone camera. Up to ${MAX_PLAYERS - 1} players can join.`}
+        subtitle={
+          <strong className="text-foreground">
+            Scan the QR code using your phone. Up to {MAX_PLAYERS - 1} players can join.
+          </strong>
+        }
       />
 
       <div className="flex w-full flex-col items-center gap-4">
