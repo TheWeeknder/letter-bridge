@@ -16,7 +16,7 @@ export default function FriendsPage() {
           title="Play with friends"
           subtitle={
             <strong className="text-foreground">
-              Scan the QR code using your phone. Up to {MAX_PLAYERS - 1} players can join.
+              Race up to ${MAX_PLAYERS - 1} friends on the same letters. Longer words score more; most points wins.
             </strong>
           }
         />
