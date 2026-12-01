@@ -73,10 +73,7 @@ function LetterBox({ letter, caption, matched }: { letter: string; caption: stri
   return (
     <div className="flex flex-col items-center gap-2">
       <LetterTile letter={letter} matched={matched} />
-      {/* Hidden when space is tiny (keyboard open on a small phone). The
-          font and the case still tell the letters apart, and screen
-          readers get the aria-label below either way. */}
-      <span className="text-sm text-muted tight:hidden">{caption}</span>
+      <span className="text-sm text-muted">{caption}</span>
     </div>
   );
 }

@@ -22,9 +22,8 @@
 // shrinks to the part above it (see AppShell / useVisualViewportHeight), so
 // starting at the top keeps the score, letters and box all visible.
 // On phones (the `compact:` variant in globals.css) everything also
-// tightens up so it fits in that smaller space, and squeezes further
-// when the visible part is tiny (the `tight:` variant, e.g. iPhone SE with
-// the keyboard open).
+// tightens up so it fits in that smaller space. The layout stays the same
+// whether the keyboard is open or not: nothing hides or shrinks on focus.
 // =============================================================================
 
 import { motion, useReducedMotion } from "motion/react";
@@ -64,14 +63,14 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
   const appear = reduceMotion ? false : { opacity: 0, scale: 0.97 };
 
   return (
-    <section className="flex w-full flex-1 flex-col items-center justify-start gap-8 pt-2 compact:gap-3 compact:pt-0 tight:gap-2">
+    <section className="flex w-full flex-1 flex-col items-center justify-start gap-8 pt-2 compact:gap-3 compact:pt-0">
       {counting && countdownEndsAt != null ? (
         // --- The 3 · 2 · 1: nothing else on screen (no peeking at the letters) ---
         <StartCountdown endsAt={countdownEndsAt} />
       ) : (
         // --- The game ---
         <motion.div
-          className="flex w-full flex-col items-center gap-8 compact:gap-3 tight:gap-2"
+          className="flex w-full flex-col items-center gap-8 compact:gap-3"
           initial={appear}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
@@ -95,8 +94,7 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
               running
               secondsLeft={secondsLeft}
             />
-            {/* Hidden when space is tiny (tight:); the bar still shows the time. */}
-            <span className="text-sm text-muted tabular-nums tight:hidden">{secondsLeft.toFixed(1)}s</span>
+            <span className="text-sm text-muted tabular-nums">{secondsLeft.toFixed(1)}s</span>
           </div>
         </motion.div>
       )}

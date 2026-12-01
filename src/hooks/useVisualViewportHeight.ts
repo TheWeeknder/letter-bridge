@@ -13,17 +13,15 @@
 //   2. AppShell's outer box uses h-[var(--vvh,100dvh)], so the whole page
 //      shrinks to fit above the keyboard and has nothing to scroll.
 //   3. window.scrollTo(0, 0) undoes the scroll Safari does on its own.
-//   4. When very little is visible (TIGHT_HEIGHT), <html> gets data-tight,
-//      which the `tight:` classes use to squeeze the playing screen further.
+//
+// The layout itself doesn't change when the keyboard opens: if the screen
+// doesn't fit above it, AppShell's screen area scrolls instead.
 //
 // Browsers without visualViewport (very old ones) skip all this; the CSS
 // falls back to 100dvh.
 // =============================================================================
 
 import { useEffect } from "react";
-
-/** Below this visible height (px), the page counts as "tight" (see above). */
-const TIGHT_HEIGHT = 420;
 
 export function useVisualViewportHeight() {
   useEffect(() => {
@@ -35,8 +33,6 @@ export function useVisualViewportHeight() {
       if (!viewport) return;
       // The visible height, in pixels, for the CSS to use.
       root.style.setProperty("--vvh", `${viewport.height}px`);
-      // Very little room (keyboard open on a small phone)? Squeeze harder.
-      root.toggleAttribute("data-tight", viewport.height < TIGHT_HEIGHT);
       // Undo Safari's auto-scroll. Skipped while the player has pinch-zoomed
       // in (scale > 1), so we never fight someone zooming to read.
       if (viewport.scale <= 1) window.scrollTo(0, 0);
@@ -51,7 +47,6 @@ export function useVisualViewportHeight() {
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
       root.style.removeProperty("--vvh");
-      root.removeAttribute("data-tight");
     };
   }, []);
 }

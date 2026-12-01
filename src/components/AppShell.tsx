@@ -24,8 +24,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-[var(--vvh,100dvh)] flex-col overflow-hidden">
       {/* The app's name, small, so each screen's own title ("How to play",
           "Game over") is the clear headline. shrink-0: never squashed. */}
-      <header className="flex h-16 shrink-0 items-center justify-center border-b border-line compact:h-12 tight:h-10">
-        <h1 className="font-display text-3xl compact:text-2xl tight:text-xl">
+      <header className="flex h-16 shrink-0 items-center justify-center border-b border-line compact:h-12">
+        <h1 className="font-display text-3xl compact:text-2xl">
           {/* "Weld" with the W and d in emerald: the start and end letters,
               welded into one word, just like an answer in the game. */}
           <Link href="/">
@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             which is when the scroll area above starts scrolling.
             justify-center-safe: centred, but if the content is too tall it
             starts at the top instead of being cut off above. */}
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-8 px-6 pt-8 pb-4 compact:pt-3 tight:pt-2">
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-8 px-6 pt-8 pb-4 compact:pt-3">
           {children}
         </div>
       </main>
