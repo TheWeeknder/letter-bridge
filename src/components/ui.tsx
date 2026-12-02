@@ -150,6 +150,26 @@ export function StatCell({ label, value, accent = false }: { label: string; valu
  * The "← Back" / "Leave room" link at the bottom of a screen, in the
  * QUIET_BUTTON style with a drawn arrow.
  */
+/** The drawn "←" for BackLink and BackButton. It nudges left on hover, hinting "go back". */
+function BackArrow() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5"
+    >
+      <path d="M19 12H5M12 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
 export function BackLink({
   href = "/",
   onClick,
@@ -160,27 +180,52 @@ export function BackLink({
   children?: ReactNode;
 }) {
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className={QUIET_BUTTON}
-    >
-      {/* The arrow nudges left on hover, hinting "go back". */}
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5"
-      >
-        <path d="M19 12H5M12 19l-7-7 7-7" />
-      </svg>
+    <Link href={href} onClick={onClick} className={QUIET_BUTTON}>
+      <BackArrow />
       {children}
     </Link>
+  );
+}
+
+/**
+ * Looks exactly like BackLink, but stays on the same page: for going back a
+ * step inside one screen (e.g. from the timed modes to "Pick a mode").
+ */
+export function BackButton({ onClick, children = "Back" }: { onClick: () => void; children?: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={QUIET_BUTTON}>
+      <BackArrow />
+      {children}
+    </button>
+  );
+}
+
+/**
+ * One mode's card on the mode screens: a bordered box with the mode's name,
+ * a one-line explanation, its key(s) and (optionally) the bests under them.
+ * Used by ModeChoice (Relaxed / Timed) and ModePicker (Survival / Sprint).
+ */
+export function ModeCard({
+  title,
+  hint,
+  best,
+  children,
+}: {
+  title: string;
+  hint: string;
+  best?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex w-full max-w-sm flex-col gap-3 rounded-card border border-line p-4 text-center">
+      <div className="flex flex-col gap-1">
+        <SectionHeading>{title}</SectionHeading>
+        <p className="text-sm">{hint}</p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {children}
+        {best}
+      </div>
+    </section>
   );
 }

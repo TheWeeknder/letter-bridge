@@ -6,7 +6,9 @@
 // lib/game (pure logic) and are wired together by the useGame hook.
 //
 //   loading / error -> waiting for the word lists
-//   "setup"         -> pick a mode: Survival (10s/5s/3s per word), Sprint (30s) or Zen
+//   "setup"         -> pick a mode, in two steps: Relaxed (no clock; the code's
+//                      "zen") or Timed, which opens Survival (10s/5s/3s per word)
+//                      and Sprint (30s)
 //   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip), answer box
 //   "over"          -> final points, reason, high scores, play again / home
 //                      (Zen: the session summary instead; Zen has no high scores)
@@ -21,8 +23,9 @@ import { AppShell } from "@/components/AppShell";
 import { GameOver } from "@/components/GameOver";
 import { PlayingScreen } from "@/components/PlayingScreen";
 import { ZenSummary } from "@/components/ZenSummary";
+import { ModeChoice } from "@/components/ModeChoice";
 import { ModePicker } from "@/components/ModePicker";
-import { BackLink, ScreenHeader } from "@/components/ui";
+import { BackButton, BackLink, ScreenHeader } from "@/components/ui";
 import { useGame } from "@/hooks/useGame";
 import { useHighScores } from "@/hooks/useHighScores";
 import { useWordData } from "@/hooks/useWordData";
@@ -36,13 +39,22 @@ export default function SoloPage() {
   const { state, secondsLeft, secondsElapsed, startsAt, start, submit, reset, restart, skip, exit, exampleWords } =
     useGame(data);
 
+  // "Pick a mode" has two steps: Relaxed / Timed first, then the timed modes.
+  const [setupView, setSetupView] = useState<"choose" | "timed">("choose");
+
   // Next.js keeps this page alive (hidden) when you navigate away, so its
   // state would otherwise still be there when you come back: e.g. the old
   // game-over screen. This cleanup runs whenever the page is hidden and
   // resets the game, so "Play solo" always opens on the mode options.
   // (useLayoutEffect: the reset happens before the page is hidden, so the
   // old screen never flashes on the way back.)
-  useLayoutEffect(() => reset, [reset]);
+  useLayoutEffect(
+    () => () => {
+      reset();
+      setSetupView("choose"); // and back to the first step of "Pick a mode"
+    },
+    [reset],
+  );
   const { boards, save } = useHighScores();
 
   // --- High scores -----------------------------------------------------------
@@ -51,6 +63,12 @@ export default function SoloPage() {
   // the board on the game-over screen are worked out from the OLD one, so
   // they're right on the very first render.
   const [boardBeforeGame, setBoardBeforeGame] = useState<HighScoreEntry[]>([]);
+
+  /** The Relaxed summary's "Pick a mode": back to the first step. */
+  function pickMode() {
+    restart();
+    setSetupView("choose");
+  }
 
   /** Start a game, remembering the board from before it (Zen has none). */
   function startGame(mode: GameMode) {
@@ -96,12 +114,21 @@ export default function SoloPage() {
       {error && <p className="text-danger">Could not load the word lists: {error}</p>}
 
       {/* --- Setup: choose a mode --- */}
-      {data && state.phase === "setup" && (
-        <section className="flex flex-col items-center gap-8 text-center">
+      {data && state.phase === "setup" && setupView === "choose" && (
+        <section className="flex w-full flex-col items-center gap-8 text-center">
           <ScreenHeader title="Pick a mode" />
+          <ModeChoice onRelaxed={() => startGame("zen")} onTimed={() => setSetupView("timed")} />
+          <BackLink />
+        </section>
+      )}
+
+      {/* --- Setup, step 2: the timed modes --- */}
+      {data && state.phase === "setup" && setupView === "timed" && (
+        <section className="flex w-full flex-col items-center gap-8 text-center">
+          <ScreenHeader title="Timed" />
           {/* No `selected`: tapping a key starts the game at once, so a pre-highlighted mode would only look like a recommendation. */}
           <ModePicker onPick={startGame} bests={bests} />
-          <BackLink />
+          <BackButton onClick={() => setSetupView("choose")} />
         </section>
       )}
 
@@ -126,7 +153,7 @@ export default function SoloPage() {
           wordTimes={state.wordTimes}
           totalMs={state.sessionMs}
           onPlayAgain={playAgain}
-          onPickMode={restart}
+          onPickMode={pickMode}
         />
       )}
 

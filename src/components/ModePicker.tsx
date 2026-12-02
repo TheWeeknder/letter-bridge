@@ -1,17 +1,16 @@
 "use client";
 // =============================================================================
-// ModePicker — choose how to play. Solo shows one CARD per mode (a bordered
-// box with the mode's name, a one-line hint, its keys and, under each key,
-// your best), so each mode reads as its own group:
+// ModePicker — choose a TIMED mode. Solo shows it as the second step of
+// "Pick a mode" (after tapping "Timed" in ModeChoice): one CARD per mode
+// (ModeCard: name, a one-line hint, its keys and, under each key, your best):
 //
 //   Survival  seconds per word    [10s] [5s] [3s]   one wrong word ends it
 //   Sprint    30 seconds          [30s sprint]      as many words as you can
-//   Zen       no timer            [Zen]             solo only, take your time
 //
 // Solo starts a game the moment you tap; the multiplayer lobby only selects
 // (the host presses Start afterwards). Both use this same component, so the
-// timed choices are always the same; the lobby's compact layout leaves out
-// Zen, because rooms only play timed modes. Solo also shows your saved best
+// timed choices are always the same. (Relaxed, the no-clock mode, is offered
+// by ModeChoice instead; rooms never play it.) Solo also shows your saved best
 // points right under each key (trophy + number, in emerald: good news), so
 // you can see at a glance which mode you're best at.
 //
@@ -24,29 +23,13 @@ import type { ReactNode } from "react";
 import { SPRINT_SECONDS, TIME_LIMITS } from "@/lib/game/config";
 import { type GameMode, isSprint, isZen, modeLabel } from "@/lib/game/modes";
 import { TimeLimitPicker } from "./TimeLimitPicker";
-import { CHOICE_KEY, CHOICE_KEY_STATE, SectionHeading } from "./ui";
+import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, SectionHeading } from "./ui";
 
 export interface ModePickerProps {
   onPick: (mode: GameMode) => void;
   selected?: GameMode | null; // highlights the current choice (optional)
   bests?: Partial<Record<GameMode, number>>; // solo: saved best points per mode (0 / missing = no best yet)
   compact?: boolean; // the lighter layout used in the waiting room
-}
-
-/** One mode's card: its name, a one-line explanation, its keys and (solo) the bests under them. */
-function Section({ title, hint, best, children }: { title: string; hint: string; best?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex w-full max-w-sm flex-col gap-3 rounded-card border border-line p-4 text-center">
-      <div className="flex flex-col gap-1">
-        <SectionHeading>{title}</SectionHeading>
-        <p className="text-sm">{hint}</p>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        {children}
-        {best}
-      </div>
-    </section>
-  );
 }
 
 /** A small trophy, drawn in the text colour (an emoji would look different on every phone). */
@@ -103,7 +86,6 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
   const sprintPoints = bests?.sprint ?? 0;
   const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
-  const zenSelected = selected !== null && isZen(selected);
 
   // The same keys in both layouts. `fill`: stretch to the card's width (solo);
   // otherwise the fixed sizes the lobby uses.
@@ -145,33 +127,13 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
 
   return (
     <div className="mt-5 flex w-full flex-col items-center gap-4">
-      <Section
-        title="Survival"
-        hint="Seconds per word. One wrong word ends it."
-        best={streakBests}
-      >
+      <ModeCard title="Survival" hint="Seconds per word. One wrong word ends it." best={streakBests}>
         {streakKeys(true)}
-      </Section>
+      </ModeCard>
 
-      <Section
-        title="Sprint"
-        hint={`${SPRINT_SECONDS} seconds, as many words as you can.`}
-        best={sprintBest}
-      >
+      <ModeCard title="Sprint" hint={`${SPRINT_SECONDS} seconds, as many words as you can.`} best={sprintBest}>
         {sprintKey(true)}
-      </Section>
-
-      {/* Zen: solo only (the compact lobby picker above never shows it), no best. */}
-      <Section title="Zen" hint="No timer. Take your time; mistakes only warn.">
-        <button
-          type="button"
-          onClick={() => onPick("zen")}
-          aria-pressed={zenSelected}
-          className={`${CHOICE_KEY} w-full ${zenSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
-        >
-          {modeLabel("zen")}
-        </button>
-      </Section>
+      </ModeCard>
     </div>
   );
 }

@@ -6,7 +6,7 @@
 //   Sprint ("sprint")    ONE clock for the whole game (SPRINT_SECONDS). A wrong
 //                        word only warns you; you stay on the same letters
 //                        until you find one.
-//   Zen ("zen")          no clock at all (solo only). A timer counts UP to show
+//   Zen ("zen")          shown to players as "Relaxed". No clock at all (solo only). A timer counts UP to show
 //                        how long each word took; mistakes only warn; you can
 //                        skip a pair; the game ends when you press Exit.
 // In every mode the score is POINTS (one per letter, see scoring.ts).
@@ -65,9 +65,9 @@ export function modeSeconds(mode: TimedMode): number {
   return isSprint(mode) ? SPRINT_SECONDS : mode;
 }
 
-/** A short name for buttons and headings: "10s", "30s sprint" or "Zen". */
+/** A short name for buttons and headings: "10s", "30s sprint" or "Relaxed" (Zen). */
 export function modeLabel(mode: GameMode): string {
-  if (isZen(mode)) return "Zen";
+  if (isZen(mode)) return "Relaxed";
   return isSprint(mode) ? `${SPRINT_SECONDS}s sprint` : `${mode}s`;
 }
 

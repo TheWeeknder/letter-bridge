@@ -12,7 +12,7 @@ Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" =
 
 The landing page has two buttons: **Play solo** and **Play with friends**.
 
-1. Choose **Play solo**, then pick a mode (see below).
+1. Choose **Play solo**, then pick **Relaxed** (no timer) or **Timed**, which opens the two timed modes, **Survival** and **Sprint** (see below).
 2. A quick **3 · 2 · 1** countdown gives you a moment to get ready (in multiplayer everyone's ends at the same moment). The letters and the clock appear when it's over.
 3. Type a word that **starts** with the first letter and **ends** with the second, then press Enter.
 
@@ -26,7 +26,7 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 **Sprint: 30 seconds.** One clock for the whole game: find as many words as you can before it runs out. Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time.
 
-**Zen: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Zen has no high scores, since there's no clock to compare against.
+**Relaxed: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Relaxed has no high scores, since there's no clock to compare against. (In the code this mode is called "zen".)
 
 When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 

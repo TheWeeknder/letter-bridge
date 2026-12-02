@@ -1,7 +1,7 @@
 "use client";
 // =============================================================================
-// ZenSummary — what you see after pressing Exit in Zen mode: a calm recap
-// instead of a "Game over".
+// ZenSummary — what you see after pressing Exit in Relaxed mode (the code
+// calls it "zen"): a calm recap instead of a "Game over".
 //
 // The big number is your POINTS, like the game-over screen. Under it, two
 // small stat cards (the same StatCard as game over): how many words you found
@@ -31,7 +31,7 @@ export function ZenSummary({ words, wordTimes, totalMs, onPlayAgain, onPickMode 
 
   return (
     <section className="flex w-full flex-col items-center gap-8 text-center">
-      <ScreenHeader title="Zen session" />
+      <ScreenHeader title="Relaxed session" />
 
       <div className="flex w-full flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-1">
