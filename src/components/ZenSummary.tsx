@@ -31,7 +31,7 @@ export function ZenSummary({ words, wordTimes, totalMs, onPlayAgain, onPickMode 
 
   return (
     <section className="flex w-full flex-col items-center gap-8 text-center">
-      <ScreenHeader title="Relaxed session" />
+      <ScreenHeader title="Summary" />
 
       <div className="flex w-full flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-1">

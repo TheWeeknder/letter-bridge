@@ -34,7 +34,7 @@ export default function Home() {
           <h2 className="font-display text-wordmark">How to play</h2>
           <p className="max-w-sm text-xl text-balance">
             Type a word that <strong className="text-accent-text">starts</strong> with the first letter and{" "}
-            <strong className="text-accent-text">ends</strong> with the second, before time runs out.
+            <strong className="text-accent-text">ends</strong> with the second.
           </p>
         </header>
 
