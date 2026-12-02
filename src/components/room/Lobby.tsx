@@ -55,7 +55,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
         title="Waiting room"
         subtitle={
           <strong className="text-foreground">
-            Scan the QR code using your phone. Up to {MAX_PLAYERS - 1} players can join.
+            Scan the qr code to join via phone. Up to {MAX_PLAYERS - 1} players.
           </strong>
         }
       />
