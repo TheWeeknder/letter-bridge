@@ -154,10 +154,10 @@ export function MultiplayerGame({
 
     return (
       <section className="flex w-full flex-col items-center gap-8 text-center">
-        <ScreenHeader title={title} subtitle={subtitle} />
+        <ScreenHeader title={title} subtitle={subtitle} strong />
         <Standings room={room} myId={myId} title="Final standings" />
         {/* In a sprint everyone's reason is "time's up", so it isn't worth a line. */}
-        {why && !sprint && <p className="text-sm text-muted">You: {why}</p>}
+        {why && !sprint && <p className="text-sm font-semibold">You: {why}</p>}
         <div className="flex w-full max-w-xs flex-col gap-3">
           {isHost ? (
             <>
@@ -167,7 +167,7 @@ export function MultiplayerGame({
               </Button>
             </>
           ) : (
-            <p className="text-sm text-muted">Waiting for {host?.name ?? "the host"} to play again…</p>
+            <p className="text-sm font-semibold">Waiting for {host?.name ?? "the host"} to play again…</p>
           )}
         </div>
         <BackLink onClick={onLeave}>Leave room</BackLink>

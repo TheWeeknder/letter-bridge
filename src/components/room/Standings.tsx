@@ -35,17 +35,17 @@ export function Standings({ room, myId, title }: { room: RoomState; myId: string
                 (isWinner ? "border-l-accent" : "border-l-transparent")
               }
             >
-              <span className="w-5 text-sm text-muted tabular-nums">{places[i]}</span>
+              <span className="w-5 text-sm font-semibold tabular-nums">{places[i]}</span>
               <span className={"min-w-0 flex-1 truncate " + (p.id === myId ? "font-bold" : "")}>
                 {p.name}
-                {p.id === myId && <span className="font-normal text-muted"> (you)</span>}
+                {p.id === myId && <span className="font-normal text-accent-text"> (you)</span>}
               </span>
               {!p.connected && p.status === "playing" ? (
-                <span className="text-xs text-muted">reconnecting…</span>
+                <span className="text-xs font-semibold text-warning-text">reconnecting…</span>
               ) : p.status === "playing" ? (
                 <span className="text-xs text-accent-text">playing</span>
               ) : (
-                !finished && <span className="text-xs text-muted">{sprint ? "done" : "out"}</span>
+                !finished && <span className="text-xs font-semibold">{sprint ? "done" : "out"}</span>
               )}
               <span className="w-8 text-right font-bold tabular-nums">{scoreFor(p.usedWords)}</span>
             </li>

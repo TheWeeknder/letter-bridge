@@ -18,12 +18,24 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-/** A screen's title with an optional line of explanation underneath. */
-export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+/**
+ * A screen's title with an optional line of explanation underneath. The
+ * subtitle is muted grey by default; `strong` makes it full-strength text
+ * (used on the multiplayer game-over screen).
+ */
+export function ScreenHeader({
+  title,
+  subtitle,
+  strong = false,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  strong?: boolean;
+}) {
   return (
     <header className="flex flex-col items-center gap-2 text-center">
       <h2 className="font-display text-display">{title}</h2>
-      {subtitle && <p className="max-w-sm text-base text-muted">{subtitle}</p>}
+      {subtitle && <p className={`max-w-sm text-base ${strong ? "" : "text-muted"}`}>{subtitle}</p>}
     </header>
   );
 }
