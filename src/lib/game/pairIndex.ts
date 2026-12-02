@@ -55,21 +55,45 @@ export function buildPairIndex(words: string[]): Map<string, string[]> {
 }
 
 /**
+ * Count how many words there are for each pair (without keeping the words).
+ * Used on the FULL dictionary, which is far too big to store grouped.
+ * Example: ["able", "above", "ant"] -> Map { "a|e" => 2, "a|t" => 1 }
+ */
+export function countByPair(words: Iterable<string>): Map<string, number> {
+  const counts = new Map<string, number>();
+
+  for (const word of words) {
+    if (word.length === 0) continue; // safety: skip blank entries
+
+    const key = pairKey(word[0], word[word.length - 1]);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return counts;
+}
+
+/**
  * Return every pair whose group has at least `minCount` words.
+ * Optionally ALSO require the pair to have at least `minDictionary` words in
+ * the full dictionary (`dictionaryCounts`, from countByPair), so a pair that
+ * is rare among common words is still only offered if it's answerable.
  * Sorted alphabetically ("a|d" before "a|e" before "b|e"...) so the result is
  * always in the same order, which makes it easier to test and debug.
  */
 export function getEligiblePairs(
   index: Map<string, string[]>,
   minCount: number,
+  dictionaryCounts?: Map<string, number>,
+  minDictionary = 0,
 ): LetterPair[] {
   const pairs: LetterPair[] = [];
 
   for (const [key, words] of index) {
-    if (words.length >= minCount) {
-      const [start, end] = key.split("|"); // "a|e" -> ["a", "e"]
-      pairs.push({ start, end });
-    }
+    if (words.length < minCount) continue;
+    if (dictionaryCounts && (dictionaryCounts.get(key) ?? 0) < minDictionary) continue;
+
+    const [start, end] = key.split("|"); // "a|e" -> ["a", "e"]
+    pairs.push({ start, end });
   }
 
   return pairs.sort((x, y) => pairKey(x.start, x.end).localeCompare(pairKey(y.start, y.end)));

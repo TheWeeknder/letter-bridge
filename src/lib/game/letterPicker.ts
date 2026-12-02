@@ -3,7 +3,8 @@
 //
 // The picker NEVER invents letters. It only chooses from `eligible`, the list
 // of pairs that pairIndex.ts already checked have at least MIN_WORDS_PER_PAIR
-// common words. That is what guarantees every prompt is solvable.
+// common words and MIN_DICTIONARY_WORDS_PER_PAIR dictionary words. That is
+// what guarantees every prompt is solvable.
 //
 // WHY the `rng` parameter: Math.random() gives different results every run,
 // which makes testing hard. By letting the caller pass in a random function,

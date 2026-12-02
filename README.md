@@ -125,7 +125,7 @@ Answers are checked against about 207k words, merged from four files in [data/](
 
 To make a word count, add it to [data/extra-words.txt](data/extra-words.txt) and restart `npm run dev`. To refresh the SCOWL words, run `npm run dict:fetch`. For sources, licenses and more maintenance tips, see [data/SOURCES.md](data/SOURCES.md).
 
-The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 10 common words fit it (about 200 pairs), so every prompt is solvable by a normal person.
+The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 5 common words fit it **and** the full dictionary accepts at least 40 words for it (about 265 pairs), so every prompt is solvable by a normal person, including the harder ones.
 
 The whole dictionary is downloaded once, and every check happens in your browser. That keeps answers instant, even on the 3-second timer.
 

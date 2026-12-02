@@ -42,18 +42,18 @@ describe("buildWordData", () => {
   const common = ["above", "usa", "able", "ant", "acre"].join("\n");
 
   it("puts every dictionary word in the validation set", () => {
-    const data = buildWordData(dictionary, common, 2);
+    const data = buildWordData(dictionary, common, 2, 0);
     expect(data.validation.has("bee")).toBe(true);
     expect(data.validation.has("usa")).toBe(false);
   });
 
   it("keeps only common words that are also in the dictionary, in order", () => {
-    const data = buildWordData(dictionary, common, 2);
+    const data = buildWordData(dictionary, common, 2, 0);
     expect(data.generation).toEqual(["above", "able", "ant", "acre"]);
   });
 
   it("builds the pair index from the common words only", () => {
-    const data = buildWordData(dictionary, common, 2);
+    const data = buildWordData(dictionary, common, 2, 0);
     expect(data.pairIndex.get("a|e")).toEqual(["above", "able", "acre"]);
     expect(data.pairIndex.get("a|t")).toEqual(["ant"]);
     expect(data.pairIndex.has("a|d")).toBe(false); // "and" is not a common word here
@@ -61,11 +61,18 @@ describe("buildWordData", () => {
   });
 
   it("only marks pairs with enough words as eligible", () => {
-    expect(buildWordData(dictionary, common, 2).eligiblePairs).toEqual([{ start: "a", end: "e" }]);
-    expect(buildWordData(dictionary, common, 1).eligiblePairs).toEqual([
+    expect(buildWordData(dictionary, common, 2, 0).eligiblePairs).toEqual([{ start: "a", end: "e" }]);
+    expect(buildWordData(dictionary, common, 1, 0).eligiblePairs).toEqual([
       { start: "a", end: "e" },
       { start: "a", end: "t" },
     ]);
-    expect(buildWordData(dictionary, common, 4).eligiblePairs).toEqual([]);
+    expect(buildWordData(dictionary, common, 4, 0).eligiblePairs).toEqual([]);
+  });
+
+  it("also needs enough words in the FULL dictionary (the dictionary floor)", () => {
+    // "a|e" has 3 dictionary words (able, above, acre); "a|t" has 1 (ant).
+    // Both have enough common words for minWords = 1, but the floor decides.
+    expect(buildWordData(dictionary, common, 1, 3).eligiblePairs).toEqual([{ start: "a", end: "e" }]);
+    expect(buildWordData(dictionary, common, 1, 4).eligiblePairs).toEqual([]);
   });
 });

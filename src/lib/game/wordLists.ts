@@ -7,9 +7,9 @@
 // has to worry about downloading.
 // =============================================================================
 
-import { MIN_WORDS_PER_PAIR, MIN_WORD_LENGTH } from "./config";
+import { MIN_DICTIONARY_WORDS_PER_PAIR, MIN_WORDS_PER_PAIR, MIN_WORD_LENGTH } from "./config";
 import { normalizeWord } from "./normalize";
-import { buildPairIndex, getEligiblePairs } from "./pairIndex";
+import { buildPairIndex, countByPair, getEligiblePairs } from "./pairIndex";
 import type { WordData } from "./types";
 
 /** Only plain lowercase letters a–z. No digits, hyphens, apostrophes or spaces. */
@@ -49,11 +49,13 @@ export function parseWordList(text: string): string[] {
  *                  guarantees every example word we show will be accepted.
  * - pairIndex:     common words grouped by first+last letter
  * - eligiblePairs: only pairs with at least MIN_WORDS_PER_PAIR common words
+ *                  AND at least MIN_DICTIONARY_WORDS_PER_PAIR dictionary words
  */
 export function buildWordData(
   validationText: string,
   generationText: string,
   minWordsPerPair: number = MIN_WORDS_PER_PAIR,
+  minDictionaryWordsPerPair: number = MIN_DICTIONARY_WORDS_PER_PAIR,
 ): WordData {
   // A Set lets us check membership instantly, even with ~170k words.
   // (Searching an array would compare against every word, one by one.)
@@ -64,7 +66,12 @@ export function buildWordData(
   );
 
   const pairIndex = buildPairIndex(generation);
-  const eligiblePairs = getEligiblePairs(pairIndex, minWordsPerPair);
+  const eligiblePairs = getEligiblePairs(
+    pairIndex,
+    minWordsPerPair,
+    countByPair(validation),
+    minDictionaryWordsPerPair,
+  );
 
   return { validation, generation, pairIndex, eligiblePairs };
 }

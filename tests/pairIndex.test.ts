@@ -1,8 +1,8 @@
-// Tests for the pair lookup: pairKey, buildPairIndex, getEligiblePairs.
+// Tests for the pair lookup: pairKey, buildPairIndex, countByPair, getEligiblePairs.
 // The last block loads the REAL word lists from /data as a safety net.
 import { describe, expect, it } from "vitest";
-import { MIN_WORDS_PER_PAIR } from "@/lib/game/config";
-import { buildPairIndex, getEligiblePairs, pairKey } from "@/lib/game/pairIndex";
+import { MIN_DICTIONARY_WORDS_PER_PAIR, MIN_WORDS_PER_PAIR } from "@/lib/game/config";
+import { buildPairIndex, countByPair, getEligiblePairs, pairKey } from "@/lib/game/pairIndex";
 import { readLocalWordData } from "@/lib/node/readLocalWordData";
 
 describe("pairKey", () => {
@@ -26,6 +26,21 @@ describe("buildPairIndex", () => {
   });
 });
 
+describe("countByPair", () => {
+  it("counts words per first+last letter", () => {
+    const counts = countByPair(["able", "above", "ant", "tea"]);
+    expect(counts.get("a|e")).toBe(2);
+    expect(counts.get("a|t")).toBe(1);
+    expect(counts.get("t|a")).toBe(1);
+    expect(counts.size).toBe(3);
+  });
+
+  it("works on a Set and on an empty list", () => {
+    expect(countByPair(new Set(["bee", "bye"])).get("b|e")).toBe(2);
+    expect(countByPair([]).size).toBe(0);
+  });
+});
+
 describe("getEligiblePairs", () => {
   const index = buildPairIndex(["able", "above", "acre", "ant", "and", "bee", "blue"]);
   // a|e: 3 words, b|e: 2 words, a|t: 1, a|d: 1
@@ -46,6 +61,15 @@ describe("getEligiblePairs", () => {
   it("returns nothing if the threshold is too high", () => {
     expect(getEligiblePairs(index, 99)).toEqual([]);
   });
+
+  it("drops pairs the full dictionary has too few words for", () => {
+    // Both a|e and b|e pass minCount 2, but the dictionary has 50 and 5 words for them.
+    const dictionaryCounts = new Map([["a|e", 50], ["b|e", 5]]);
+    expect(getEligiblePairs(index, 2, dictionaryCounts, 40)).toEqual([{ start: "a", end: "e" }]);
+    expect(getEligiblePairs(index, 2, dictionaryCounts, 0)).toHaveLength(2);
+    // No counts given -> no dictionary check at all.
+    expect(getEligiblePairs(index, 2)).toHaveLength(2);
+  });
 });
 
 describe("with the real word lists in /data", () => {
@@ -63,6 +87,13 @@ describe("with the real word lists in /data", () => {
   it("every eligible pair really has at least MIN_WORDS_PER_PAIR common words", () => {
     for (const { start, end } of data.eligiblePairs) {
       expect(data.pairIndex.get(pairKey(start, end))!.length).toBeGreaterThanOrEqual(MIN_WORDS_PER_PAIR);
+    }
+  });
+
+  it("every eligible pair is answerable: at least MIN_DICTIONARY_WORDS_PER_PAIR dictionary words", () => {
+    const counts = countByPair(data.validation);
+    for (const { start, end } of data.eligiblePairs) {
+      expect(counts.get(pairKey(start, end))!).toBeGreaterThanOrEqual(MIN_DICTIONARY_WORDS_PER_PAIR);
     }
   });
 

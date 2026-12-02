@@ -11,11 +11,24 @@
  * words start and end with those letters. This is what prevents "impossible"
  * prompts like START "X", END "q".
  *
- * WHY 10: that gives 200 pairs (15 gave 161), including pairs that start with
- * J and Q. Every pair still has at least 10 EVERYDAY answers, and the full
- * dictionary accepts many more. Run `npm run stats` to see the trade-off.
+ * WHY 5: the 5 to 9 range adds about 70 pairs (10 alone gave 200) that are
+ * harder but still fair, because the full dictionary accepts many more words
+ * than the common list does (see MIN_DICTIONARY_WORDS_PER_PAIR). Below 5 the
+ * pairs get unfair: some have only one valid word. Run `npm run stats` to
+ * see the trade-off.
  */
-export const MIN_WORDS_PER_PAIR = 10;
+export const MIN_WORDS_PER_PAIR = 5;
+
+/**
+ * A letter pair also needs at least this many words in the FULL dictionary
+ * (the words we ACCEPT as answers, not just the common ones).
+ *
+ * WHY: a pair can be rare among everyday words and still be fair if the
+ * dictionary accepts plenty ("F … x" has 5 common words but only 22 valid
+ * ones, which is too thin for a 3-second round). 40 keeps every pair
+ * answerable while letting through pairs like "O … y" (429 valid words).
+ */
+export const MIN_DICTIONARY_WORDS_PER_PAIR = 40;
 
 /** Answers shorter than this are rejected (so "ae" can't sneak through). */
 export const MIN_WORD_LENGTH = 3;

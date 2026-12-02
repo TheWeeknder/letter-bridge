@@ -6,9 +6,14 @@
 // uses the exact same buildWordData() function as the game.
 // =============================================================================
 
-import { GENERATION_LIST_FILE, MIN_WORDS_PER_PAIR, VALIDATION_LIST_FILES } from "../src/lib/game/config";
+import {
+  GENERATION_LIST_FILE,
+  MIN_DICTIONARY_WORDS_PER_PAIR,
+  MIN_WORDS_PER_PAIR,
+  VALIDATION_LIST_FILES,
+} from "../src/lib/game/config";
 import { displayEnd, displayStart } from "../src/lib/game/display";
-import { pairKey } from "../src/lib/game/pairIndex";
+import { countByPair, pairKey } from "../src/lib/game/pairIndex";
 import { parseWordList } from "../src/lib/game/wordLists";
 import { readDataFile, readLocalWordData } from "../src/lib/node/readLocalWordData";
 
@@ -42,6 +47,24 @@ for (const n of [1, 5, 10, 15, 20, 30, 50]) {
   console.log(
     `N >= ${String(n).padStart(2)}: ${String(pairs.length).padStart(3)} pairs, ` +
       `covering ${covered.toLocaleString()} common words${marker}`,
+  );
+}
+
+// --- 2b. Pairs with enough COMMON words that the dictionary floor removes ---
+// A pair needs MIN_DICTIONARY_WORDS_PER_PAIR words in the FULL dictionary too
+// (see config.ts). These are the ones that pass the common-word test but fail it.
+const dictionaryCounts = countByPair(data.validation);
+const droppedByFloor = [...data.pairIndex.entries()]
+  .filter(([key, words]) => words.length >= MIN_WORDS_PER_PAIR && (dictionaryCounts.get(key) ?? 0) < MIN_DICTIONARY_WORDS_PER_PAIR)
+  .sort((a, b) => (dictionaryCounts.get(a[0]) ?? 0) - (dictionaryCounts.get(b[0]) ?? 0));
+console.log(
+  `
+=== Dropped by the dictionary floor (>= ${MIN_DICTIONARY_WORDS_PER_PAIR} dictionary words): ${droppedByFloor.length} ===`,
+);
+for (const [key, words] of droppedByFloor) {
+  const [start, end] = key.split("|");
+  console.log(
+    `  ${displayStart({ start, end })} … ${displayEnd({ start, end })}: ${words.length} common, ${dictionaryCounts.get(key) ?? 0} in dictionary  (e.g. ${words.slice(0, 4).join(", ")})`,
   );
 }
 
