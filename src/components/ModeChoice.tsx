@@ -9,11 +9,13 @@
 // real difference is "with a clock or without", so that's the first choice;
 // the timed modes (ModePicker) come second.
 //
-// "Relaxed" is the mode the code calls "zen" (see lib/game/modes.ts).
-// Same card look as the timed modes (ModeCard in ui.tsx).
+// "Relaxed" (shown as "Normal") is the mode the code calls "zen" (see
+// lib/game/modes.ts). Same card look as the timed modes (ModeCard in ui.tsx):
+// solid emerald keys (CHOICE_KEY_STATE.action), because tapping one acts
+// right away.
 // =============================================================================
 
-import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard } from "./ui";
+import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, ModeIcon } from "./ui";
 
 export interface ModeChoiceProps {
   onRelaxed: () => void; // start a Relaxed game
@@ -21,16 +23,16 @@ export interface ModeChoiceProps {
 }
 
 export function ModeChoice({ onRelaxed, onTimed }: ModeChoiceProps) {
-  const key = `${CHOICE_KEY} w-full ${CHOICE_KEY_STATE.idle}`;
+  const key = `${CHOICE_KEY} w-full ${CHOICE_KEY_STATE.action}`;
   return (
     <div className="mt-5 flex w-full flex-col items-center gap-4">
-      <ModeCard title="Relaxed" hint="No timer. Take your time; mistakes only warn.">
+      <ModeCard title="Normal" hint="No timer. Take your time; mistakes only warn." icon={<ModeIcon name="infinity" />}>
         <button type="button" onClick={onRelaxed} className={key}>
           Play
         </button>
       </ModeCard>
 
-      <ModeCard title="Timed" hint="Survival or Sprint: race the clock.">
+      <ModeCard title="Timed" hint="Survival or Sprint: race the clock." icon={<ModeIcon name="stopwatch" />}>
         <button type="button" onClick={onTimed} className={`${key} gap-2`}>
           Choose
           {/* A drawn arrow: this opens another screen rather than starting a game. */}

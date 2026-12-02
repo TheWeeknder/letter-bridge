@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
 import { SPRINT_SECONDS, TIME_LIMITS } from "@/lib/game/config";
 import { type GameMode, isSprint, isZen, modeLabel } from "@/lib/game/modes";
 import { TimeLimitPicker } from "./TimeLimitPicker";
-import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, SectionHeading } from "./ui";
+import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, ModeIcon, SectionHeading } from "./ui";
 
 export interface ModePickerProps {
   onPick: (mode: GameMode) => void;
@@ -86,12 +86,18 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
   const sprintPoints = bests?.sprint ?? 0;
   const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
+  // Solo (not compact): tapping a key starts the game, so the keys are solid
+  // emerald (CHOICE_KEY_STATE.action). The lobby keeps grey keys that turn
+  // emerald once chosen, because there the host picks first and starts later.
+  const startsOnTap = !compact;
+  const idle = startsOnTap ? CHOICE_KEY_STATE.action : CHOICE_KEY_STATE.idle;
 
   // The same keys in both layouts. `fill`: stretch to the card's width (solo);
   // otherwise the fixed sizes the lobby uses.
   const streakKeys = (fill: boolean) => (
     <TimeLimitPicker
       fill={fill}
+      startsOnTap={startsOnTap}
       onPick={onPick}
       selected={selected === null || isSprint(selected) || isZen(selected) ? null : selected}
     />
@@ -103,7 +109,7 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
       aria-pressed={sprintSelected}
       // Not filling: as wide as the three seconds keys together
       // (3 × w-20 + 2 × gap-1.5 = w-63).
-      className={`${CHOICE_KEY} ${fill ? "w-full" : "w-63"} ${sprintSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
+      className={`${CHOICE_KEY} ${fill ? "w-full" : "w-63"} ${sprintSelected ? CHOICE_KEY_STATE.selected : idle}`}
     >
       {modeLabel("sprint")}
     </button>
@@ -127,11 +133,21 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
 
   return (
     <div className="mt-5 flex w-full flex-col items-center gap-4">
-      <ModeCard title="Survival" hint="Seconds per word. One wrong word ends it." best={streakBests}>
+      <ModeCard
+        title="Survival"
+        hint="Seconds per word. One wrong word ends it."
+        icon={<ModeIcon name="flame" />}
+        best={streakBests}
+      >
         {streakKeys(true)}
       </ModeCard>
 
-      <ModeCard title="Sprint" hint={`${SPRINT_SECONDS} seconds, as many words as you can.`} best={sprintBest}>
+      <ModeCard
+        title="Sprint"
+        hint={`${SPRINT_SECONDS} seconds, as many words as you can.`}
+        icon={<ModeIcon name="bolt" />}
+        best={sprintBest}
+      >
         {sprintKey(true)}
       </ModeCard>
     </div>
