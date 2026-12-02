@@ -1,6 +1,6 @@
 // =============================================================================
 // highScores.ts — pure rules for the high score boards: one top-5 list per
-// game mode (10s, 5s, 3s and the 30s sprint), each entry remembering the
+// TIMED game mode (10s, 5s, 3s and the 30s sprint; Zen has no board), each entry remembering the
 // words used. A game's score is its POINTS, worked out from those words (one
 // point per letter, see scoring.ts), so boards saved before points existed
 // simply re-score and re-sort themselves when loaded.
@@ -12,7 +12,7 @@
 // =============================================================================
 
 import { HIGH_SCORE_LIMIT } from "./config";
-import { GAME_MODES, type GameMode } from "./modes";
+import { TIMED_MODES, type TimedMode } from "./modes";
 import { scoreFor } from "./scoring";
 
 /** One finished game on a board. */
@@ -29,14 +29,14 @@ export function entryPoints(entry: HighScoreEntry): number {
 }
 
 /** Every board, one per game mode. Each is sorted best first. */
-export type HighScoreBoards = Record<GameMode, HighScoreEntry[]>;
+export type HighScoreBoards = Record<TimedMode, HighScoreEntry[]>;
 
 /** The localStorage key the boards are saved under (as JSON). */
 export const HIGH_SCORES_STORAGE_KEY = "letter-bridge:high-scores";
 
 /** A fresh set of boards with no scores yet. */
 export function emptyBoards(): HighScoreBoards {
-  return Object.fromEntries(GAME_MODES.map((mode) => [mode, []])) as unknown as HighScoreBoards;
+  return Object.fromEntries(TIMED_MODES.map((mode) => [mode, []])) as unknown as HighScoreBoards;
 }
 
 /** Is `value` a well-formed entry? Anything else is dropped when loading. */
@@ -77,7 +77,7 @@ export function parseHighScores(raw: string | null): HighScoreBoards {
   }
   if (typeof saved !== "object" || saved === null) return boards;
 
-  for (const mode of GAME_MODES) {
+  for (const mode of TIMED_MODES) {
     // JSON object keys are always strings, so 5 is saved as "5".
     const board = (saved as Record<string, unknown>)[String(mode)];
     if (Array.isArray(board)) {
@@ -106,7 +106,7 @@ export function insertScore(board: HighScoreEntry[], entry: HighScoreEntry): Hig
 }
 
 /** The best score (points) for one mode (0 if its board is empty). */
-export function bestFor(boards: HighScoreBoards, mode: GameMode): number {
+export function bestFor(boards: HighScoreBoards, mode: TimedMode): number {
   const best = boards[mode][0];
   return best ? entryPoints(best) : 0;
 }

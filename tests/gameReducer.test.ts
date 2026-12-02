@@ -250,3 +250,52 @@ describe("the countdown: per word in Streak, one clock in Sprint", () => {
     expect(gameReducer(over, { type: "RESTART" }).mode).toBe("sprint");
   });
 });
+
+describe("Zen (no clock, skip and exit)", () => {
+  const zenCounting = play(initialGameState, { type: "START", mode: "zen", seed: "z", pair: AE });
+  const zen = gameReducer(zenCounting, { type: "GO" });
+
+  it("starts with no countdown seconds and nothing recorded", () => {
+    expect(zenCounting).toMatchObject({ phase: "countdown", mode: "zen", timerSeconds: 0, wordTimes: [], pairsShown: 0 });
+    expect(zen.phase).toBe("playing");
+  });
+
+  it("a right answer records how long it took and restarts the stopwatch", () => {
+    const one = gameReducer(zen, { type: "SUBMIT_CORRECT", word: "able", nextPair: TS, ms: 4200 });
+    expect(one).toMatchObject({ streak: 1, usedWords: ["able"], wordTimes: [4200], pairsShown: 1, pair: TS, timerSeconds: 0 });
+    expect(one.timerId).toBe(zen.timerId + 1);
+  });
+
+  it("SKIP gives new letters with no points, and a fresh stopwatch", () => {
+    const skipped = gameReducer(zen, { type: "SKIP", nextPair: BK });
+    expect(skipped).toMatchObject({ pair: BK, streak: 0, usedWords: [], wordTimes: [], pairsShown: 1, warning: null });
+    expect(skipped.timerId).toBe(zen.timerId + 1);
+    expect(skipped.roundId).toBe(zen.roundId + 1);
+  });
+
+  it("SKIP clears a warning shown for the old pair", () => {
+    const warned = gameReducer(zen, { type: "WARN", warning: { reason: "NOT_A_WORD", word: "aqqe" } });
+    expect(gameReducer(warned, { type: "SKIP", nextPair: BK }).warning).toBeNull();
+  });
+
+  it("EXIT ends the session, keeping the words and times for the summary", () => {
+    const one = gameReducer(zen, { type: "SUBMIT_CORRECT", word: "able", nextPair: TS, ms: 3000 });
+    const done = gameReducer(one, { type: "EXIT" });
+    expect(done).toMatchObject({ phase: "over", gameOverReason: "EXIT", usedWords: ["able"], wordTimes: [3000] });
+  });
+
+  it("SKIP and EXIT do nothing in timed modes or outside play", () => {
+    expect(gameReducer(started, { type: "SKIP", nextPair: BK })).toBe(started);
+    expect(gameReducer(started, { type: "EXIT" })).toBe(started);
+    expect(gameReducer(zenCounting, { type: "SKIP", nextPair: BK })).toBe(zenCounting);
+    expect(gameReducer(zenCounting, { type: "EXIT" })).toBe(zenCounting);
+    const over = gameReducer(zen, { type: "EXIT" });
+    expect(gameReducer(over, { type: "SKIP", nextPair: BK })).toBe(over);
+  });
+
+  it("timed modes record no word times and keep pairsShown equal to the streak", () => {
+    const one = gameReducer(started, { type: "SUBMIT_CORRECT", word: "able", nextPair: TS });
+    expect(one.wordTimes).toEqual([]);
+    expect(one.pairsShown).toBe(one.streak);
+  });
+});

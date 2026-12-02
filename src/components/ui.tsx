@@ -115,9 +115,40 @@ export function LinkButton({
 }
 
 /**
- * The "← Back" / "Leave room" link at the bottom of a screen. Quieter than a
- * Button (no fill, no border) but clearly something you can tap: full-strength
- * text, a drawn arrow, a 44px-tall pill that fills lightly on hover.
+ * A quiet pill: quieter than a Button (no fill, no border) but clearly
+ * something you can tap: full-strength bold text, 44px tall, a light fill on
+ * hover. Used by BackLink and by Zen's Exit / Skip buttons.
+ */
+export const QUIET_BUTTON =
+  "group inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold " +
+  "transition-colors duration-150 ease-snap hover:bg-surface-muted " +
+  FOCUS_RING;
+
+/**
+ * The stat card under a big score (game over, Zen summary): one bordered card
+ * split into equal cells. Pass StatCells as children.
+ */
+export function StatCard({ children, columns }: { children: ReactNode; columns: 2 | 3 }) {
+  const cols = columns === 3 ? "grid-cols-3" : "grid-cols-2";
+  return <div className={`grid w-full divide-x divide-line rounded-card border border-line ${cols}`}>{children}</div>;
+}
+
+/** One cell of a StatCard: a small label on top, a bold value below (emerald when `accent`). */
+export function StatCell({ label, value, accent = false }: { label: string; value: string | number; accent?: boolean }) {
+  return (
+    <div className={"flex min-w-0 flex-col items-center gap-0.5 px-2 py-3 " + (accent ? "text-accent-text" : "")}>
+      <div className="text-sm font-semibold">{label}</div>
+      {/* truncate + title: a long word never pushes the card wider. */}
+      <div className="max-w-full truncate text-xl font-bold tabular-nums" title={String(value)}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The "← Back" / "Leave room" link at the bottom of a screen, in the
+ * QUIET_BUTTON style with a drawn arrow.
  */
 export function BackLink({
   href = "/",
@@ -132,11 +163,7 @@ export function BackLink({
     <Link
       href={href}
       onClick={onClick}
-      className={
-        "group inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold " +
-        "transition-colors duration-150 ease-snap hover:bg-surface-muted " +
-        FOCUS_RING
-      }
+      className={QUIET_BUTTON}
     >
       {/* The arrow nudges left on hover, hinting "go back". */}
       <svg

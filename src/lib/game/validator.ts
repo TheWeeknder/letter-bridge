@@ -103,6 +103,8 @@ export function explainGameOver(
   switch (reason) {
     case "TIMEOUT":
       return "Time's up!";
+    case "EXIT":
+      return "Session ended.";
     case "EMPTY":
       return REJECTION_MESSAGES.EMPTY;
     case "TOO_SHORT":

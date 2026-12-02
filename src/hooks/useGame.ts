@@ -12,7 +12,10 @@
 //   - runs the game clock (useCountdown) and ends the game when it expires:
 //     per word in Streak mode, once for the whole game in Sprint
 //   - decides, per mode, whether a mistake ends the game or just warns
-// Components only call start(), submit(), restart() and read `state`.
+//   - ZEN (no clock): instead of the countdown, a stopwatch (useStopwatch)
+//     counts up for each pair; the time for every accepted word is recorded.
+//     skip() swaps the pair without points; exit() ends the session.
+// Components only call start(), submit(), restart(), skip(), exit() and read `state`.
 //
 // MULTIPLAYER uses the same hook with a few options (see UseGameOptions):
 // the game starts from the room's seed, counting down to the moment the
@@ -25,22 +28,26 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { getExampleWords } from "@/lib/game/examples";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { type GameMode, warnsInstead } from "@/lib/game/modes";
+import { type GameMode, isZen, warnsInstead } from "@/lib/game/modes";
 import { normalizeWord } from "@/lib/game/normalize";
 import { newSeed, pairForRound } from "@/lib/game/random";
 import type { GameOverReason, GameState, LetterPair, WordData } from "@/lib/game/types";
 import { validateAnswer } from "@/lib/game/validator";
 import { useCountdown } from "./useCountdown";
+import { useStopwatch } from "./useStopwatch";
 
 export interface UseGameResult {
   state: GameState;
-  secondsLeft: number; // for the countdown bar / number
+  secondsLeft: number; // for the countdown bar / number (timed modes)
+  secondsElapsed: number; // Zen: how long the current pair has been on screen
   startsAt: number | null; // when play begins after the 3 · 2 · 1 (Date.now() ms), for the countdown screen
   start: (mode: GameMode, seed?: string) => void; // begin a new game (same seed = same pairs)
   submit: (input: string) => void; // the player pressed Enter
   restart: () => void; // back to the mode screen
   forceOver: (reason: GameOverReason, input: string | null) => void; // end the game (the server said so)
   reset: () => void; // forget the game entirely (back to a fresh setup screen)
+  skip: () => void; // Zen: new letters, no points
+  exit: () => void; // Zen: end the session (shows the summary)
   exampleWords: string[]; // filled in on the game-over screen
 }
 
@@ -87,6 +94,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
       ? {
           ...counting,
           streak: resume.streak,
+          pairsShown: resume.streak, // rooms have no skips, so pairs shown = streak
           usedWords: resume.usedWords,
           pair: resume.pair,
           timerSeconds: resume.secondsLeft ?? counting.timerSeconds,
@@ -107,16 +115,25 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     return () => clearTimeout(id);
   }, [state.phase, startsAt]);
 
+  const zen = state.mode !== null && isZen(state.mode);
+
   // --- The timer: runs only while playing, restarts when timerId changes ----
-  // (every new pair in Streak mode; only at the start of the game in Sprint)
+  // (every new pair in Streak mode; only at the start of the game in Sprint).
+  // Zen has no countdown at all.
   const { secondsLeft, isTimeUp } = useCountdown({
     seconds: state.timerSeconds,
     roundId: state.timerId,
-    running: state.phase === "playing",
+    running: state.phase === "playing" && !zen,
     onExpire: () => {
       onTimeout?.(state.streak);
       dispatch({ type: "FAIL", reason: "TIMEOUT" });
     },
+  });
+
+  // --- Zen's stopwatch: counts up from 0 for every new pair (or skip) --------
+  const { secondsElapsed, elapsedMs } = useStopwatch({
+    roundId: state.timerId,
+    running: state.phase === "playing" && zen,
   });
 
   // --- Actions the UI can call ----------------------------------------------
@@ -158,9 +175,11 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     if (!justWarn) onAnswer?.(state.streak, input);
 
     if (result.ok) {
-      // The next round is number streak + 1 (randomness stays out of the reducer).
-      const nextPair = pairForRound(data.eligiblePairs, state.seed, state.streak + 1, state.pair);
-      dispatch({ type: "SUBMIT_CORRECT", word: result.word, nextPair });
+      // The next pair is number pairsShown + 1 (randomness stays out of the
+      // reducer). Without skips that's streak + 1, same as the room server.
+      const nextPair = pairForRound(data.eligiblePairs, state.seed, state.pairsShown + 1, state.pair);
+      // Zen also records how long this word took.
+      dispatch({ type: "SUBMIT_CORRECT", word: result.word, nextPair, ms: zen ? elapsedMs() : undefined });
     } else if (justWarn && result.reason !== "EMPTY") {
       // Warn and let the player try again on the same pair (the clock keeps
       // running). In Streak that's only for slips (too short, repeated); in
@@ -169,6 +188,18 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     } else {
       dispatch({ type: "FAIL", reason: result.reason, input });
     }
+  }
+
+  /** Zen: give up on this pair and get the next one (no points). */
+  function skip() {
+    if (!data || !zen || state.phase !== "playing" || !state.pair || state.seed === null) return;
+    const nextPair = pairForRound(data.eligiblePairs, state.seed, state.pairsShown + 1, state.pair);
+    dispatch({ type: "SKIP", nextPair });
+  }
+
+  /** Zen: end the session (the reducer ignores this in timed modes). */
+  function exit() {
+    dispatch({ type: "EXIT" });
   }
 
   // useCallback: the same function every render, so it's safe in effect dependencies.
@@ -191,5 +222,18 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     return getExampleWords(data.pairIndex, state.pair, state.usedWords);
   }, [data, state.phase, state.pair, state.usedWords]);
 
-  return { state, secondsLeft, startsAt, start, submit, restart, forceOver, reset, exampleWords };
+  return {
+    state,
+    secondsLeft,
+    secondsElapsed,
+    startsAt,
+    start,
+    submit,
+    restart,
+    forceOver,
+    reset,
+    skip,
+    exit,
+    exampleWords,
+  };
 }

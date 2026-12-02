@@ -2,7 +2,25 @@
 // We pass made-up times (in milliseconds) instead of reading a real clock.
 import { describe, expect, it } from "vitest";
 import { TIME_LIMITS } from "@/lib/game/config";
-import { computeDeadline, isPastDeadline, secondsLeftUntil } from "@/lib/game/timer";
+import { computeDeadline, formatElapsed, isPastDeadline, secondsLeftUntil } from "@/lib/game/timer";
+
+describe("formatElapsed (Zen's count-up time)", () => {
+  it("shows tenths of a second under a minute, rounding down", () => {
+    expect(formatElapsed(0)).toBe("0.0s");
+    expect(formatElapsed(8349)).toBe("8.3s");
+    expect(formatElapsed(59_999)).toBe("59.9s");
+  });
+
+  it("shows minutes and seconds from a minute on", () => {
+    expect(formatElapsed(60_000)).toBe("1:00");
+    expect(formatElapsed(65_400)).toBe("1:05");
+    expect(formatElapsed(754_000)).toBe("12:34");
+  });
+
+  it("never shows a negative time", () => {
+    expect(formatElapsed(-500)).toBe("0.0s");
+  });
+});
 
 describe("computeDeadline", () => {
   it("adds the duration (in seconds) to the start time (in ms)", () => {

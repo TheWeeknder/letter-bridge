@@ -40,6 +40,7 @@ describe("parseClientMessage", () => {
       `{"type":"join","name":"${"x".repeat(500)}"}`,
       '{"type":"start","mode":4}',
       '{"type":"start","mode":"marathon"}',
+      '{"type":"start","mode":"zen"}', // Zen is solo only: rooms refuse it
       '{"type":"start","timeLimit":5}',
       '{"type":"answer","round":-1,"input":"able"}',
       '{"type":"answer","round":1.5,"input":"able"}',

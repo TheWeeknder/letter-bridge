@@ -12,9 +12,13 @@
 // passed in inside the action.
 //
 // Phases:  setup --START--> countdown --GO--> playing --FAIL--> over --START--> countdown
-//                                               ^   |            |
+//                                               ^   |  (Zen: EXIT) |
 //                                               +---+            +--RESTART--> setup
 //                                                  (RESET from anywhere -> setup)
+//
+// ZEN (no clock): mistakes only WARN, SKIP swaps the pair without points, and
+// EXIT is the only way the game ends. The stopwatch that times each word runs
+// in the hook; the time for an accepted word comes in with SUBMIT_CORRECT.
 //
 // COUNTDOWN: START doesn't begin play straight away. The "3 · 2 · 1" comes
 // first (START_COUNTDOWN_SECONDS); the pair is picked but hidden and nothing
@@ -32,7 +36,7 @@
 // after the player already lost. Ignoring it means the first reason sticks.
 // =============================================================================
 
-import { isSprint, modeSeconds } from "./modes";
+import { isSprint, isZen, modeSeconds } from "./modes";
 import type { GameAction, GameState } from "./types";
 
 /** The state before any game has started. */
@@ -43,6 +47,8 @@ export const initialGameState: GameState = {
   pair: null,
   streak: 0,
   usedWords: [],
+  pairsShown: 0,
+  wordTimes: [],
   roundId: 0,
   timerId: 0,
   timerSeconds: 0,
@@ -66,9 +72,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         pair: action.pair,
         streak: 0,
         usedWords: [],
+        pairsShown: 0,
+        wordTimes: [],
         roundId: state.roundId + 1, // new round -> fresh answer box
         timerId: state.timerId + 1, // new game -> the countdown starts from full
-        timerSeconds: modeSeconds(action.mode),
+        timerSeconds: isZen(action.mode) ? 0 : modeSeconds(action.mode), // Zen: no countdown
         gameOverReason: null,
         lastInput: null,
         warning: null,
@@ -85,21 +93,44 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     // --- The player's answer was valid: +1 streak, next pair ---------------
     // Streak mode gives every pair its own fresh timer; Sprint keeps the one
     // clock running (timerId stays the same, so the countdown doesn't restart).
+    // Zen restarts its stopwatch for the next word and records this word's time.
     case "SUBMIT_CORRECT": {
-      if (state.phase !== "playing") return state;
-      const freshTimer = state.mode !== null && !isSprint(state.mode);
+      if (state.phase !== "playing" || state.mode === null) return state;
+      const mode = state.mode;
+      const freshTimer = !isSprint(mode);
       return {
         ...state,
         streak: state.streak + 1,
         // Make a NEW array instead of push(). React only notices changes when
         // it gets a new object/array, and the old state stays untouched.
         usedWords: [...state.usedWords, action.word],
+        pairsShown: state.pairsShown + 1,
+        wordTimes: action.ms !== undefined ? [...state.wordTimes, action.ms] : state.wordTimes,
         pair: action.nextPair,
         roundId: state.roundId + 1,
         timerId: freshTimer ? state.timerId + 1 : state.timerId,
-        timerSeconds: freshTimer && state.mode !== null ? modeSeconds(state.mode) : state.timerSeconds,
+        timerSeconds: isSprint(mode) || isZen(mode) ? state.timerSeconds : modeSeconds(mode),
         warning: null, // new pair: the old warning no longer applies
       };
+    }
+
+    // --- Zen: skip to new letters (no points, the stopwatch restarts) --------
+    case "SKIP": {
+      if (state.phase !== "playing" || state.mode === null || !isZen(state.mode)) return state;
+      return {
+        ...state,
+        pair: action.nextPair,
+        pairsShown: state.pairsShown + 1,
+        roundId: state.roundId + 1,
+        timerId: state.timerId + 1,
+        warning: null,
+      };
+    }
+
+    // --- Zen: the player pressed Exit -> the session summary -----------------
+    case "EXIT": {
+      if (state.phase !== "playing" || state.mode === null || !isZen(state.mode)) return state;
+      return { ...state, phase: "over", gameOverReason: "EXIT", lastInput: null };
     }
 
     // --- A mistake that only warns (see warnsInstead in modes.ts) -----------

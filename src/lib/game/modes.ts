@@ -1,11 +1,18 @@
 // =============================================================================
-// modes.ts — the two ways to play, and the few rules that differ between them.
+// modes.ts — the ways to play, and the few rules that differ between them.
 //
 //   Streak (10, 5 or 3)  a fresh timer for EVERY word. A wrong word or running
-//                        out of time ends the game. Score = your streak.
+//                        out of time ends the game. (Shown as "Survival".)
 //   Sprint ("sprint")    ONE clock for the whole game (SPRINT_SECONDS). A wrong
 //                        word only warns you; you stay on the same letters
-//                        until you find one. Score = how many words you found.
+//                        until you find one.
+//   Zen ("zen")          no clock at all (solo only). A timer counts UP to show
+//                        how long each word took; mistakes only warn; you can
+//                        skip a pair; the game ends when you press Exit.
+// In every mode the score is POINTS (one per letter, see scoring.ts).
+//
+// Streak and Sprint are the TIMED modes: they have high score boards and are
+// the only ones a multiplayer room can play.
 //
 // WHY one small file: the reducer, the room rules, the screens and the high
 // score boards all need to ask "which mode is this?". Keeping the answers
@@ -15,54 +22,76 @@
 import { SPRINT_SECONDS, TIME_LIMITS, type TimeLimit } from "./config";
 import type { RejectionReason } from "./types";
 
-/** A Streak game is named by its seconds per word; a Sprint game by "sprint". */
-export type GameMode = TimeLimit | "sprint";
+/** A mode with a clock: Streak (seconds per word) or Sprint. */
+export type TimedMode = TimeLimit | "sprint";
 
-/** Every mode, in the order the setup screen and high score boards list them. */
-export const GAME_MODES: readonly GameMode[] = [...TIME_LIMITS, "sprint"];
+/** Every mode: the timed ones, plus Zen (no clock). */
+export type GameMode = TimedMode | "zen";
+
+/** The timed modes, in order. High score boards and multiplayer rooms use these. */
+export const TIMED_MODES: readonly TimedMode[] = [...TIME_LIMITS, "sprint"];
+
+/** Every mode, in the order the setup screen lists them. */
+export const GAME_MODES: readonly GameMode[] = [...TIMED_MODES, "zen"];
 
 /** Is this the one-clock, warn-only Sprint mode? */
 export function isSprint(mode: GameMode): mode is "sprint" {
   return mode === "sprint";
 }
 
-/** Is `value` a real mode? (Used to check messages from the network.) */
+/** Is this the no-clock Zen mode? */
+export function isZen(mode: GameMode): mode is "zen" {
+  return mode === "zen";
+}
+
+/** Is `value` a real mode (any of them)? */
 export function isGameMode(value: unknown): value is GameMode {
   return GAME_MODES.includes(value as GameMode);
 }
 
 /**
- * How long the countdown runs, in seconds: per word in Streak, for the whole
- * game in Sprint.
+ * Is `value` a TIMED mode? Used to check messages from the network: a room
+ * can only play timed modes, so "zen" is refused there.
  */
-export function modeSeconds(mode: GameMode): number {
+export function isTimedMode(value: unknown): value is TimedMode {
+  return TIMED_MODES.includes(value as TimedMode);
+}
+
+/**
+ * How long the countdown runs, in seconds: per word in Streak, for the whole
+ * game in Sprint. (Zen has no countdown, so it isn't accepted here.)
+ */
+export function modeSeconds(mode: TimedMode): number {
   return isSprint(mode) ? SPRINT_SECONDS : mode;
 }
 
-/** A short name for buttons and headings: "10s" or "30s sprint". */
+/** A short name for buttons and headings: "10s", "30s sprint" or "Zen". */
 export function modeLabel(mode: GameMode): string {
+  if (isZen(mode)) return "Zen";
   return isSprint(mode) ? `${SPRINT_SECONDS}s sprint` : `${mode}s`;
 }
 
 /**
  * How the number of accepted words is described next to the points:
- * "Streak 4" in Streak (they were in a row), "4 words" / "1 word" in Sprint.
+ * "Streak 4" in Streak (they were in a row), "4 words" / "1 word" in Sprint
+ * and Zen.
  */
 export function wordCountLabel(mode: GameMode, words: number): string {
-  if (isSprint(mode)) return `${words} ${words === 1 ? "word" : "words"}`;
+  if (isSprint(mode) || isZen(mode)) return `${words} ${words === 1 ? "word" : "words"}`;
   return `Streak ${words}`;
 }
 
 /**
  * Does this rejected answer only WARN the player (try again, same letters)
  * instead of ending the game?
- * - Sprint: every mistake just warns. Only the clock ends a sprint.
+ * - Sprint and Zen: every mistake just warns. Only the clock ends a sprint;
+ *   only Exit ends a Zen game.
  * - Streak: only honest slips warn (too short, already used); a wrong word
  *   ends the game.
  * An empty answer never gets this far (the answer box ignores it).
  */
 export function warnsInstead(mode: GameMode, reason: RejectionReason): boolean {
   if (reason === "EMPTY") return false;
-  if (isSprint(mode)) return true;
+  if (isSprint(mode) || isZen(mode)) return true;
   return reason === "TOO_SHORT" || reason === "ALREADY_USED";
 }

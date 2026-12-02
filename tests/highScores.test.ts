@@ -28,6 +28,13 @@ describe("entryPoints", () => {
   });
 });
 
+describe("Zen has no board", () => {
+  it("boards exist only for the timed modes", () => {
+    expect(Object.keys(emptyBoards())).not.toContain("zen");
+    expect(Object.keys(parseHighScores('{"zen":[{"streak":1,"words":["able"]}]}'))).not.toContain("zen");
+  });
+});
+
 describe("parseHighScores", () => {
   it("returns empty boards for missing or broken data", () => {
     for (const raw of [null, "", "not json", "42", "null", "[]", '"text"']) {

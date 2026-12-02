@@ -9,6 +9,11 @@
 // down over the whole game. The answer box stays the same for the whole game
 // (it empties itself after each answer; see AnswerInput for why).
 //
+// ZEN (no clock): instead of the countdown bar, a stopwatch counts UP for
+// the current pair ("8.3s"), and a row at the top has Exit (end the session)
+// and Skip (new letters, no points). Those only appear when solo passes
+// onExit / onSkip, so multiplayer is unchanged.
+//
 // THE 3 · 2 · 1: in the "countdown" phase (right after picking a mode, or the
 // host pressing Start) the WHOLE screen is just the countdown (StartCountdown).
 // When it's over, the game (score, letters, timer, answer box) fades in.
@@ -29,8 +34,9 @@
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { matchedEnds } from "@/lib/game/display";
-import { modeSeconds, wordCountLabel } from "@/lib/game/modes";
+import { isZen, modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
+import { formatElapsed } from "@/lib/game/timer";
 import type { GameState } from "@/lib/game/types";
 import { explainWarning } from "@/lib/game/validator";
 import { AnswerInput } from "./AnswerInput";
@@ -38,6 +44,7 @@ import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
+import { QUIET_BUTTON } from "./ui";
 
 export interface PlayingScreenProps {
   state: GameState; // in the "countdown" or "playing" phase, with a pair and mode
@@ -46,9 +53,31 @@ export interface PlayingScreenProps {
   best?: number; // solo: the saved best points for this mode (multiplayer leaves it out)
   top?: ReactNode; // shown above the score, e.g. the opponents strip
   countdownEndsAt?: number | null; // when the 3 · 2 · 1 ends (Date.now() ms), from useGame's startsAt
+  secondsElapsed?: number; // Zen: the stopwatch for the current pair
+  onSkip?: () => void; // Zen: new letters, no points
+  onExit?: () => void; // Zen: end the session
 }
 
-export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdownEndsAt }: PlayingScreenProps) {
+/** A small drawn icon for the Zen buttons (an emoji would look different on every phone). */
+function ButtonIcon({ d }: { d: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
+export function PlayingScreen({
+  state,
+  secondsLeft,
+  onSubmit,
+  best,
+  top,
+  countdownEndsAt,
+  secondsElapsed = 0,
+  onSkip,
+  onExit,
+}: PlayingScreenProps) {
   const reduceMotion = useReducedMotion(); // hooks must run before any early return
   // What's in the answer box right now, so each letter tile can turn green
   // once the word matches its end. The box empties after every answer, so
@@ -75,6 +104,25 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
+          {/* Zen: Exit on the left, Skip on the right. */}
+          {(onExit || onSkip) && (
+            <div className="-mb-4 flex w-full items-center justify-between compact:-mb-1">
+              {onExit ? (
+                <button type="button" onClick={onExit} className={`${QUIET_BUTTON} -ml-4`}>
+                  <ButtonIcon d="M18 6 6 18M6 6l12 12" />
+                  Exit
+                </button>
+              ) : (
+                <span />
+              )}
+              {onSkip && (
+                <button type="button" onClick={onSkip} className={`${QUIET_BUTTON} -mr-4`}>
+                  Skip
+                  <ButtonIcon d="M5 12h14M12 5l7 7-7 7" />
+                </button>
+              )}
+            </div>
+          )}
           <div className="flex flex-col items-center gap-3 compact:gap-2">
             {top}
             <ScoreCounter
@@ -86,16 +134,24 @@ export function PlayingScreen({ state, secondsLeft, onSubmit, best, top, countdo
             />
           </div>
           <LetterPair pair={pair} matched={matchedEnds(typed, pair)} />
-          <div className="flex w-full flex-col items-center gap-1">
-            <CountdownBar
-              seconds={state.timerSeconds}
-              total={modeSeconds(state.mode)}
-              roundId={state.timerId}
-              running
-              secondsLeft={secondsLeft}
-            />
-            <span className="text-sm text-muted tabular-nums">{secondsLeft.toFixed(1)}s</span>
-          </div>
+          {isZen(state.mode) ? (
+            // Zen: no bar, just how long this pair has taken so far.
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold tabular-nums">{formatElapsed(secondsElapsed * 1000)}</span>
+              <span className="text-sm font-semibold">this word</span>
+            </div>
+          ) : (
+            <div className="flex w-full flex-col items-center gap-1">
+              <CountdownBar
+                seconds={state.timerSeconds}
+                total={modeSeconds(state.mode)}
+                roundId={state.timerId}
+                running
+                secondsLeft={secondsLeft}
+              />
+              <span className="text-sm text-muted tabular-nums">{secondsLeft.toFixed(1)}s</span>
+            </div>
+          )}
         </motion.div>
       )}
       {/* Always rendered in this same spot, so it's the same box before and

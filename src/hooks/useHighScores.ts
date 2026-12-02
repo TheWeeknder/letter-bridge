@@ -15,7 +15,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { loadHighScores, saveHighScores, subscribeHighScores } from "@/lib/browser/highScoreStore";
-import type { GameMode } from "@/lib/game/modes";
+import type { TimedMode } from "@/lib/game/modes";
 import { type HighScoreBoards, type HighScoreEntry, emptyBoards, insertScore } from "@/lib/game/highScores";
 
 // One shared object, so the server snapshot is the same on every call.
@@ -27,13 +27,13 @@ function getServerSnapshot(): HighScoreBoards {
 
 export interface UseHighScoresResult {
   boards: HighScoreBoards; // one top list per game mode, best first
-  save: (mode: GameMode, entry: HighScoreEntry) => void; // add a finished game
+  save: (mode: TimedMode, entry: HighScoreEntry) => void; // add a finished game
 }
 
 export function useHighScores(): UseHighScoresResult {
   const boards = useSyncExternalStore(subscribeHighScores, loadHighScores, getServerSnapshot);
 
-  const save = useCallback((mode: GameMode, entry: HighScoreEntry) => {
+  const save = useCallback((mode: TimedMode, entry: HighScoreEntry) => {
     // Read the LATEST boards (another tab may have saved since we rendered).
     const current = loadHighScores();
     saveHighScores({ ...current, [mode]: insertScore(current[mode], entry) });

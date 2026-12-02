@@ -36,7 +36,7 @@
 // nobody's clock runs during it. Answers sent before then are ignored.
 // =============================================================================
 
-import { type GameMode, isSprint, modeSeconds, warnsInstead } from "../game/modes";
+import { isSprint, modeSeconds, type TimedMode, warnsInstead } from "../game/modes";
 import { START_COUNTDOWN_SECONDS } from "../game/config";
 import { pairForRound } from "../game/random";
 import { scoreFor } from "../game/scoring";
@@ -70,7 +70,7 @@ export interface RoomState {
   players: RoomPlayer[]; // in the order they joined
   hostId: string | null; // the player who can start the game
   seed: string | null; // decides the letter pairs (see lib/game/random.ts)
-  mode: GameMode | null; // Streak (seconds per word) or Sprint; kept after a game so the host's last choice is remembered
+  mode: TimedMode | null; // Streak (seconds per word) or Sprint (rooms never play Zen); kept after a game so the host's last choice is remembered
   startedAt: number | null; // server time (ms) play begins (after the 3 · 2 · 1); Sprint's shared clock counts from here
   kickedIds: string[]; // players the host removed; they can't join this room again
 }
@@ -81,7 +81,7 @@ export type RoomEvent =
   | { type: "disconnect"; playerId: string; now: number } // connection lost: keep the seat for now
   | { type: "leave"; playerId: string } // left on purpose: free the seat now
   | { type: "kick"; playerId: string; targetId: string } // host removes someone (not during a game)
-  | { type: "start"; playerId: string; mode: GameMode; seed: string; now: number }
+  | { type: "start"; playerId: string; mode: TimedMode; seed: string; now: number }
   | { type: "answer"; playerId: string; round: number; input: string; now: number }
   | { type: "timeout"; playerId: string; round: number }
   | { type: "tick"; now: number } // the server's clock: expired rounds and abandoned seats
@@ -163,7 +163,7 @@ export function roundDeadline(player: RoomPlayer, state: Pick<RoomState, "mode" 
  * - Sprint: everyone stops together, so they share the place (see placesFor);
  *   the sort keeps them in joining order.
  */
-export function rankPlayers(players: RoomPlayer[], mode: GameMode | null = null): RoomPlayer[] {
+export function rankPlayers(players: RoomPlayer[], mode: TimedMode | null = null): RoomPlayer[] {
   return [...players].sort((a, b) => {
     const difference = scoreFor(b.usedWords) - scoreFor(a.usedWords);
     if (difference !== 0) return difference;
@@ -177,7 +177,7 @@ export function rankPlayers(players: RoomPlayer[], mode: GameMode | null = null)
  * equal points share a place (1, 1, 3); in Streak everyone gets their own
  * place, because rankPlayers already broke the tie.
  */
-export function placesFor(ranked: RoomPlayer[], mode: GameMode | null): number[] {
+export function placesFor(ranked: RoomPlayer[], mode: TimedMode | null): number[] {
   const sharing = mode !== null && isSprint(mode);
   return ranked.map((player, i) => {
     if (!sharing) return i + 1;
@@ -243,7 +243,7 @@ function finishIfDone(state: RoomState): RoomState {
  * everyone, it only depends on the seed). Play begins after the 3 · 2 · 1,
  * the same moment for everyone. Used by "start" and "playAgain".
  */
-function beginGame(state: RoomState, mode: GameMode, seed: string, now: number, words: RoomWords): RoomState {
+function beginGame(state: RoomState, mode: TimedMode, seed: string, now: number, words: RoomWords): RoomState {
   const firstPair = pairForRound(words.eligiblePairs, seed, 0, null);
   const playStartsAt = now + START_COUNTDOWN_SECONDS * 1000;
   return {

@@ -59,8 +59,8 @@ export interface Warning {
   word: string;
 }
 
-/** Why a game ended: a rejected answer, or the clock ran out. */
-export type GameOverReason = RejectionReason | "TIMEOUT";
+/** Why a game ended: a rejected answer, the clock ran out, or (Zen) the player pressed Exit. */
+export type GameOverReason = RejectionReason | "TIMEOUT" | "EXIT";
 
 /**
  * The phases of the game. "countdown" = the 3 · 2 · 1 before a game: the pair
@@ -71,16 +71,22 @@ export type GamePhase = "setup" | "countdown" | "playing" | "over";
 /** The complete state of one game. The reducer turns (state, action) -> new state. */
 export interface GameState {
   phase: GamePhase;
-  mode: GameMode | null; // Streak (seconds per word) or Sprint (see modes.ts)
+  mode: GameMode | null; // Streak (seconds per word), Sprint or Zen (see modes.ts)
   seed: string | null; // decides this game's sequence of pairs (see random.ts)
   pair: LetterPair | null;
   streak: number;
   usedWords: string[]; // words accepted in the current streak
+  // How many pairs have been shown before the current one. It picks the next
+  // pair from the seed (pairForRound). Equal to `streak` unless the player
+  // skipped pairs (Zen), so a skipped pair is never shown again.
+  pairsShown: number;
+  // Zen only: how long each accepted word took, in ms (for the summary).
+  wordTimes: number[];
   roundId: number; // goes up for every new pair (fresh, empty answer box)
   // The countdown is separate from the round: in Sprint a new pair keeps the
   // same clock. timerId goes up whenever the countdown should restart.
   timerId: number;
-  timerSeconds: number; // how long the current countdown runs (less if resumed mid-sprint)
+  timerSeconds: number; // how long the current countdown runs (less if resumed mid-sprint; 0 in Zen)
   gameOverReason: GameOverReason | null;
   lastInput: string | null; // what the player typed when they lost (if anything)
   // Some mistakes don't end the game; the player just tries again (see modes.ts).
@@ -92,8 +98,10 @@ export interface GameState {
 export type GameAction =
   | { type: "START"; mode: GameMode; seed: string; pair: LetterPair } // -> countdown
   | { type: "GO" } // the countdown is over: countdown -> playing
-  | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair }
+  | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair; ms?: number } // ms: Zen's time for this word
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
+  | { type: "SKIP"; nextPair: LetterPair } // Zen: new letters, no points
+  | { type: "EXIT" } // Zen: end the session (shows the summary)
   | { type: "RESTART" }
   | { type: "RESET" };

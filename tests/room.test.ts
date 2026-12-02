@@ -3,7 +3,7 @@
 // calls. The server clock is passed in as `now`, so timing is testable too.
 import { describe, expect, it } from "vitest";
 import { SPRINT_SECONDS, START_COUNTDOWN_SECONDS } from "@/lib/game/config";
-import type { GameMode } from "@/lib/game/modes";
+import type { TimedMode } from "@/lib/game/modes";
 import { MAX_PLAYERS, RECONNECT_GRACE_MS, TIMEOUT_GRACE_MS } from "@/lib/multiplayer/config";
 import {
   cleanNickname,
@@ -56,7 +56,7 @@ const disconnect = (playerId: string, now: number): RoomEvent => ({ type: "disco
 const kick = (playerId: string, targetId: string): RoomEvent => ({ type: "kick", playerId, targetId });
 const leave = (playerId: string): RoomEvent => ({ type: "leave", playerId });
 // The host presses Start COUNTDOWN_MS before T0, so play begins exactly at T0.
-const start = (playerId: string, now = T0 - COUNTDOWN_MS, mode: GameMode = 5): RoomEvent => ({
+const start = (playerId: string, now = T0 - COUNTDOWN_MS, mode: TimedMode = 5): RoomEvent => ({
   type: "start",
   playerId,
   mode,

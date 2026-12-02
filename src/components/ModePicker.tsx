@@ -1,15 +1,16 @@
 "use client";
 // =============================================================================
-// ModePicker — choose how to play, in two short sections, each with a big
-// slab headline (text-headline) so the two choices stand out:
+// ModePicker — choose how to play, in short sections, each with a big slab
+// headline (text-headline) so the choices stand out:
 //
-//   Streak    seconds per word    [10s] [5s] [3s]   one wrong word ends it
-//     OR
+//   Survival  seconds per word    [10s] [5s] [3s]   one wrong word ends it
 //   Sprint    30 seconds          [30s sprint]      as many words as you can
+//   Zen       no timer            [Zen]             solo only, take your time
 //
 // Solo starts a game the moment you tap; the multiplayer lobby only selects
 // (the host presses Start afterwards). Both use this same component, so the
-// two screens always offer the same choices. Solo also shows your saved best
+// timed choices are always the same; the lobby's compact layout leaves out
+// Zen, because rooms only play timed modes. Solo also shows your saved best
 // points right under each key (trophy + number, in emerald: good news), so
 // you can see at a glance which mode you're best at.
 //
@@ -20,7 +21,7 @@
 
 import type { ReactNode } from "react";
 import { SPRINT_SECONDS, TIME_LIMITS } from "@/lib/game/config";
-import { type GameMode, isSprint, modeLabel } from "@/lib/game/modes";
+import { type GameMode, isSprint, isZen, modeLabel } from "@/lib/game/modes";
 import { TimeLimitPicker } from "./TimeLimitPicker";
 import { CHOICE_KEY, CHOICE_KEY_STATE, SectionHeading } from "./ui";
 
@@ -101,10 +102,14 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
   const sprintPoints = bests?.sprint ?? 0;
   const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} width="w-63" label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
+  const zenSelected = selected !== null && isZen(selected);
 
   // The same keys in both layouts.
   const streakKeys = (
-    <TimeLimitPicker onPick={onPick} selected={selected === null || isSprint(selected) ? null : selected} />
+    <TimeLimitPicker
+      onPick={onPick}
+      selected={selected === null || isSprint(selected) || isZen(selected) ? null : selected}
+    />
   );
   const sprintKey = (
     <button
@@ -151,6 +156,18 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
         best={sprintBest}
       >
         {sprintKey}
+      </Section>
+
+      {/* Zen: solo only (the compact lobby picker above never shows it), no best. */}
+      <Section title="Zen" hint="No timer. Take your time; mistakes only warn.">
+        <button
+          type="button"
+          onClick={() => onPick("zen")}
+          aria-pressed={zenSelected}
+          className={`${CHOICE_KEY} w-63 ${zenSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
+        >
+          {modeLabel("zen")}
+        </button>
       </Section>
     </div>
   );

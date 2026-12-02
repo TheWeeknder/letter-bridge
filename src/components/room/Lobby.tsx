@@ -10,7 +10,7 @@
 // =============================================================================
 
 import { useState } from "react";
-import type { GameMode } from "@/lib/game/modes";
+import { isTimedMode, type TimedMode } from "@/lib/game/modes";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/lib/multiplayer/config";
 import type { RoomState } from "@/lib/multiplayer/room";
 import { LetterTile } from "../LetterPair";
@@ -24,7 +24,7 @@ export interface LobbyProps {
   room: RoomState;
   myId: string;
   error: string | null; // e.g. "You need at least 2 players to start."
-  onStart: (mode: GameMode) => void;
+  onStart: (mode: TimedMode) => void;
   onChangeName: () => void;
   onKick: (playerId: string) => void; // host only
   onLeave: () => void; // free my seat before going home
@@ -35,7 +35,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
   const host = room.players.find((p) => p.id === room.hostId);
   const enoughPlayers = room.players.length >= MIN_PLAYERS;
   // Starts on the mode of the last game in this room (after "Back to waiting room"), else 10s.
-  const [mode, setMode] = useState<GameMode>(room.mode ?? 10);
+  const [mode, setMode] = useState<TimedMode>(room.mode ?? 10);
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
@@ -92,7 +92,8 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
 
       {isHost ? (
         <div className="flex w-full max-w-xs flex-col items-center gap-6">
-          <ModePicker compact onPick={setMode} selected={mode} />
+          {/* The compact picker only offers timed modes (rooms never play Zen). */}
+          <ModePicker compact onPick={(picked) => isTimedMode(picked) && setMode(picked)} selected={mode} />
           <Button className="w-full" disabled={!enoughPlayers} onClick={() => onStart(mode)}>
             Start game
           </Button>

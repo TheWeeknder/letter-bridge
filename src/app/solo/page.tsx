@@ -6,9 +6,10 @@
 // lib/game (pure logic) and are wired together by the useGame hook.
 //
 //   loading / error -> waiting for the word lists
-//   "setup"         -> pick a mode: Streak (10s/5s/3s per word) or Sprint (30s)
-//   "playing"       -> score, letters, countdown bar, answer box
+//   "setup"         -> pick a mode: Survival (10s/5s/3s per word), Sprint (30s) or Zen
+//   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip), answer box
 //   "over"          -> final points, reason, high scores, play again / home
+//                      (Zen: the session summary instead; Zen has no high scores)
 //
 // "use client" = this component runs in the browser, which we need because
 // it uses React hooks and downloads the word lists with fetch().
@@ -19,19 +20,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { GameOver } from "@/components/GameOver";
 import { PlayingScreen } from "@/components/PlayingScreen";
+import { ZenSummary } from "@/components/ZenSummary";
 import { ModePicker } from "@/components/ModePicker";
 import { BackLink, ScreenHeader } from "@/components/ui";
 import { useGame } from "@/hooks/useGame";
 import { useHighScores } from "@/hooks/useHighScores";
 import { useWordData } from "@/hooks/useWordData";
 import { type HighScoreEntry, bestFor, insertScore, rankFor } from "@/lib/game/highScores";
-import { GAME_MODES, type GameMode } from "@/lib/game/modes";
+import { type GameMode, isZen, TIMED_MODES } from "@/lib/game/modes";
 import { scoreFor } from "@/lib/game/scoring";
 
 export default function SoloPage() {
   const router = useRouter();
   const { data, loading, error } = useWordData();
-  const { state, secondsLeft, startsAt, start, submit, reset, exampleWords } = useGame(data);
+  const { state, secondsLeft, secondsElapsed, startsAt, start, submit, reset, restart, skip, exit, exampleWords } =
+    useGame(data);
 
   // Next.js keeps this page alive (hidden) when you navigate away, so its
   // state would otherwise still be there when you come back: e.g. the old
@@ -49,9 +52,9 @@ export default function SoloPage() {
   // they're right on the very first render.
   const [boardBeforeGame, setBoardBeforeGame] = useState<HighScoreEntry[]>([]);
 
-  /** Start a game, remembering the board from before it. */
+  /** Start a game, remembering the board from before it (Zen has none). */
   function startGame(mode: GameMode) {
-    setBoardBeforeGame(boards[mode]);
+    setBoardBeforeGame(isZen(mode) ? [] : boards[mode]);
     start(mode);
   }
 
@@ -75,7 +78,7 @@ export default function SoloPage() {
   // never added twice, e.g. when React runs the effect again.
   const handledRoundRef = useRef<number | null>(null);
   useEffect(() => {
-    if (state.phase !== "over" || !state.mode) return;
+    if (state.phase !== "over" || !state.mode || isZen(state.mode)) return; // Zen scores aren't saved
     if (handledRoundRef.current === state.roundId) return;
     handledRoundRef.current = state.roundId;
     if (rankFor(boardBeforeGame, scoreFor(state.usedWords)) === null) return; // didn't make the board
@@ -83,7 +86,8 @@ export default function SoloPage() {
   }, [state.phase, state.roundId, state.mode, state.streak, state.usedWords, boardBeforeGame, save]);
 
   // Setup screen: the best score for every mode (the picker shows the ones above 0).
-  const bests = Object.fromEntries(GAME_MODES.map((mode) => [mode, bestFor(boards, mode)]));
+  const bests = Object.fromEntries(TIMED_MODES.map((mode) => [mode, bestFor(boards, mode)]));
+  const zen = state.mode !== null && isZen(state.mode);
 
   return (
     <AppShell>
@@ -107,12 +111,20 @@ export default function SoloPage() {
           secondsLeft={secondsLeft}
           countdownEndsAt={startsAt}
           onSubmit={submit}
-          best={bestFor(boards, state.mode)}
+          best={isZen(state.mode) ? undefined : bestFor(boards, state.mode)}
+          secondsElapsed={secondsElapsed}
+          onSkip={zen ? skip : undefined}
+          onExit={zen ? exit : undefined}
         />
       )}
 
-      {/* --- Game over --- */}
-      {data && state.phase === "over" && state.pair && state.gameOverReason && state.mode && (
+      {/* --- Zen: the session summary after Exit --- */}
+      {data && state.phase === "over" && zen && (
+        <ZenSummary words={state.usedWords} wordTimes={state.wordTimes} onPlayAgain={playAgain} onPickMode={restart} />
+      )}
+
+      {/* --- Game over (timed modes) --- */}
+      {data && state.phase === "over" && !zen && state.pair && state.gameOverReason && state.mode && (
         <GameOver
           words={state.usedWords}
           board={shownBoard}

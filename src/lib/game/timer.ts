@@ -1,5 +1,6 @@
 // =============================================================================
-// timer.ts — the pure maths behind the countdown (no React, no real clock).
+// timer.ts — the pure maths behind the countdown and Zen's count-up time
+// (no React, no real clock).
 //
 // WHY separate: the React hook (hooks/useCountdown.ts) deals with browser
 // details like animation frames. The actual calculation "how much time is
@@ -19,6 +20,17 @@ export function computeDeadline(startMs: number, seconds: number): number {
  */
 export function secondsLeftUntil(deadlineMs: number, nowMs: number): number {
   return Math.max(0, (deadlineMs - nowMs) / 1000);
+}
+
+/**
+ * A count-up time for the screen (Zen's stopwatch and summary):
+ * "8.3s" under a minute, "1:05" from a minute on. Never negative.
+ */
+export function formatElapsed(ms: number): string {
+  const totalSeconds = Math.max(0, ms) / 1000;
+  if (totalSeconds < 60) return `${(Math.floor(totalSeconds * 10) / 10).toFixed(1)}s`;
+  const whole = Math.floor(totalSeconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 /** Has the deadline been reached? (Exactly at the deadline counts as "yes".) */

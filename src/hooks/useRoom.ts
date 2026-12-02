@@ -23,7 +23,7 @@
 
 import usePartySocket from "partysocket/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameMode } from "@/lib/game/modes";
+import type { TimedMode } from "@/lib/game/modes";
 import { ROOM_PARTY } from "@/lib/multiplayer/config";
 import { type ClientMessage, encodeMessage, parseServerMessage } from "@/lib/multiplayer/protocol";
 import type { RoomState } from "@/lib/multiplayer/room";
@@ -70,7 +70,7 @@ export interface UseRoomResult {
   myId: string | null; // my public player id; null until I have a seat
   error: string | null; // the last thing the server refused, e.g. "This room is full"
   serverOffset: number; // server clock minus this device's clock (ms), from the latest state message
-  start: (mode: GameMode) => void; // host only
+  start: (mode: TimedMode) => void; // host only
   sendAnswer: (round: number, input: string) => void; // report an answer for round `round`
   sendTimeout: (round: number) => void; // report that time ran out on round `round`
   playAgain: () => void; // host only: start the next game now, same mode
@@ -154,7 +154,7 @@ export function useRoom(code: string, nickname: string | null): UseRoomResult {
     [send],
   );
 
-  const start = useCallback((mode: GameMode) => request({ type: "start", mode }), [request]);
+  const start = useCallback((mode: TimedMode) => request({ type: "start", mode }), [request]);
   const sendAnswer = useCallback((round: number, input: string) => send({ type: "answer", round, input }), [send]);
   const sendTimeout = useCallback((round: number) => send({ type: "timeout", round }), [send]);
   const playAgain = useCallback(() => request({ type: "playAgain" }), [request]);

@@ -15,7 +15,7 @@
 // so seeing someone's id in the room list doesn't let you take their seat.
 // =============================================================================
 
-import { type GameMode, isGameMode } from "../game/modes";
+import { isTimedMode, type TimedMode } from "../game/modes";
 import type { RoomState } from "./room";
 
 /** Browser -> server. */
@@ -23,7 +23,7 @@ export type ClientMessage =
   | { type: "join"; name: string } // join (or try again), or change your nickname
   | { type: "leave" } // leaving on purpose: free my seat now
   | { type: "kick"; playerId: string } // host only: remove a player
-  | { type: "start"; mode: GameMode } // host only: begin the game in this mode
+  | { type: "start"; mode: TimedMode } // host only: begin the game in this mode (timed modes only, never Zen)
   | { type: "answer"; round: number; input: string } // an answer for round `round` (= your streak)
   | { type: "timeout"; round: number } // your timer ran out on round `round`
   | { type: "playAgain" } // host only: start the next game now, same mode
@@ -63,7 +63,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     case "join":
       return typeof data.name === "string" && data.name.length <= 200 ? { type: "join", name: data.name } : null;
     case "start":
-      return isGameMode(data.mode) ? { type: "start", mode: data.mode } : null;
+      return isTimedMode(data.mode) ? { type: "start", mode: data.mode } : null;
     case "answer":
       return isRound(data.round) && typeof data.input === "string" && data.input.length <= 100
         ? { type: "answer", round: data.round, input: data.input }

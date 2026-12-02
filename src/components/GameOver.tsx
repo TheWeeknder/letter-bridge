@@ -25,7 +25,7 @@ import type { GameOverReason, LetterPair } from "@/lib/game/types";
 import { explainGameOver } from "@/lib/game/validator";
 import { HighScoreBoard } from "./HighScoreBoard";
 import { SHAKE_DURATION, SHAKE_X } from "./shake";
-import { Button, ScreenHeader } from "./ui";
+import { Button, ScreenHeader, StatCard, StatCell } from "./ui";
 
 export interface GameOverProps {
   words: string[]; // the words accepted this game (the points come from these)
@@ -42,19 +42,6 @@ export interface GameOverProps {
 
 /** The pop-in for "New best!" / "New high score!". */
 const SPRING = { type: "spring", stiffness: 400, damping: 15, delay: 0.2 } as const;
-
-/** One cell of the stat card: a small label on top, a bold value below. */
-function StatCell({ label, value, accent = false }: { label: string; value: string | number; accent?: boolean }) {
-  return (
-    <div className={"flex min-w-0 flex-col items-center gap-0.5 px-2 py-3 " + (accent ? "text-accent-text" : "")}>
-      <div className="text-sm font-semibold">{label}</div>
-      {/* truncate + title: a long word never pushes the card wider. */}
-      <div className="max-w-full truncate text-xl font-bold tabular-nums" title={String(value)}>
-        {value}
-      </div>
-    </div>
-  );
-}
 
 export function GameOver({
   words,
@@ -102,12 +89,7 @@ export function GameOver({
         </div>
 
         <div className="flex w-full max-w-xs flex-col items-center gap-3">
-          <div
-            className={
-              "grid w-full divide-x divide-line rounded-card border border-line " +
-              (longest ? "grid-cols-3" : "grid-cols-2")
-            }
-          >
+          <StatCard columns={longest ? 3 : 2}>
             <StatCell label={sprint ? "Words" : "Streak"} value={words.length} />
             {longest && <StatCell label="Longest" value={longest} />}
             {rank === 1 ? (
@@ -123,7 +105,7 @@ export function GameOver({
             ) : (
               <StatCell label="Best" value={best} />
             )}
-          </div>
+          </StatCard>
 
           {/* Made the board, but not first: say so under the card. */}
           {rank !== null && rank > 1 && (

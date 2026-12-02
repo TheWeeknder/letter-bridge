@@ -1,0 +1,62 @@
+"use client";
+// =============================================================================
+// ZenSummary — what you see after pressing Exit in Zen mode: a calm recap
+// instead of a "Game over".
+//
+// The big number is your POINTS, like the game-over screen. Under it, two
+// small stat cards (the same StatCard as game over): how many words you found
+// and your longest one, then your average and fastest time per word (from the
+// stopwatch). Zen has no clock, so its scores aren't comparable and there's
+// no high score board here.
+// =============================================================================
+
+import { longestWord, scoreFor } from "@/lib/game/scoring";
+import { formatElapsed } from "@/lib/game/timer";
+import { Button, ScreenHeader, StatCard, StatCell } from "./ui";
+
+export interface ZenSummaryProps {
+  words: string[]; // the words accepted this session
+  wordTimes: number[]; // how long each of those words took (ms), same order
+  onPlayAgain: () => void; // another Zen session
+  onPickMode: () => void; // back to the mode screen
+}
+
+/** Shown when there's nothing to measure yet (no words found). */
+const NONE = "—";
+
+export function ZenSummary({ words, wordTimes, onPlayAgain, onPickMode }: ZenSummaryProps) {
+  const points = scoreFor(words);
+  const average = wordTimes.length > 0 ? wordTimes.reduce((sum, ms) => sum + ms, 0) / wordTimes.length : null;
+  const fastest = wordTimes.length > 0 ? Math.min(...wordTimes) : null;
+
+  return (
+    <section className="flex w-full flex-col items-center gap-8 text-center">
+      <ScreenHeader title="Zen session" />
+
+      <div className="flex w-full flex-col items-center gap-6">
+        <div className="flex flex-col items-center gap-1">
+          <div className="text-7xl leading-none font-bold tabular-nums">{points}</div>
+          <div className="text-lg font-semibold">points</div>
+        </div>
+
+        <div className="flex w-full max-w-xs flex-col gap-3">
+          <StatCard columns={2}>
+            <StatCell label="Words" value={words.length} />
+            <StatCell label="Longest" value={longestWord(words) ?? NONE} />
+          </StatCard>
+          <StatCard columns={2}>
+            <StatCell label="Average" value={average === null ? NONE : formatElapsed(average)} />
+            <StatCell label="Fastest" value={fastest === null ? NONE : formatElapsed(fastest)} />
+          </StatCard>
+        </div>
+      </div>
+
+      <div className="flex w-full max-w-xs flex-col gap-3">
+        <Button onClick={onPlayAgain}>Play again</Button>
+        <Button variant="secondary" onClick={onPickMode}>
+          Pick a mode
+        </Button>
+      </div>
+    </section>
+  );
+}

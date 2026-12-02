@@ -18,7 +18,7 @@ The landing page has two buttons: **Play solo** and **Play with friends**.
 
 On phones the game sits near the top of the screen while you play, so the letters and the timer stay visible above the phone's keyboard.
 
-**Streak: seconds per word (10, 5 or 3).** Every word gets a fresh timer. Keep going as long as you can. The game ends when:
+**Survival (Streak): seconds per word (10, 5 or 3).** Every word gets a fresh timer. Keep going as long as you can. The game ends when:
 - the word isn't in the dictionary or has the wrong first or last letter, or
 - the timer runs out.
 
@@ -26,7 +26,9 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 **Sprint: 30 seconds.** One clock for the whole game: find as many words as you can before it runs out. Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time.
 
-When the game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each mode, with the words you used, are saved in your browser as high scores.
+**Zen: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, and your average and fastest time per word. Zen has no high scores, since there's no clock to compare against.
+
+When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 
 ### Playing with friends
 
