@@ -2,7 +2,8 @@
 // =============================================================================
 // ScoreCounter — the score while you play: your POINTS (one per letter of
 // every accepted word, see lib/game/scoring.ts), with a small line underneath
-// for how many words you've found and your best.
+// for how many words you've found and your best (the best in emerald: good
+// news). All in full-strength text, no grey.
 //
 // Two little animations every time a word is accepted:
 // - the number "pops": `key={points}` gives it a new identity whenever the
@@ -29,15 +30,12 @@ export interface ScoreCounterProps {
 
 export function ScoreCounter({ points, words, wordsText, lastWordPoints, best }: ScoreCounterProps) {
   const reduceMotion = useReducedMotion();
-  const details = [wordsText, best !== undefined ? `Best: ${Math.max(best, points)}` : null]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <div className="flex flex-col items-center gap-1 text-center">
       {/* Hidden on phones to save room above the keyboard; the big number
           and the "+N" make it obvious what it is. */}
-      <div className="text-sm text-muted compact:hidden">Points</div>
+      <div className="text-sm font-semibold compact:hidden">Points</div>
       <div className="relative">
         <motion.div
           key={points}
@@ -64,7 +62,15 @@ export function ScoreCounter({ points, words, wordsText, lastWordPoints, best }:
           </motion.span>
         )}
       </div>
-      <div className="text-sm text-muted tabular-nums">{details}</div>
+      <div className="text-sm font-semibold tabular-nums">
+        {wordsText}
+        {best !== undefined && (
+          <>
+            {" · "}
+            <span className="text-accent-text">Best: {Math.max(best, points)}</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }

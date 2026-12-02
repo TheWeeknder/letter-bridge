@@ -14,7 +14,8 @@
 // COLOUR: while you play, each tile has a thick grey border that smoothly
 // turns emerald once the word in the answer box already matches that end
 // (it starts with the start letter / ends with the end letter; the rule is
-// matchedEnds in lib/game/display.ts). Delete the letter and it fades back.
+// matchedEnds in lib/game/display.ts), and its caption ("starts with")
+// turns emerald with it. Delete the letter and both fade back.
 // Both ends use the same emerald on purpose, like the W and d of the "Weld"
 // wordmark: position, case and captions already tell them apart, and a
 // second colour (amber, red) would look like a warning.
@@ -68,12 +69,19 @@ export function LetterTile({
   );
 }
 
-/** A big letter tile with a small caption below it. */
+/**
+ * A big letter tile with a small caption below it. The caption is full
+ * strength, and turns emerald together with the tile once that end matches.
+ */
 function LetterBox({ letter, caption, matched }: { letter: string; caption: string; matched: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2">
       <LetterTile letter={letter} matched={matched} />
-      <span className="text-sm text-muted">{caption}</span>
+      <span
+        className={`text-sm font-semibold transition-colors duration-300 ease-out ${matched ? "text-accent-text" : ""}`}
+      >
+        {caption}
+      </span>
     </div>
   );
 }
@@ -87,7 +95,7 @@ export function LetterPair({ pair, matched = { start: false, end: false } }: Let
     <div className="flex items-start gap-4" aria-label={`Starts with ${start}, ends with lowercase ${end}`}>
       <LetterBox letter={start} caption="starts with" matched={matched.start} />
       {/* Centred on the tiles (hero tile = 96px tall, 62px on short screens). */}
-      <span className="flex h-hero-tile items-center text-4xl text-muted compact:h-tile compact:text-2xl" aria-hidden>
+      <span className="flex h-hero-tile items-center text-4xl compact:h-tile compact:text-2xl" aria-hidden>
         …
       </span>
       <LetterBox letter={end} caption="ends with" matched={matched.end} />

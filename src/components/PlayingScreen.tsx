@@ -10,7 +10,8 @@
 // (it empties itself after each answer; see AnswerInput for why).
 //
 // ZEN (no clock): instead of the countdown bar, a stopwatch counts UP for
-// the current pair ("8.3s"), and a row at the top has Exit (end the session)
+// the current pair ("8.3s", with a small emerald stopwatch icon beside it
+// instead of a caption), and a row at the top has Exit (end the session)
 // and Skip (new letters, no points). Those only appear when solo passes
 // onExit / onSkip, so multiplayer is unchanged.
 //
@@ -44,7 +45,7 @@ import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
-import { QUIET_BUTTON } from "./ui";
+import { ModeIcon, QUIET_BUTTON } from "./ui";
 
 export interface PlayingScreenProps {
   state: GameState; // in the "countdown" or "playing" phase, with a pair and mode
@@ -135,10 +136,20 @@ export function PlayingScreen({
           </div>
           <LetterPair pair={pair} matched={matchedEnds(typed, pair)} />
           {isZen(state.mode) ? (
-            // Zen: no bar, just how long this pair has taken so far.
-            <div className="flex flex-col items-center">
-              <span className="text-2xl font-bold tabular-nums">{formatElapsed(secondsElapsed * 1000)}</span>
-              <span className="text-sm font-semibold">this word</span>
+            // Zen: no bar, just how long this pair has taken so far. The
+            // stopwatch icon says "time" without a caption; the aria-label
+            // says it in words for screen readers.
+            <div
+              className="flex items-center gap-1.5"
+              role="timer"
+              aria-label={`Time on this word: ${formatElapsed(secondsElapsed * 1000)}`}
+            >
+              <span className="text-accent-text">
+                <ModeIcon name="stopwatch" />
+              </span>
+              <span className="text-2xl font-bold tabular-nums" aria-hidden>
+                {formatElapsed(secondsElapsed * 1000)}
+              </span>
             </div>
           ) : (
             <div className="flex w-full flex-col items-center gap-1">
@@ -149,7 +160,7 @@ export function PlayingScreen({
                 running
                 secondsLeft={secondsLeft}
               />
-              <span className="text-sm text-muted tabular-nums">{secondsLeft.toFixed(1)}s</span>
+              <span className="text-sm font-semibold tabular-nums">{secondsLeft.toFixed(1)}s</span>
             </div>
           )}
         </motion.div>

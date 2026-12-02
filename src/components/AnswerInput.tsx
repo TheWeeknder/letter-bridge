@@ -18,6 +18,9 @@
 //   - the box shakes (like a head shaking "no") and turns red
 //   - the warning text appears underneath
 //   - the box is cleared, ready for another try
+//
+// The "Type a word" placeholder is a soft emerald instead of the usual grey
+// (the `!` makes it win over INPUT_BASE's grey placeholder).
 // =============================================================================
 
 import { useAnimate, useReducedMotion } from "motion/react";
@@ -99,7 +102,7 @@ export function AnswerInput({
         placeholder="Type a word"
         // text-2xl = 24px. Keep it 16px or bigger: iPhones zoom the whole page
         // in when you tap a text box with smaller text.
-        className={`${INPUT_BASE} py-3 text-2xl compact:py-1.5 ${warning ? INPUT_BORDER.invalid : INPUT_BORDER.normal}`}
+        className={`${INPUT_BASE} py-3 text-2xl placeholder:text-accent-text/60! compact:py-1.5 ${warning ? INPUT_BORDER.invalid : INPUT_BORDER.normal}`}
       />
       {/* role="status": screen readers announce the warning when it appears. */}
       <p id="answer-warning" role="status" className="min-h-6 text-danger">
