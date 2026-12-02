@@ -178,25 +178,29 @@ export function MultiplayerGame({
   // --- I'm out, others are still going --------------------------------------
   return (
     <section className="flex w-full flex-col items-center gap-8 text-center">
-      <ScreenHeader title={sprint ? "Time's up!" : "You're out"} subtitle={sprint ? undefined : (why ?? undefined)} />
+      <ScreenHeader
+        title={sprint ? "Time's up!" : "You're out"}
+        subtitle={sprint ? undefined : (why ?? undefined)}
+        strong
+      />
       <div className="flex flex-col items-center gap-1">
         <div className="text-7xl leading-none font-bold tabular-nums">{myPoints}</div>
-        <div className="text-sm text-muted">Your points</div>
-        {room.mode && <div className="text-sm text-muted">{wordCountLabel(room.mode, myWords.length)}</div>}
+        <div className="text-sm font-semibold">Your points</div>
+        {room.mode && <div className="text-sm font-semibold">{wordCountLabel(room.mode, myWords.length)}</div>}
       </div>
       <Standings room={room} myId={myId} title="Live standings" />
       {game.exampleWords.length > 0 && (
-        <p className="text-sm text-muted">
+        <p className="text-sm">
           You could have tried:{" "}
           {game.exampleWords.map((word, i) => (
             <span key={word}>
               {i > 0 && " · "}
-              <strong className="text-foreground">{word}</strong>
+              <strong className="text-accent-text">{word}</strong>
             </span>
           ))}
         </p>
       )}
-      <p className="text-muted">Waiting for the others to finish…</p>
+      <p className="font-semibold">Waiting for the others to finish…</p>
       <BackLink onClick={onLeave}>Leave room</BackLink>
     </section>
   );
