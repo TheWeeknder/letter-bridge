@@ -99,7 +99,8 @@ export default function SoloPage() {
       {data && state.phase === "setup" && (
         <section className="flex flex-col items-center gap-8 text-center">
           <ScreenHeader title="Pick a mode" />
-          <ModePicker onPick={startGame} selected={state.mode} bests={bests} />
+          {/* No `selected`: tapping a key starts the game at once, so a pre-highlighted mode would only look like a recommendation. */}
+          <ModePicker onPick={startGame} bests={bests} />
           <BackLink />
         </section>
       )}

@@ -224,6 +224,7 @@ Use these instead of repeating the classes:
 | Zen Exit / Skip | `QUIET_BUTTON` buttons in a row above the score while playing Zen: Exit (✕) on the left, Skip (→) on the right |
 | Strong neutral (not used yet) | `rounded-full bg-ink text-on-ink` |
 | Choice key | `CHOICE_KEY` → `rounded-key bg-key text-keycap font-bold h-key` |
+| Mode card (solo "Pick a mode") | `rounded-card border border-line p-4`, one per mode, `max-w-sm`: name in `SectionHeading` (22px), a full-strength `text-sm` hint, keys that fill the card (3 equal columns for the seconds keys), and each best (trophy + points, `text-accent-text`) in the same 3-column grid under its key. No key is pre-highlighted on the solo screen, because tapping one starts the game; the lobby's compact picker still highlights the host's choice |
 | Stat card (game over, Zen summary) | `StatCard` + `StatCell` in `ui.tsx`: one bordered card split into equal cells, small `text-sm font-semibold` label over a bold `text-xl` value; emerald (`accent`) for good news like a new best |
 | Zen stopwatch | Replaces the countdown bar in Zen: the time on this word (`formatElapsed`, "8.3s" / "1:05") in `text-2xl font-bold`, with "this word" under it |
 | Best score under a key (solo) | Trophy icon + points in `text-sm font-bold text-accent-text`, a cell as wide as the key above it, so each best lines up with its mode |

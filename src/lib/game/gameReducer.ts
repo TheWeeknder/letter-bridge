@@ -162,7 +162,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     // --- Back to the setup screen to choose a different mode ----------------
     case "RESTART": {
-      // Keep the last mode so it's pre-selected next time;
+      // Keep the last mode (the solo screen no longer highlights it, but it's
+      // still there for anything that wants to know the last mode played);
       // everything else goes back to the starting values.
       return { ...initialGameState, mode: state.mode, roundId: state.roundId, timerId: state.timerId };
     }

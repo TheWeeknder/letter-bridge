@@ -1,7 +1,8 @@
 "use client";
 // =============================================================================
-// ModePicker — choose how to play, in short sections, each with a big slab
-// headline (text-headline) so the choices stand out:
+// ModePicker — choose how to play. Solo shows one CARD per mode (a bordered
+// box with the mode's name, a one-line hint, its keys and, under each key,
+// your best), so each mode reads as its own group:
 //
 //   Survival  seconds per word    [10s] [5s] [3s]   one wrong word ends it
 //   Sprint    30 seconds          [30s sprint]      as many words as you can
@@ -32,19 +33,19 @@ export interface ModePickerProps {
   compact?: boolean; // the lighter layout used in the waiting room
 }
 
-/** One mode's section: a heading, a one-line explanation, its buttons and (solo) the bests under them. */
+/** One mode's card: its name, a one-line explanation, its keys and (solo) the bests under them. */
 function Section({ title, hint, best, children }: { title: string; hint: string; best?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="flex flex-col items-center gap-1">
-        <h3 className="font-display text-headline">{title}</h3>
+    <section className="flex w-full max-w-sm flex-col gap-3 rounded-card border border-line p-4 text-center">
+      <div className="flex flex-col gap-1">
+        <SectionHeading>{title}</SectionHeading>
         <p className="text-sm">{hint}</p>
       </div>
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="flex flex-col gap-1.5">
         {children}
         {best}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -58,15 +59,15 @@ function Trophy() {
 }
 
 /**
- * One best score under its key: trophy + points, as wide as the key above it
- * (`width`), so a row of them lines up with the keys. Empty (but still taking
- * its space) when there's no best yet.
+ * One best score under its key: trophy + points, centred in its grid cell so a
+ * row of them lines up with the keys above. Empty (but still taking its
+ * space) when there's no best yet.
  */
-function BestCell({ points, width, label }: { points: number; width: string; label: string }) {
-  if (points <= 0) return <span className={width} aria-hidden />;
+function BestCell({ points, label }: { points: number; label: string }) {
+  if (points <= 0) return <span aria-hidden />;
   return (
     <span
-      className={`${width} flex items-center justify-center gap-1 text-sm font-normal tabular-nums text-accent-text`}
+      className="flex items-center justify-center gap-1 text-sm font-normal tabular-nums text-accent-text"
       aria-label={`Best in ${label}: ${points} ${points === 1 ? "point" : "points"}`}
     >
       <Trophy />
@@ -88,37 +89,39 @@ function CompactRow({ label, hint, children }: { label: string; hint: string; ch
 }
 
 export function ModePicker({ onPick, selected = null, bests, compact = false }: ModePickerProps) {
-  // The bests under the keys: one cell per Streak key (same w-20 and gap as
-  // TimeLimitPicker, so each number sits under its key), and one under Sprint.
+  // The bests under the keys: one cell per Streak key (the same 3-column grid
+  // as the keys, so each number sits under its key), and one under Sprint.
   // A row only appears once at least one of its modes has a best.
   const hasStreakBest = TIME_LIMITS.some((limit) => (bests?.[limit] ?? 0) > 0);
   const streakBests = hasStreakBest ? (
-    <div className="flex gap-1.5">
+    <div className="grid grid-cols-3 gap-1.5">
       {TIME_LIMITS.map((limit) => (
-        <BestCell key={limit} points={bests?.[limit] ?? 0} width="w-20" label={`${limit}s`} />
+        <BestCell key={limit} points={bests?.[limit] ?? 0} label={`${limit}s`} />
       ))}
     </div>
   ) : undefined;
   const sprintPoints = bests?.sprint ?? 0;
-  const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} width="w-63" label="Sprint" /> : undefined;
+  const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
   const zenSelected = selected !== null && isZen(selected);
 
-  // The same keys in both layouts.
-  const streakKeys = (
+  // The same keys in both layouts. `fill`: stretch to the card's width (solo);
+  // otherwise the fixed sizes the lobby uses.
+  const streakKeys = (fill: boolean) => (
     <TimeLimitPicker
+      fill={fill}
       onPick={onPick}
       selected={selected === null || isSprint(selected) || isZen(selected) ? null : selected}
     />
   );
-  const sprintKey = (
+  const sprintKey = (fill: boolean) => (
     <button
       type="button"
       onClick={() => onPick("sprint")}
       aria-pressed={sprintSelected}
-      // Same key as the seconds buttons, as wide as all three together
+      // Not filling: as wide as the three seconds keys together
       // (3 × w-20 + 2 × gap-1.5 = w-63).
-      className={`${CHOICE_KEY} w-63 ${sprintSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
+      className={`${CHOICE_KEY} ${fill ? "w-full" : "w-63"} ${sprintSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
     >
       {modeLabel("sprint")}
     </button>
@@ -130,10 +133,10 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
         <SectionHeading>Game mode</SectionHeading>
         <div className="flex flex-col items-center gap-4">
           <CompactRow label="Streak" hint="seconds per word">
-            {streakKeys}
+            {streakKeys(false)}
           </CompactRow>
           <CompactRow label="Sprint" hint={`${SPRINT_SECONDS} seconds`}>
-            {sprintKey}
+            {sprintKey(false)}
           </CompactRow>
         </div>
       </section>
@@ -141,21 +144,21 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
   }
 
   return (
-    <div className="flex flex-col items-center gap-6 mt-5">
+    <div className="mt-5 flex w-full flex-col items-center gap-4">
       <Section
         title="Survival"
         hint="Seconds per word. One wrong word ends it."
         best={streakBests}
       >
-        {streakKeys}
+        {streakKeys(true)}
       </Section>
 
       <Section
         title="Sprint"
-        hint={`${SPRINT_SECONDS} seconds, as many words as you can. `}
+        hint={`${SPRINT_SECONDS} seconds, as many words as you can.`}
         best={sprintBest}
       >
-        {sprintKey}
+        {sprintKey(true)}
       </Section>
 
       {/* Zen: solo only (the compact lobby picker above never shows it), no best. */}
@@ -164,7 +167,7 @@ export function ModePicker({ onPick, selected = null, bests, compact = false }: 
           type="button"
           onClick={() => onPick("zen")}
           aria-pressed={zenSelected}
-          className={`${CHOICE_KEY} w-63 ${zenSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
+          className={`${CHOICE_KEY} w-full ${zenSelected ? CHOICE_KEY_STATE.selected : CHOICE_KEY_STATE.idle}`}
         >
           {modeLabel("zen")}
         </button>
