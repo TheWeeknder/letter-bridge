@@ -41,7 +41,7 @@ export default function Home() {
         <nav className="flex w-full max-w-xs flex-col gap-3" aria-label="Choose a mode">
           <LinkButton href="/solo">Play solo</LinkButton>
           <LinkButton href="/friends" variant="secondary">
-            Play with friends
+            Play competitive
           </LinkButton>
         </nav>
       </section>

@@ -26,7 +26,7 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 **Sprint: 30 seconds.** One clock for the whole game: find as many words as you can before it runs out. Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time.
 
-**Zen: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, and your average and fastest time per word. Zen has no high scores, since there's no clock to compare against.
+**Zen: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Zen has no high scores, since there's no clock to compare against.
 
 When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 

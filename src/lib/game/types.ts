@@ -82,6 +82,9 @@ export interface GameState {
   pairsShown: number;
   // Zen only: how long each accepted word took, in ms (for the summary).
   wordTimes: number[];
+  // Zen only: how long the whole session lasted, in ms. Set by EXIT (the hook
+  // measures it, the reducer has no clock); null until then.
+  sessionMs: number | null;
   roundId: number; // goes up for every new pair (fresh, empty answer box)
   // The countdown is separate from the round: in Sprint a new pair keeps the
   // same clock. timerId goes up whenever the countdown should restart.
@@ -102,6 +105,6 @@ export type GameAction =
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
   | { type: "SKIP"; nextPair: LetterPair } // Zen: new letters, no points
-  | { type: "EXIT" } // Zen: end the session (shows the summary)
+  | { type: "EXIT"; ms?: number } // Zen: end the session (shows the summary); ms = how long it lasted
   | { type: "RESTART" }
   | { type: "RESET" };

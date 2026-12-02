@@ -5,9 +5,9 @@
 //
 // The big number is your POINTS, like the game-over screen. Under it, two
 // small stat cards (the same StatCard as game over): how many words you found
-// and your longest one, then your average and fastest time per word (from the
-// stopwatch). Zen has no clock, so its scores aren't comparable and there's
-// no high score board here.
+// and your longest one, then your average time per word (from the stopwatch)
+// and the total time you played. Zen has no clock, so its scores aren't
+// comparable and there's no high score board here.
 // =============================================================================
 
 import { longestWord, scoreFor } from "@/lib/game/scoring";
@@ -17,6 +17,7 @@ import { Button, ScreenHeader, StatCard, StatCell } from "./ui";
 export interface ZenSummaryProps {
   words: string[]; // the words accepted this session
   wordTimes: number[]; // how long each of those words took (ms), same order
+  totalMs: number | null; // how long the whole session lasted (ms), or null if unknown
   onPlayAgain: () => void; // another Zen session
   onPickMode: () => void; // back to the mode screen
 }
@@ -24,10 +25,9 @@ export interface ZenSummaryProps {
 /** Shown when there's nothing to measure yet (no words found). */
 const NONE = "—";
 
-export function ZenSummary({ words, wordTimes, onPlayAgain, onPickMode }: ZenSummaryProps) {
+export function ZenSummary({ words, wordTimes, totalMs, onPlayAgain, onPickMode }: ZenSummaryProps) {
   const points = scoreFor(words);
   const average = wordTimes.length > 0 ? wordTimes.reduce((sum, ms) => sum + ms, 0) / wordTimes.length : null;
-  const fastest = wordTimes.length > 0 ? Math.min(...wordTimes) : null;
 
   return (
     <section className="flex w-full flex-col items-center gap-8 text-center">
@@ -46,7 +46,7 @@ export function ZenSummary({ words, wordTimes, onPlayAgain, onPickMode }: ZenSum
           </StatCard>
           <StatCard columns={2}>
             <StatCell label="Average" value={average === null ? NONE : formatElapsed(average)} />
-            <StatCell label="Fastest" value={fastest === null ? NONE : formatElapsed(fastest)} />
+            <StatCell label="Total time" value={totalMs === null ? NONE : formatElapsed(totalMs)} />
           </StatCard>
         </div>
       </div>

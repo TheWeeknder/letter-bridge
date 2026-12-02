@@ -280,8 +280,22 @@ describe("Zen (no clock, skip and exit)", () => {
 
   it("EXIT ends the session, keeping the words and times for the summary", () => {
     const one = gameReducer(zen, { type: "SUBMIT_CORRECT", word: "able", nextPair: TS, ms: 3000 });
-    const done = gameReducer(one, { type: "EXIT" });
-    expect(done).toMatchObject({ phase: "over", gameOverReason: "EXIT", usedWords: ["able"], wordTimes: [3000] });
+    const done = gameReducer(one, { type: "EXIT", ms: 12_500 });
+    expect(done).toMatchObject({
+      phase: "over",
+      gameOverReason: "EXIT",
+      usedWords: ["able"],
+      wordTimes: [3000],
+      sessionMs: 12_500,
+    });
+  });
+
+  it("the total time is unknown until EXIT, and a new game forgets the last one", () => {
+    expect(zen.sessionMs).toBeNull();
+    const done = gameReducer(zen, { type: "EXIT", ms: 9000 });
+    expect(gameReducer(done, { type: "EXIT" })).toBe(done); // a second EXIT changes nothing
+    const again = gameReducer(done, { type: "START", mode: "zen", seed: "z2", pair: AE });
+    expect(again.sessionMs).toBeNull();
   });
 
   it("SKIP and EXIT do nothing in timed modes or outside play", () => {

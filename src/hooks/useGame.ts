@@ -197,9 +197,13 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     dispatch({ type: "SKIP", nextPair });
   }
 
-  /** Zen: end the session (the reducer ignores this in timed modes). */
+  /**
+   * Zen: end the session (the reducer ignores this in timed modes). The
+   * session's length runs from when play began (after the 3 · 2 · 1) to now.
+   */
   function exit() {
-    dispatch({ type: "EXIT" });
+    const ms = startsAt !== null ? Math.max(0, Date.now() - startsAt) : undefined;
+    dispatch({ type: "EXIT", ms });
   }
 
   // useCallback: the same function every render, so it's safe in effect dependencies.

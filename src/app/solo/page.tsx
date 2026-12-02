@@ -121,7 +121,13 @@ export default function SoloPage() {
 
       {/* --- Zen: the session summary after Exit --- */}
       {data && state.phase === "over" && zen && (
-        <ZenSummary words={state.usedWords} wordTimes={state.wordTimes} onPlayAgain={playAgain} onPickMode={restart} />
+        <ZenSummary
+          words={state.usedWords}
+          wordTimes={state.wordTimes}
+          totalMs={state.sessionMs}
+          onPlayAgain={playAgain}
+          onPickMode={restart}
+        />
       )}
 
       {/* --- Game over (timed modes) --- */}

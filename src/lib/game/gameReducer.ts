@@ -49,6 +49,7 @@ export const initialGameState: GameState = {
   usedWords: [],
   pairsShown: 0,
   wordTimes: [],
+  sessionMs: null,
   roundId: 0,
   timerId: 0,
   timerSeconds: 0,
@@ -74,6 +75,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         usedWords: [],
         pairsShown: 0,
         wordTimes: [],
+        sessionMs: null,
         roundId: state.roundId + 1, // new round -> fresh answer box
         timerId: state.timerId + 1, // new game -> the countdown starts from full
         timerSeconds: isZen(action.mode) ? 0 : modeSeconds(action.mode), // Zen: no countdown
@@ -130,7 +132,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     // --- Zen: the player pressed Exit -> the session summary -----------------
     case "EXIT": {
       if (state.phase !== "playing" || state.mode === null || !isZen(state.mode)) return state;
-      return { ...state, phase: "over", gameOverReason: "EXIT", lastInput: null };
+      return { ...state, phase: "over", gameOverReason: "EXIT", lastInput: null, sessionMs: action.ms ?? null };
     }
 
     // --- A mistake that only warns (see warnsInstead in modes.ts) -----------
