@@ -5,8 +5,9 @@
 //               the typed code and "Copy invite link" sit under a quiet
 //               "Other ways to join" so they're there without adding noise.
 //   2. Players  who's here (the host can remove people), change my nickname.
-//   3. Game     for the host: the mode (Streak 10s/5s/3s or the 30s Sprint,
-//               in the lighter `compact` picker) and the Start button.
+//   3. Game     for the host: the mode (Survival 10s/5s/3s or the 30s Sprint,
+//               the same cards as solo's timed screen; 10s is chosen to
+//               start with) and the Start button.
 // =============================================================================
 
 import { useState } from "react";
@@ -91,9 +92,10 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
       </div>
 
       {isHost ? (
-        <div className="flex w-full max-w-xs flex-col items-center gap-6">
-          {/* The compact picker only offers timed modes (rooms never play Zen). */}
-          <ModePicker compact onPick={(picked) => isTimedMode(picked) && setMode(picked)} selected={mode} />
+        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+          {/* The same Survival / Sprint cards as solo's timed screen (rooms
+              never play Relaxed). Grey keys; the chosen one is emerald. */}
+          <ModePicker onPick={(picked) => isTimedMode(picked) && setMode(picked)} selected={mode} />
           <Button className="w-full" disabled={!enoughPlayers} onClick={() => onStart(mode)}>
             Start game
           </Button>

@@ -127,7 +127,7 @@ export default function SoloPage() {
         <section className="flex w-full flex-col items-center gap-8 text-center">
           <ScreenHeader title="Timed" />
           {/* No `selected`: tapping a key starts the game at once, so a pre-highlighted mode would only look like a recommendation. */}
-          <ModePicker onPick={startGame} bests={bests} />
+          <ModePicker startsOnTap onPick={startGame} bests={bests} />
           <BackButton onClick={() => setSetupView("choose")} />
         </section>
       )}
