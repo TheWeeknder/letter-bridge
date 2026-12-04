@@ -8,7 +8,13 @@
 // lib/game/highScores.ts stay as they are.
 // =============================================================================
 
-import { type HighScoreBoards, HIGH_SCORES_STORAGE_KEY, emptyBoards, parseHighScores } from "../game/highScores";
+import {
+  type HighScoreBoards,
+  HIGH_SCORES_STORAGE_KEY,
+  emptyBoards,
+  parseHighScores,
+  serializeHighScores,
+} from "../game/highScores";
 
 // The "storage" event only fires for changes made in OTHER tabs. We send our
 // own event for changes made in THIS tab, so both cases update the screen.
@@ -50,7 +56,7 @@ export function loadHighScores(): HighScoreBoards {
 /** Save the boards and tell this tab's screen to update. */
 export function saveHighScores(boards: HighScoreBoards): void {
   try {
-    localStorage.setItem(HIGH_SCORES_STORAGE_KEY, JSON.stringify(boards));
+    localStorage.setItem(HIGH_SCORES_STORAGE_KEY, serializeHighScores(boards));
     window.dispatchEvent(new Event(LOCAL_CHANGE_EVENT));
   } catch {
     // Storage blocked or full: the score just isn't saved. The game goes on.

@@ -17,7 +17,7 @@
 // - The clock comes from the SERVER: we work out how much of the current
 //   round is left from the server's times and clock (serverOffset). So a
 //   reload picks up with the time that's really left (in Streak: of this
-//   word; in Sprint: of the shared 30 seconds), never a fresh timer.
+//   word; in Sprint: of the shared minute), never a fresh timer.
 //
 // The parent renders this with key={seed}, so every new game starts fresh.
 //

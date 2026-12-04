@@ -5,7 +5,7 @@
 //               the typed code and "Copy invite link" sit under a quiet
 //               "Other ways to join" so they're there without adding noise.
 //   2. Players  who's here (the host can remove people), change my nickname.
-//   3. Game     for the host: the mode (Survival 10s/5s/3s or the 30s Sprint,
+//   3. Game     for the host: the mode (Survival 10s/5s/3s or the 1-minute Sprint,
 //               the same cards as solo's timed screen; 10s is chosen to
 //               start with) and the Start button.
 // =============================================================================

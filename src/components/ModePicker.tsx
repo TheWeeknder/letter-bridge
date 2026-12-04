@@ -4,7 +4,7 @@
 // a one-line hint, its keys and, in solo, your best under each key):
 //
 //   Survival  seconds per word    [10s] [5s] [3s]   one wrong word ends it
-//   Sprint    30 seconds          [30s sprint]      as many words as you can
+//   Sprint    1 minute            [1 min sprint]    as many words as you can
 //
 // Used in two places, with the SAME cards so the timed choices always look
 // and read the same:
@@ -21,8 +21,8 @@
 // play it.)
 // =============================================================================
 
-import { SPRINT_SECONDS, TIME_LIMITS } from "@/lib/game/config";
-import { type GameMode, isSprint, isZen, modeLabel } from "@/lib/game/modes";
+import { TIME_LIMITS } from "@/lib/game/config";
+import { type GameMode, isSprint, isZen, modeLabel, sprintDuration } from "@/lib/game/modes";
 import { TimeLimitPicker } from "./TimeLimitPicker";
 import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, ModeIcon } from "./ui";
 
@@ -96,7 +96,7 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
 
       <ModeCard
         title="Sprint"
-        hint={`${SPRINT_SECONDS} seconds, as many words as you can.`}
+        hint={`${sprintDuration()}, as many words as you can.`}
         icon={<ModeIcon name="bolt" />}
         best={sprintBest}
       >

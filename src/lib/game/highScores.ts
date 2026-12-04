@@ -1,6 +1,6 @@
 // =============================================================================
 // highScores.ts — pure rules for the high score boards: one top-5 list per
-// TIMED game mode (10s, 5s, 3s and the 30s sprint; Zen has no board), each entry remembering the
+// TIMED game mode (10s, 5s, 3s and the 1-minute sprint; Zen has no board), each entry remembering the
 // words used. A game's score is its POINTS, worked out from those words (one
 // point per letter, see scoring.ts), so boards saved before points existed
 // simply re-score and re-sort themselves when loaded.
@@ -11,7 +11,7 @@
 // valid?") are plain functions, so tests can check them without a browser.
 // =============================================================================
 
-import { HIGH_SCORE_LIMIT } from "./config";
+import { HIGH_SCORE_LIMIT, SPRINT_SECONDS } from "./config";
 import { TIMED_MODES, type TimedMode } from "./modes";
 import { scoreFor } from "./scoring";
 
@@ -33,6 +33,21 @@ export type HighScoreBoards = Record<TimedMode, HighScoreEntry[]>;
 
 /** The localStorage key the boards are saved under (as JSON). */
 export const HIGH_SCORES_STORAGE_KEY = "letter-bridge:high-scores";
+
+/**
+ * The key a board is saved under. Streak boards use their seconds ("10").
+ * The Sprint board's key includes the clock length ("sprint-60s"): when
+ * SPRINT_SECONDS changes, old sprint scores (set with a different clock, so
+ * not comparable) are simply no longer read, and the next save drops them.
+ */
+function storageKey(mode: TimedMode): string {
+  return mode === "sprint" ? `sprint-${SPRINT_SECONDS}s` : String(mode);
+}
+
+/** The boards as the JSON text to save (see storageKey for the keys). */
+export function serializeHighScores(boards: HighScoreBoards): string {
+  return JSON.stringify(Object.fromEntries(TIMED_MODES.map((mode) => [storageKey(mode), boards[mode]])));
+}
 
 /** A fresh set of boards with no scores yet. */
 export function emptyBoards(): HighScoreBoards {
@@ -63,7 +78,8 @@ function tidy(board: HighScoreEntry[]): HighScoreEntry[] {
  * Turn whatever was saved in storage back into boards. Anything missing or
  * broken (null, bad JSON, wrong shapes, unknown modes) is ignored, so a
  * corrupted value can never crash the game or show a weird board. Scores
- * saved before Sprint existed simply have no "sprint" board yet.
+ * saved before Sprint existed (or with a different sprint clock) simply have
+ * no sprint board yet.
  */
 export function parseHighScores(raw: string | null): HighScoreBoards {
   const boards = emptyBoards();
@@ -79,7 +95,7 @@ export function parseHighScores(raw: string | null): HighScoreBoards {
 
   for (const mode of TIMED_MODES) {
     // JSON object keys are always strings, so 5 is saved as "5".
-    const board = (saved as Record<string, unknown>)[String(mode)];
+    const board = (saved as Record<string, unknown>)[storageKey(mode)];
     if (Array.isArray(board)) {
       boards[mode] = tidy(
         board.filter(isValidEntry).map(({ streak, words }) => ({ streak, words: [...words] })),

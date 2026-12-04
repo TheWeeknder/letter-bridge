@@ -8,7 +8,7 @@
 //   loading / error -> waiting for the word lists
 //   "setup"         -> pick a mode, in two steps: Relaxed (no clock; the code's
 //                      "zen") or Timed, which opens Survival (10s/5s/3s per word)
-//                      and Sprint (30s)
+//                      and Sprint (1 minute)
 //   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip), answer box
 //   "over"          -> final points, reason, high scores, play again / home
 //                      (Zen: the session summary instead; Zen has no high scores)
