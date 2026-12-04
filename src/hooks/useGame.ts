@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { getExampleWords } from "@/lib/game/examples";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { type GameMode, isZen, warnsInstead } from "@/lib/game/modes";
+import { type GameMode, isSprint, isZen, warnsInstead } from "@/lib/game/modes";
 import { normalizeWord } from "@/lib/game/normalize";
 import { newSeed, pairForRound } from "@/lib/game/random";
 import type { GameOverReason, GameState, LetterPair, WordData } from "@/lib/game/types";
@@ -46,7 +46,7 @@ export interface UseGameResult {
   restart: () => void; // back to the mode screen
   forceOver: (reason: GameOverReason, input: string | null) => void; // end the game (the server said so)
   reset: () => void; // forget the game entirely (back to a fresh setup screen)
-  skip: () => void; // Zen: new letters, no points
+  skip: () => void; // Zen / Sprint: new letters, no points
   exit: () => void; // Zen: end the session (shows the summary)
   exampleWords: string[]; // filled in on the game-over screen
 }
@@ -190,9 +190,10 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     }
   }
 
-  /** Zen: give up on this pair and get the next one (no points). */
+  /** Zen / Sprint: give up on this pair and get the next one (no points). */
   function skip() {
-    if (!data || !zen || state.phase !== "playing" || !state.pair || state.seed === null) return;
+    const canSkip = zen || (state.mode !== null && isSprint(state.mode));
+    if (!data || !canSkip || state.phase !== "playing" || !state.pair || state.seed === null) return;
     const nextPair = pairForRound(data.eligiblePairs, state.seed, state.pairsShown + 1, state.pair);
     dispatch({ type: "SKIP", nextPair });
   }

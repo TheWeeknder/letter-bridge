@@ -24,7 +24,7 @@ On phones the game sits near the top of the screen while you play, so the letter
 
 If you type a word that's **too short** (under 3 letters) or one you **already used** in this streak, the game doesn't end. The box shakes and you can try again, but the clock keeps running.
 
-**Sprint: 1 minute.** One clock for the whole game: find as many words as you can before it runs out. (Sprints used to last 30 seconds; Sprint bests from then were cleared, since they aren't comparable.) Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time.
+**Sprint: 1 minute.** One clock for the whole game: find as many words as you can before it runs out. (Sprints used to last 30 seconds; Sprint bests from then were cleared, since they aren't comparable.) Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time. Stuck? In solo, **Skip** gives you new letters; the "Time's up!" screen shows how many pairs you skipped.
 
 **Relaxed: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Relaxed has no high scores, since there's no clock to compare against. (In the code this mode is called "zen".)
 

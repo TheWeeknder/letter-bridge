@@ -14,6 +14,8 @@
 // instead of a caption), and a row at the top has Exit (end the session)
 // and Skip (new letters, no points). Those only appear when solo passes
 // onExit / onSkip, so multiplayer is unchanged.
+// Solo SPRINT gets the same Skip (free; the "Time's up!" screen shows how
+// many pairs you skipped), but no Exit.
 //
 // THE 3 · 2 · 1: in the "countdown" phase (right after picking a mode, or the
 // host pressing Start) the WHOLE screen is just the countdown (StartCountdown).
@@ -55,7 +57,7 @@ export interface PlayingScreenProps {
   top?: ReactNode; // shown above the score, e.g. the opponents strip
   countdownEndsAt?: number | null; // when the 3 · 2 · 1 ends (Date.now() ms), from useGame's startsAt
   secondsElapsed?: number; // Zen: the stopwatch for the current pair
-  onSkip?: () => void; // Zen: new letters, no points
+  onSkip?: () => void; // Zen / Sprint (solo): new letters, no points
   onExit?: () => void; // Zen: end the session
 }
 
@@ -105,7 +107,7 @@ export function PlayingScreen({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
-          {/* Zen: Exit on the left, Skip on the right. */}
+          {/* Exit on the left (Zen), Skip on the right (Zen and Sprint). */}
           {(onExit || onSkip) && (
             <div className="-mb-4 flex w-full items-center justify-between compact:-mb-1">
               {onExit ? (
