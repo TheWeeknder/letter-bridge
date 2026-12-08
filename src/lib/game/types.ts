@@ -107,7 +107,7 @@ export type GameAction =
   | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair; ms?: number } // ms: Zen's time for this word
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
-  | { type: "SKIP"; nextPair: LetterPair } // Zen: new letters, no points
+  | { type: "SKIP"; nextPair: LetterPair } // Zen / Sprint (solo): new letters, no points
   | { type: "EXIT"; ms?: number } // Zen: end the session (shows the summary); ms = how long it lasted
   | { type: "RESTART" }
   | { type: "RESET" };

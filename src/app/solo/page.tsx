@@ -8,8 +8,9 @@
 //   loading / error -> waiting for the word lists
 //   "setup"         -> pick a mode, in two steps: Relaxed (no clock; the code's
 //                      "zen") or Timed, which opens Survival (10s/5s/3s per word)
-//                      and Sprint (30s)
-//   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip), answer box
+//                      and Sprint (1 minute)
+//   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip;
+//                      Sprint: Skip), answer box
 //   "over"          -> final points, reason, high scores, play again / home
 //                      (Zen: the session summary instead; Zen has no high scores)
 //
@@ -30,7 +31,7 @@ import { useGame } from "@/hooks/useGame";
 import { useHighScores } from "@/hooks/useHighScores";
 import { useWordData } from "@/hooks/useWordData";
 import { type HighScoreEntry, bestFor, insertScore, rankFor } from "@/lib/game/highScores";
-import { type GameMode, isZen, TIMED_MODES } from "@/lib/game/modes";
+import { type GameMode, isSprint, isZen, TIMED_MODES } from "@/lib/game/modes";
 import { scoreFor } from "@/lib/game/scoring";
 
 export default function SoloPage() {
@@ -141,7 +142,7 @@ export default function SoloPage() {
           onSubmit={submit}
           best={isZen(state.mode) ? undefined : bestFor(boards, state.mode)}
           secondsElapsed={secondsElapsed}
-          onSkip={zen ? skip : undefined}
+          onSkip={zen || isSprint(state.mode) ? skip : undefined}
           onExit={zen ? exit : undefined}
         />
       )}
@@ -168,6 +169,7 @@ export default function SoloPage() {
           pair={state.pair}
           mode={state.mode}
           exampleWords={exampleWords}
+          skipped={state.pairsShown - state.usedWords.length} // Sprint's Skip (0 elsewhere)
           onPlayAgain={playAgain}
           onHome={() => router.push("/")}
         />

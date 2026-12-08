@@ -239,6 +239,19 @@ describe("the countdown: per word in Streak, one clock in Sprint", () => {
     expect(next.roundId).toBe(sprint.roundId + 1); // fresh answer box for the new pair
   });
 
+  it("Sprint: SKIP gives new letters for free and keeps the clock running", () => {
+    const warned = gameReducer(sprint, { type: "WARN", warning: { reason: "NOT_A_WORD", word: "aeioue" } });
+    const skipped = gameReducer(warned, { type: "SKIP", nextPair: BK });
+    expect(skipped).toMatchObject({ phase: "playing", pair: BK, streak: 0, usedWords: [], warning: null });
+    expect(skipped.timerId).toBe(sprint.timerId); // same clock, not restarted
+    expect(skipped.timerSeconds).toBe(sprint.timerSeconds); // and no time taken off
+    expect(skipped.roundId).toBe(sprint.roundId + 1);
+    const twice = gameReducer(skipped, { type: "SKIP", nextPair: TS });
+    const scored = gameReducer(twice, { type: "SUBMIT_CORRECT", word: "toes", nextPair: AE });
+    // The game-over screen's "Skipped N pairs" is pairsShown − words found.
+    expect(scored.pairsShown - scored.usedWords.length).toBe(2);
+  });
+
   it("Sprint: a wrong word only warns (same pair, same clock)", () => {
     const warned = gameReducer(sprint, { type: "WARN", warning: { reason: "NOT_A_WORD", word: "aeioue" } });
     expect(warned).toMatchObject({ phase: "playing", pair: AE, streak: 0, timerId: sprint.timerId });
@@ -298,7 +311,7 @@ describe("Zen (no clock, skip and exit)", () => {
     expect(again.sessionMs).toBeNull();
   });
 
-  it("SKIP and EXIT do nothing in timed modes or outside play", () => {
+  it("SKIP does nothing in Survival, EXIT nothing in timed modes, neither outside play", () => {
     expect(gameReducer(started, { type: "SKIP", nextPair: BK })).toBe(started);
     expect(gameReducer(started, { type: "EXIT" })).toBe(started);
     expect(gameReducer(zenCounting, { type: "SKIP", nextPair: BK })).toBe(zenCounting);

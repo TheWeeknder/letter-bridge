@@ -14,7 +14,7 @@
 //
 // SERVER CLOCK: every state message carries the server's time. We keep the
 // difference to this device's clock (serverOffset), so a player who reloads
-// mid-sprint can work out how much of the shared 30 seconds is left.
+// mid-sprint can work out how much of the shared minute is left.
 //
 // WHERE is the server? NEXT_PUBLIC_PARTY_HOST (e.g. letter-bridge-rooms.
 // you.workers.dev) once deployed. Without it, we use port 8787 on the same

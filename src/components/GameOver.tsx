@@ -9,7 +9,8 @@
 // in Sprint), your longest word (if you found one) and your best. A new best
 // turns that cell emerald.
 // Streak: "Game over" + why (wrong word or time's up).
-// Sprint: only the clock ends a sprint, so just "Time's up!".
+// Sprint: only the clock ends a sprint, so just "Time's up!". If you used
+// Skip, a line under the card says how many pairs ("Skipped 2 pairs").
 //
 // ANIMATIONS (skipped if the player turned on "reduce motion"):
 // - The reason sentence SHAKES side to side for wrong answers, like a head
@@ -36,6 +37,7 @@ export interface GameOverProps {
   pair: LetterPair;
   mode: GameMode;
   exampleWords: string[];
+  skipped?: number; // Sprint (solo): how many pairs were skipped
   onPlayAgain: () => void; // same mode, start immediately
   onHome: () => void; // back to the landing page
 }
@@ -52,6 +54,7 @@ export function GameOver({
   pair,
   mode,
   exampleWords,
+  skipped = 0,
   onPlayAgain,
   onHome,
 }: GameOverProps) {
@@ -106,6 +109,13 @@ export function GameOver({
               <StatCell label="Best" value={best} />
             )}
           </StatCard>
+
+          {/* Sprint: how many pairs you skipped (only if you did). */}
+          {sprint && skipped > 0 && (
+            <p className="text-sm">
+              Skipped <strong className="text-foreground">{skipped}</strong> {skipped === 1 ? "pair" : "pairs"}
+            </p>
+          )}
 
           {/* Made the board, but not first: say so under the card. */}
           {rank !== null && rank > 1 && (

@@ -91,7 +91,7 @@ export type TimeLimit = (typeof TIME_LIMITS)[number];
  * Sprint mode: ONE clock for the whole game, this many seconds long. Find as
  * many words as you can; a wrong word only warns you (see modes.ts).
  */
-export const SPRINT_SECONDS = 30;
+export const SPRINT_SECONDS = 60;
 
 /**
  * Points for each letter of an accepted word, so longer words score more

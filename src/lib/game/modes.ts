@@ -65,10 +65,22 @@ export function modeSeconds(mode: TimedMode): number {
   return isSprint(mode) ? SPRINT_SECONDS : mode;
 }
 
-/** A short name for buttons and headings: "10s", "30s sprint" or "Relaxed" (Zen). */
+/** How long a sprint lasts, short: "1 min" (whole minutes) or "45s". */
+export function sprintLength(): string {
+  return SPRINT_SECONDS % 60 === 0 ? `${SPRINT_SECONDS / 60} min` : `${SPRINT_SECONDS}s`;
+}
+
+/** How long a sprint lasts, spelled out: "1 minute", "2 minutes" or "45 seconds". */
+export function sprintDuration(): string {
+  if (SPRINT_SECONDS % 60 !== 0) return `${SPRINT_SECONDS} seconds`;
+  const minutes = SPRINT_SECONDS / 60;
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+
+/** A short name for buttons and headings: "10s", "1 min sprint" or "Relaxed" (Zen). */
 export function modeLabel(mode: GameMode): string {
   if (isZen(mode)) return "Relaxed";
-  return isSprint(mode) ? `${SPRINT_SECONDS}s sprint` : `${mode}s`;
+  return isSprint(mode) ? `${sprintLength()} sprint` : `${mode}s`;
 }
 
 /**

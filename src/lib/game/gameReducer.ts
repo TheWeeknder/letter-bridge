@@ -17,7 +17,10 @@
 //                                                  (RESET from anywhere -> setup)
 //
 // ZEN (no clock): mistakes only WARN, SKIP swaps the pair without points, and
-// EXIT is the only way the game ends. The stopwatch that times each word runs
+// EXIT is the only way the game ends.
+// SPRINT (solo) can SKIP too, for free: new letters, but the one clock keeps
+// running. pairsShown − usedWords.length = how many pairs were skipped (the
+// "Time's up!" screen shows it). Survival has no Skip. The stopwatch that times each word runs
 // in the hook; the time for an accepted word comes in with SUBMIT_CORRECT.
 //
 // COUNTDOWN: START doesn't begin play straight away. The "3 · 2 · 1" comes
@@ -116,15 +119,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
-    // --- Zen: skip to new letters (no points, the stopwatch restarts) --------
+    // --- Skip to new letters, no points ---------------------------------------
+    // Zen: the stopwatch restarts. Sprint: the same clock keeps running.
     case "SKIP": {
-      if (state.phase !== "playing" || state.mode === null || !isZen(state.mode)) return state;
+      if (state.phase !== "playing" || state.mode === null) return state;
+      const sprint = isSprint(state.mode);
+      if (!sprint && !isZen(state.mode)) return state; // Survival: no Skip
       return {
         ...state,
         pair: action.nextPair,
         pairsShown: state.pairsShown + 1,
         roundId: state.roundId + 1,
-        timerId: state.timerId + 1,
+        timerId: sprint ? state.timerId : state.timerId + 1,
         warning: null,
       };
     }

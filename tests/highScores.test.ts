@@ -11,6 +11,7 @@ import {
   insertScore,
   parseHighScores,
   rankFor,
+  serializeHighScores,
 } from "@/lib/game/highScores";
 
 /**
@@ -61,7 +62,7 @@ describe("parseHighScores", () => {
 
   it("keeps a separate board for sprints", () => {
     const boards = { ...emptyBoards(), sprint: [e(18), e(12)] };
-    const parsed = parseHighScores(JSON.stringify(boards));
+    const parsed = parseHighScores(serializeHighScores(boards));
     expect(parsed.sprint).toEqual([e(18), e(12)]);
     expect(bestFor(parsed, "sprint")).toBe(18);
   });
@@ -70,6 +71,17 @@ describe("parseHighScores", () => {
     const parsed = parseHighScores(JSON.stringify({ 10: [e(9)], 5: [e(4)], 3: [] }));
     expect(parsed[10]).toEqual([e(9)]);
     expect(parsed.sprint).toEqual([]);
+  });
+
+  it("drops sprint scores saved with a different clock (old 30s sprints)", () => {
+    const parsed = parseHighScores(JSON.stringify({ 10: [e(9)], sprint: [e(18)], "sprint-30s": [e(12)] }));
+    expect(parsed[10]).toEqual([e(9)]); // Survival boards are untouched
+    expect(parsed.sprint).toEqual([]);
+  });
+
+  it("round-trips boards through serializeHighScores", () => {
+    const boards = { ...emptyBoards(), 10: [e(9)], 3: [e(2)], sprint: [e(18)] };
+    expect(parseHighScores(serializeHighScores(boards))).toEqual(boards);
   });
 
   it("sorts and caps saved boards by points", () => {
@@ -83,7 +95,7 @@ describe("parseHighScores", () => {
       { streak: 3, words: ["cat", "dog", "owl"] }, // 9 points
       { streak: 1, words: ["superheroes"] }, // 11 points
     ];
-    const parsed = parseHighScores(JSON.stringify({ sprint: old }));
+    const parsed = parseHighScores(serializeHighScores({ ...emptyBoards(), sprint: old }));
     expect(parsed.sprint.map((x) => x.words[0])).toEqual(["superheroes", "cat"]);
     expect(bestFor(parsed, "sprint")).toBe(11);
   });
