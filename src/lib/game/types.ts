@@ -7,6 +7,7 @@
 // =============================================================================
 
 import type { GameMode } from "./modes";
+import type { PairTiers } from "./pairDifficulty";
 
 /** The two letters shown to the player. Always stored lowercase internally. */
 export interface LetterPair {
@@ -20,12 +21,14 @@ export interface LetterPair {
  * - generation:    common words only, used to choose fair letter pairs
  * - pairIndex:     "a|e" -> ["above", "able", ...] (common words only)
  * - eligiblePairs: the pairs that have at least MIN_WORDS_PER_PAIR words
+ * - pairTiers:     the same pairs, rated easy / medium / hard (pairDifficulty.ts)
  */
 export interface WordData {
   validation: Set<string>;
   generation: string[];
   pairIndex: Map<string, string[]>;
   eligiblePairs: LetterPair[];
+  pairTiers: PairTiers; // eligiblePairs split into easy / medium / hard
 }
 
 /** Every way an answer can be wrong. Each one gets its own friendly message. */

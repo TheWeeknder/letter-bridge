@@ -87,7 +87,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
       type: "START",
       mode: autoStart.mode,
       seed: autoStart.seed,
-      pair: pairForRound(data.eligiblePairs, autoStart.seed, 0, null),
+      pair: pairForRound(data, autoStart.seed, 0, null),
     });
     const resume = autoStart.resume;
     const withResume = resume
@@ -146,7 +146,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     if (!data) return; // word lists not loaded yet
     // The 3 · 2 · 1 first: play begins START_COUNTDOWN_SECONDS from now.
     setStartsAt(Date.now() + START_COUNTDOWN_SECONDS * 1000);
-    dispatch({ type: "START", mode, seed, pair: pairForRound(data.eligiblePairs, seed, 0, null) });
+    dispatch({ type: "START", mode, seed, pair: pairForRound(data, seed, 0, null) });
   }
 
   function submit(input: string) {
@@ -177,7 +177,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     if (result.ok) {
       // The next pair is number pairsShown + 1 (randomness stays out of the
       // reducer). Without skips that's streak + 1, same as the room server.
-      const nextPair = pairForRound(data.eligiblePairs, state.seed, state.pairsShown + 1, state.pair);
+      const nextPair = pairForRound(data, state.seed, state.pairsShown + 1, state.pair);
       // Zen also records how long this word took.
       dispatch({ type: "SUBMIT_CORRECT", word: result.word, nextPair, ms: zen ? elapsedMs() : undefined });
     } else if (justWarn && result.reason !== "EMPTY") {
@@ -193,7 +193,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
   /** Zen: give up on this pair and get the next one (no points). */
   function skip() {
     if (!data || !zen || state.phase !== "playing" || !state.pair || state.seed === null) return;
-    const nextPair = pairForRound(data.eligiblePairs, state.seed, state.pairsShown + 1, state.pair);
+    const nextPair = pairForRound(data, state.seed, state.pairsShown + 1, state.pair);
     dispatch({ type: "SKIP", nextPair });
   }
 

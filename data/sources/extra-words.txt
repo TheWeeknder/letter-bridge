@@ -3,7 +3,8 @@
 #
 # How to add a word:
 #   1. Put it on its own line below, lowercase, letters only.
-#   2. Restart `npm run dev` (the file is copied to the browser on start).
+#   2. Restart `npm run dev`. It rebuilds data/dictionary.txt from this file
+#      (or run `npm run dict:build` yourself), and that's what the game loads.
 #
 # Lines starting with # are notes for humans. The game skips them
 # automatically, because they contain characters that aren't letters.

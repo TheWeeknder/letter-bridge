@@ -1,7 +1,8 @@
 // =============================================================================
 // fetch-scowl.mjs — download extra everyday words from SCOWL and save the ones
 // our main dictionary (ENABLE) is missing.
-// Run with: npm run dict:fetch   (only when you want to refresh the list)
+// Run with: npm run dict:fetch   (only when you want to refresh the list),
+// then `npm run dict:build` to rebuild data/dictionary.txt.
 //
 // WHAT is SCOWL? "Spell Checker Oriented Word Lists" — the word list behind
 // most spell checkers (aspell, hunspell). It knows newer words that ENABLE
@@ -36,8 +37,8 @@ const URL =
   "&spelling=US&spelling=GBs&max_variant=1&diacritic=strip&special=hacker" +
   "&download=wordlist&encoding=utf-8&format=inline";
 
-const ENABLE_FILE = "data/enable1.txt";
-const OUTPUT_FILE = "data/scowl-additions.txt";
+const ENABLE_FILE = "data/sources/enable1.txt";
+const OUTPUT_FILE = "data/sources/scowl-additions.txt";
 
 // Only lowercase a–z, at least 3 letters. Because SCOWL keeps capital letters,
 // this one rule throws away:
@@ -92,4 +93,4 @@ writeFileSync(OUTPUT_FILE, [...header, ...additions].join("\n") + "\n");
 console.log(`SCOWL lines downloaded:          ${scowlLines.length.toLocaleString()}`);
 console.log(`Plain lowercase words (3+ chars): ${scowlWords.length.toLocaleString()}`);
 console.log(`New words not in ENABLE:          ${additions.length.toLocaleString()}`);
-console.log(`Saved to ${OUTPUT_FILE}`);
+console.log(`Saved to ${OUTPUT_FILE}. Now run: npm run dict:build`);

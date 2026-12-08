@@ -1,5 +1,6 @@
 // =============================================================================
-// stats.ts — print facts about the word lists so we can tune MIN_WORDS_PER_PAIR.
+// stats.ts — print facts about the word lists so we can tune MIN_WORDS_PER_PAIR,
+// the pair difficulty tiers and the difficulty wave.
 // Run with: npm run stats
 //
 // It reads the files straight from /data with Node (no browser needed) and
@@ -7,15 +8,22 @@
 // =============================================================================
 
 import {
+  DIFFICULTY_WAVE,
+  EASY_PAIR_MIN_COMMON_WORDS,
   GENERATION_LIST_FILE,
+  MEDIUM_PAIR_MIN_COMMON_WORDS,
   MIN_DICTIONARY_WORDS_PER_PAIR,
   MIN_WORDS_PER_PAIR,
-  VALIDATION_LIST_FILES,
+  DICTIONARY_FILE,
+  DICTIONARY_SOURCE_FILES,
 } from "../src/lib/game/config";
 import { displayEnd, displayStart } from "../src/lib/game/display";
+import { ratePairs, TIERS } from "../src/lib/game/pairDifficulty";
+import { pairForRound } from "../src/lib/game/random";
+import type { LetterPair } from "../src/lib/game/types";
 import { countByPair, pairKey } from "../src/lib/game/pairIndex";
 import { parseWordList } from "../src/lib/game/wordLists";
-import { readDataFile, readLocalWordData } from "../src/lib/node/readLocalWordData";
+import { readDataFile, readLocalWordData, readSourceFile } from "../src/lib/node/readLocalWordData";
 
 const generationText = readDataFile(GENERATION_LIST_FILE);
 const data = readLocalWordData();
@@ -24,12 +32,14 @@ const data = readLocalWordData();
 // First, each dictionary file on its own (after cleaning: >=3 letters, a–z
 // only, # notes skipped). Then the merged total the game actually uses.
 // The total can be a bit smaller than the sum if two files share a word.
-console.log("=== Dictionary files ===");
-for (const file of VALIDATION_LIST_FILES) {
-  const count = parseWordList(readDataFile(file)).length;
-  console.log(`  ${file.padEnd(22)} ${count.toLocaleString().padStart(8)} words`);
+console.log("=== Dictionary sources (data/sources/) ===");
+for (const file of DICTIONARY_SOURCE_FILES) {
+  const count = parseWordList(readSourceFile(file)).length;
+  console.log(`  ${file.padEnd(26)} ${count.toLocaleString().padStart(8)} words`);
 }
-console.log(`  ${"TOTAL (merged)".padEnd(22)} ${data.validation.size.toLocaleString().padStart(8)} words`);
+console.log(
+  `  ${`TOTAL (${DICTIONARY_FILE})`.padEnd(26)} ${data.validation.size.toLocaleString().padStart(8)} words`,
+);
 
 const rawCommon = generationText.split(/\r?\n/).filter(Boolean).length;
 console.log("\n=== Common words (for picking letter pairs) ===");
@@ -81,6 +91,49 @@ console.log("Easiest (most words):");
 eligible.slice(0, 8).forEach((p) => console.log(show(p)));
 console.log("Hardest (fewest words, still allowed):");
 eligible.slice(-8).forEach((p) => console.log(show(p)));
+
+// --- 3b. Difficulty tiers (pairDifficulty.ts) --------------------------------
+// How the pairs split into easy / medium / hard, with a few examples of each,
+// so we can check the ratings feel right.
+const rated = ratePairs(data.eligiblePairs, data.pairIndex, dictionaryCounts);
+console.log(
+  `\n=== Difficulty tiers (easy >= ${EASY_PAIR_MIN_COMMON_WORDS} common words, ` +
+    `medium >= ${MEDIUM_PAIR_MIN_COMMON_WORDS}, hard below that) ===`,
+);
+for (const tier of TIERS) {
+  const inTier = rated.filter((r) => r.tier === tier);
+  const pct = Math.round((100 * inTier.length) / rated.length);
+  console.log(`${tier.padEnd(6)} ${String(inTier.length).padStart(3)} pairs (${pct}%)`);
+  // Show the easiest two and the hardest two in each tier.
+  const examples = inTier.length > 4 ? [...inTier.slice(0, 2), ...inTier.slice(-2)] : inTier;
+  for (const r of examples) {
+    console.log(
+      `    ${displayStart(r.pair)} … ${displayEnd(r.pair)}: ${r.commonWords} common, ${r.dictionaryWords} in dictionary`,
+    );
+  }
+}
+// --- 3c. The difficulty wave in practice ------------------------------------
+// Simulate many games with pairForRound (exactly what the game calls) and show
+// which tiers turned up in each round. Use this to tune DIFFICULTY_WAVE.
+const GAMES = 1000;
+const ROUNDS = DIFFICULTY_WAVE.length * 2;
+const tierOf = new Map(rated.map((r) => [pairKey(r.pair.start, r.pair.end), r.tier]));
+const seen = Array.from({ length: ROUNDS }, () => ({ easy: 0, medium: 0, hard: 0 }));
+for (let game = 0; game < GAMES; game++) {
+  let previous: LetterPair | null = null;
+  for (let round = 0; round < ROUNDS; round++) {
+    const pair = pairForRound(data, `stats-${game}`, round, previous);
+    seen[round][tierOf.get(pairKey(pair.start, pair.end))!]++;
+    previous = pair;
+  }
+}
+console.log(`\n=== Difficulty wave: tiers seen per pair over ${GAMES} simulated games ===`);
+console.log("pair   easy  medium  hard");
+seen.forEach((c, round) => {
+  const pct = (n: number) => `${Math.round((100 * n) / GAMES)}%`.padStart(5);
+  const newWave = round > 0 && round % DIFFICULTY_WAVE.length === 0 ? "  <-- wave starts again" : "";
+  console.log(`${String(round + 1).padStart(4)}  ${pct(c.easy)}  ${pct(c.medium)}  ${pct(c.hard)}${newWave}`);
+});
 
 // --- 4. Which START letters can appear at all? -------------------------------
 const starts = new Set(eligible.map((p) => p.start));

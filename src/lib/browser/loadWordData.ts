@@ -7,7 +7,7 @@
 // and hand the same one to every caller.
 // =============================================================================
 
-import { GENERATION_LIST_FILE, VALIDATION_LIST_FILES } from "../game/config";
+import { DICTIONARY_FILE, GENERATION_LIST_FILE } from "../game/config";
 import type { WordData } from "../game/types";
 import { buildWordData } from "../game/wordLists";
 
@@ -24,21 +24,18 @@ async function fetchText(file: string): Promise<string> {
   return response.text();
 }
 
-/** Fetch every list (in parallel) and build the WordData. Cached after the first call. */
+/** Fetch both lists (in parallel) and build the WordData. Cached after the first call. */
 export function loadWordData(): Promise<WordData> {
   if (!cached) {
     cached = (async () => {
-      // Promise.all starts ALL downloads at the same time instead of one
-      // after the other, so loading takes about as long as the biggest file.
-      const [generationText, ...validationTexts] = await Promise.all([
+      // Promise.all starts BOTH downloads at the same time instead of one
+      // after the other, so loading takes about as long as the bigger file.
+      // The dictionary is already merged and cleaned by `npm run dict:build`.
+      const [dictionaryText, generationText] = await Promise.all([
+        fetchText(DICTIONARY_FILE),
         fetchText(GENERATION_LIST_FILE),
-        ...VALIDATION_LIST_FILES.map(fetchText),
       ]);
-
-      // Glue the dictionary files together into one long text, one word per
-      // line. buildWordData() removes any duplicates, so a word that appears
-      // in two files is only counted once.
-      return buildWordData(validationTexts.join("\n"), generationText);
+      return buildWordData(dictionaryText, generationText);
     })();
 
     // If loading fails, forget the failed Promise so a later call can retry

@@ -148,7 +148,7 @@ describe("the examples from the game rules (real dictionary)", () => {
   });
 });
 
-describe("the bigger dictionary (ENABLE + SCOWL additions + proper-nouns.txt + extra-words.txt)", () => {
+describe("the real dictionary (dictionary.txt, built from ENABLE + SCOWL additions + proper-nouns.txt + extra-words.txt)", () => {
   const data = readLocalWordData();
 
   /** Check a word against the real dictionary, using its own first/last letter. */
@@ -200,7 +200,7 @@ describe("the bigger dictionary (ENABLE + SCOWL additions + proper-nouns.txt + e
   });
 
   it("never lets the # comment lines from the files sneak in as words", () => {
-    // The header of scowl-additions.txt contains lines like "# Copyright ...".
+    // The header of dictionary.txt contains lines like "# Copyright ...".
     // Collect anything that ISN'T plain a–z. The list should be empty.
     const notPlainWords = [...data.validation].filter((word) => !/^[a-z]+$/.test(word));
     expect(notPlainWords).toEqual([]);

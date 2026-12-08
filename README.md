@@ -117,22 +117,26 @@ The game needs an internet connection to load the first time. Offline play (a se
 
 ## The dictionary
 
-Answers are checked against about 207k words, merged from four files in [data/](data/):
+Answers are checked against about 243k words in [data/dictionary.txt](data/dictionary.txt). That file is **built** by `npm run dict:build` from five source lists in [data/sources/](data/sources/):
 - `enable1.txt`: the main list
 - `scowl-additions.txt`: newer and rarer words like "selfie" and "revocably" (SCOWL size 80)
 - `proper-nouns.txt`: everyday capitalised words the big lists skip, like "april", "monday", "canada", "french", "texas" and "london" (months, days, holidays, countries, nationalities, languages, states and big cities; no first names or brands)
 - `extra-words.txt`: words you add by hand, like "nile"
+- `wiktionary-additions.txt`: about 35k slang and newer words from Wiktionary, like "jit" and "rizz", filtered to words people actually use (`npm run dict:fetch-wiktionary`)
 
-To make a word count, add it to [data/extra-words.txt](data/extra-words.txt) and restart `npm run dev`. To refresh the SCOWL words, run `npm run dict:fetch`. For sources, licenses and more maintenance tips, see [data/SOURCES.md](data/SOURCES.md).
+The pipeline: **sources → clean and merge (`dict:build`) → `dictionary.txt` → the game loads it into a lookup set**. Only `dictionary.txt` is sent to the browser; the sources stay private.
 
-The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 5 common words fit it **and** the full dictionary accepts at least 40 words for it (about 265 pairs), so every prompt is solvable by a normal person, including the harder ones.
+To make a word count, add it to [data/sources/extra-words.txt](data/sources/extra-words.txt) and restart `npm run dev` (it rebuilds the dictionary automatically). To refresh the SCOWL words, run `npm run dict:fetch`, then `npm run dict:build`. For sources, licenses and more maintenance tips, see [data/SOURCES.md](data/SOURCES.md).
+
+The letter pairs come from a separate list of about 10,000 of the most common English words, with swear words removed (`data/common-10k.txt`). A pair is only offered if at least 5 common words fit it **and** the full dictionary accepts at least 40 words for it (about 270 pairs), so every prompt is solvable by a normal person, including the harder ones.
 
 The whole dictionary is downloaded once, and every check happens in your browser. That keeps answers instant, even on the 3-second timer.
 
 ## How the code is organized
 
 ```
-data/                  word lists (the source of truth) + SOURCES.md
+data/                  dictionary.txt (built) + common-10k.txt + SOURCES.md
+  sources/             the lists dictionary.txt is built from (never served)
 scripts/               helper commands: copy lists to public/, stats, dict:fetch, ...
 src/
   lib/game/            THE GAME RULES. Plain TypeScript, no React, no browser.
@@ -180,7 +184,7 @@ There's no database and no accounts. Everything the game needs is either static 
 ### Caching and storage
 
 - **Pages: prerendered and cached at the edge.** `cacheComponents` is on in `next.config.ts`, so Next.js prerenders each page at build time into a static "shell" (Partial Prerendering) that Vercel serves straight from its CDN. `partialPrefetching` makes links download that shell ahead of time, so moving between screens is instant. Pages you've visited are kept alive (hidden, not thrown away), so going back is instant too.
-- **Word lists: downloaded once, kept in memory.** The lists are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads all of them in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy.
+- **Word lists: downloaded once, kept in memory.** The two lists (`dictionary.txt` and `common-10k.txt`) are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads both in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy.
 - **Fonts: self-hosted.** `next/font` downloads the fonts at build time and serves them from our own site, so there are no requests to Google.
 - **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary is bundled into the server and built once per room server (`party/words.ts`).
 - **On the player's device:**

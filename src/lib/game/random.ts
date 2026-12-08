@@ -6,11 +6,14 @@
 // on every device. A seeded generator turns a seed string like "k3x9q" into
 // a fixed sequence of numbers, so everyone who has the seed sees the same game.
 // Single player just uses a fresh random seed per game, so it still feels
-// random.
+// random. pairForRound also shapes difficulty into a wave (easy -> hard,
+// then back to easy) using the tiers from pairDifficulty.ts.
 // =============================================================================
 
-import { pickLetterPair } from "./letterPicker";
-import type { LetterPair } from "./types";
+import { DIFFICULTY_WAVE } from "./config";
+import { pickLetterPair, samePair } from "./letterPicker";
+import { rollTier } from "./pairDifficulty";
+import type { LetterPair, WordData } from "./types";
 
 /**
  * Turn a string into a 32-bit number (the FNV-1a hash). Similar strings
@@ -41,10 +44,17 @@ export function createRng(seed: string): () => number {
   };
 }
 
+/** The word data pairForRound needs: all pairs, and the same pairs by tier. */
+export type PairSource = Pick<WordData, "eligiblePairs" | "pairTiers">;
+
 /**
  * The letter pair for round number `round` of the game started with `seed`.
  * Round 0 is the first pair; each correct answer moves to the next round, so
  * the round number is simply the player's current streak.
+ *
+ * Difficulty follows a wave (DIFFICULTY_WAVE in config.ts): the round number
+ * picks a row of chances, we roll a tier (easy / medium / hard) with them, and
+ * then pick a pair from that tier. After the last row the wave starts again.
  *
  * `previous` is the pair of round `round - 1` (null for round 0). Passing it
  * keeps the "never the same pair twice in a row" rule. Because it's itself
@@ -52,14 +62,25 @@ export function createRng(seed: string): () => number {
  * the room server can find any player's pair from just the seed and streak.
  */
 export function pairForRound(
-  eligible: LetterPair[],
+  words: PairSource,
   seed: string,
   round: number,
   previous: LetterPair | null,
 ): LetterPair {
   // A separate generator per round means round 7 doesn't depend on how many
   // numbers rounds 0-6 happened to use.
-  return pickLetterPair(eligible, createRng(`${seed}#${round}`), previous);
+  const rng = createRng(`${seed}#${round}`);
+
+  // 1. Where are we on the wave? "%" wraps round 6 back to row 0, and so on.
+  const weights = DIFFICULTY_WAVE[round % DIFFICULTY_WAVE.length];
+
+  // 2. Roll a tier, then take that tier's pairs.
+  const pool = words.pairTiers[rollTier(weights, rng)];
+
+  // 3. If that tier has nothing new to offer (empty, or only the pair the
+  //    player just had), fall back to every pair. Only tiny test lists hit this.
+  const hasNewPair = pool.some((pair) => !previous || !samePair(pair, previous));
+  return pickLetterPair(hasNewPair ? pool : words.eligiblePairs, rng, previous);
 }
 
 /** A fresh, unpredictable seed for a new game (e.g. "f3a9c2e1…"). */

@@ -92,7 +92,7 @@ export type RoomEvent =
 export type RoomResult = { ok: true; state: RoomState } | { ok: false; error: string };
 
 /** The dictionary parts the room needs to judge answers. */
-export type RoomWords = Pick<WordData, "validation" | "eligiblePairs">;
+export type RoomWords = Pick<WordData, "validation" | "eligiblePairs" | "pairTiers">;
 
 /** A brand-new, empty room. */
 export function createRoom(): RoomState {
@@ -244,7 +244,7 @@ function finishIfDone(state: RoomState): RoomState {
  * the same moment for everyone. Used by "start" and "playAgain".
  */
 function beginGame(state: RoomState, mode: TimedMode, seed: string, now: number, words: RoomWords): RoomState {
-  const firstPair = pairForRound(words.eligiblePairs, seed, 0, null);
+  const firstPair = pairForRound(words, seed, 0, null);
   const playStartsAt = now + START_COUNTDOWN_SECONDS * 1000;
   return {
     ...state,
@@ -352,7 +352,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
 
       if (result.ok) {
         // Correct: next round, with the next pair in the shared sequence.
-        const nextPair = pairForRound(words.eligiblePairs, state.seed, player.streak + 1, player.pair);
+        const nextPair = pairForRound(words, state.seed, player.streak + 1, player.pair);
         return accept(
           updatePlayer(state, player.id, (p) => ({
             ...p,

@@ -30,6 +30,38 @@ export const MIN_WORDS_PER_PAIR = 5;
  */
 export const MIN_DICTIONARY_WORDS_PER_PAIR = 40;
 
+/**
+ * Difficulty tiers for letter pairs (see pairDifficulty.ts). A pair's tier
+ * comes from how many COMMON words fit it, because those are the words a
+ * player actually thinks of under time pressure.
+ *
+ * WHY these numbers: they split the ~270 pairs into roughly a quarter hard
+ * (5-9 common words), half medium (10-39) and a quarter easy (40+).
+ * Run `npm run stats` to see the split and examples of each tier.
+ */
+export const EASY_PAIR_MIN_COMMON_WORDS = 40;
+export const MEDIUM_PAIR_MIN_COMMON_WORDS = 10;
+
+/**
+ * The difficulty "wave": how likely each tier is, round by round.
+ *
+ * Each row is one step of the wave. Round 1 uses row 1, round 2 uses row 2,
+ * and so on; after the last row it starts again at row 1 (back to easy).
+ * So with 6 rows, pairs 1-6 go easy -> medium -> hard, then 7-12 do the same.
+ *
+ * The numbers are chances, not rules: in row 1 an easy pair is LIKELY (70%),
+ * but a hard one can still turn up (5%). Each row should add up to 1.
+ * To make the wave longer or shorter, add or remove rows.
+ */
+export const DIFFICULTY_WAVE: readonly { easy: number; medium: number; hard: number }[] = [
+  { easy: 0.7, medium: 0.25, hard: 0.05 },
+  { easy: 0.5, medium: 0.4, hard: 0.1 },
+  { easy: 0.2, medium: 0.6, hard: 0.2 },
+  { easy: 0.1, medium: 0.55, hard: 0.35 },
+  { easy: 0.05, medium: 0.35, hard: 0.6 },
+  { easy: 0.05, medium: 0.3, hard: 0.65 },
+];
+
 /** Answers shorter than this are rejected (so "ae" can't sneak through). */
 export const MIN_WORD_LENGTH = 3;
 
@@ -74,27 +106,43 @@ export const HIGH_SCORE_LIMIT = 5;
 export const EXAMPLE_WORD_COUNT = 2;
 
 /**
- * The files that together make up the DICTIONARY (used to accept answers).
- * The game merges them into one big list, so a word counts if it is in ANY of
- * them. To add another list, drop the file in /data and add its name here.
+ * The SOURCE lists the dictionary is built from (they live in data/sources/).
+ * `npm run dict:build` merges them into one file, DICTIONARY_FILE, so a word
+ * counts if it is in ANY of them. To add another list, drop the file in
+ * data/sources/, add its name here, and run `npm run dict:build`.
  *   enable1.txt          ~173k words, the main list
  *   scowl-additions.txt  ~34k newer and rarer words ENABLE lacks ("blog", "revocably")
  *   proper-nouns.txt     capitalised everyday words the big lists skip:
  *                        months, days, holidays, countries, nationalities,
  *                        languages, states and big cities ("april", "canada")
  *   extra-words.txt      words you add by hand ("nile")
+ *   wiktionary-additions.txt  ~35k words from Wiktionary the others lack, mostly
+ *                        slang and newer words ("jit", "rizz"), filtered to ones
+ *                        people actually use (scripts/fetch-wiktionary.mjs)
  */
-export const VALIDATION_LIST_FILES = [
+export const DICTIONARY_SOURCE_FILES = [
   "enable1.txt",
   "scowl-additions.txt",
   "proper-nouns.txt",
   "extra-words.txt",
+  "wiktionary-additions.txt",
 ] as const;
+
+/** The folder (inside data/) the source lists live in. Never sent to the browser. */
+export const DICTIONARY_SOURCE_DIR = "sources";
+
+/**
+ * The built DICTIONARY (used to accept answers): every source merged, cleaned
+ * and sorted. Made by `npm run dict:build`; don't edit it by hand.
+ */
+export const DICTIONARY_FILE = "dictionary.txt";
 
 /** The COMMON words, used to pick fair letter pairs and example words. */
 export const GENERATION_LIST_FILE = "common-10k.txt";
 
 // WHERE these files live:
-//   - the browser downloads them from  /data/<file>   (copied to /public/data)
+//   - the browser downloads DICTIONARY_FILE and GENERATION_LIST_FILE from
+//     /data/<file> (copied to /public/data; the sources/ folder is NOT copied)
 //   - Node (tests, scripts) reads them from  data/<file>  on disk
-// Keeping just the NAMES here means both places always use the same files.
+//   - the room server bundles them (party/words.ts)
+// Keeping just the NAMES here means every place uses the same files.

@@ -1,7 +1,7 @@
-// Tests for parseWordList() and buildWordData(), using tiny fake word lists
+// Tests for parseWordList(), buildDictionaryText() and buildWordData(), using tiny fake word lists
 // so every expected result can be worked out by hand.
 import { describe, expect, it } from "vitest";
-import { buildWordData, parseWordList } from "@/lib/game/wordLists";
+import { buildDictionaryText, buildWordData, parseWordList } from "@/lib/game/wordLists";
 
 describe("parseWordList", () => {
   it("splits lines, normalizes, and keeps order", () => {
@@ -29,10 +29,39 @@ describe("parseWordList", () => {
   });
 
   it("merges several files glued together, counting shared words once", () => {
-    // This is how the game combines enable1.txt + scowl-additions.txt + extra-words.txt.
+    // Words shared by two source files are only counted once.
     const fileA = "apple\nbanana";
     const fileB = "banana\ncherry";
     expect(parseWordList([fileA, fileB].join("\n"))).toEqual(["apple", "banana", "cherry"]);
+  });
+});
+
+describe("buildDictionaryText", () => {
+  const sources = [
+    { name: "big.txt", text: "# Copyright Someone\nbanana\nApple\nan\ndon't" },
+    { name: "mine.txt", text: "cherry\nbanana" },
+  ];
+  /** Just the word lines of a built file (no # notes). */
+  const wordsOf = (text: string) => text.split("\n").filter((line) => line && !line.startsWith("#"));
+
+  it("merges every source with the parseWordList rules, sorted a-z", () => {
+    // "an" is too short, "don't" isn't plain letters, "banana" is in both.
+    expect(wordsOf(buildDictionaryText(sources))).toEqual(["apple", "banana", "cherry"]);
+  });
+
+  it("keeps each source's # notes (licenses must travel with the words)", () => {
+    const text = buildDictionaryText(sources);
+    expect(text).toContain("# ===== Notes from sources/big.txt =====\n# Copyright Someone");
+    expect(text).not.toContain("Notes from sources/mine.txt"); // it has no notes
+  });
+
+  it("gives the exact same text every time, ending with a newline", () => {
+    expect(buildDictionaryText(sources)).toBe(buildDictionaryText(sources));
+    expect(buildDictionaryText(sources).endsWith("cherry\n")).toBe(true);
+  });
+
+  it("can be read back by the game: the header lines are skipped", () => {
+    expect(parseWordList(buildDictionaryText(sources))).toEqual(["apple", "banana", "cherry"]);
   });
 });
 

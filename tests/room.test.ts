@@ -25,12 +25,15 @@ const ANSWERS: Record<string, string[]> = {
   "a|e": ["able", "ace", "astute", "above"],
   "t|s": ["tests", "toys", "tips", "tags"],
 };
+const PAIRS = [
+  { start: "a", end: "e" },
+  { start: "t", end: "s" },
+];
 const WORDS: RoomWords = {
   validation: new Set(Object.values(ANSWERS).flat()),
-  eligiblePairs: [
-    { start: "a", end: "e" },
-    { start: "t", end: "s" },
-  ],
+  eligiblePairs: PAIRS,
+  // Both pairs in one tier: rolls for medium/hard fall back to all pairs.
+  pairTiers: { easy: PAIRS, medium: [], hard: [] },
 };
 
 /** Apply events in a row; fails the test if any is refused. */

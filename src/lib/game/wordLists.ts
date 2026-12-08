@@ -1,6 +1,9 @@
 // =============================================================================
 // wordLists.ts — turn raw .txt file contents into the data the game needs.
 //
+// It also merges the source lists into the one dictionary file the game
+// loads (buildDictionaryText, used by `npm run dict:build`).
+//
 // WHY this is separate from fetching: this file only deals with STRINGS, not
 // the network. That means tests can feed it a tiny fake word list without a
 // browser or server, and the browser code (lib/browser/loadWordData.ts) only
@@ -9,6 +12,7 @@
 
 import { MIN_DICTIONARY_WORDS_PER_PAIR, MIN_WORDS_PER_PAIR, MIN_WORD_LENGTH } from "./config";
 import { normalizeWord } from "./normalize";
+import { groupByTier, ratePairs } from "./pairDifficulty";
 import { buildPairIndex, countByPair, getEligiblePairs } from "./pairIndex";
 import type { WordData } from "./types";
 
@@ -40,6 +44,57 @@ export function parseWordList(text: string): string[] {
   return [...words]; // convert the Set back into a normal array
 }
 
+/** One source list for the dictionary build: its file name and its contents. */
+export interface DictionarySource {
+  name: string;
+  text: string;
+}
+
+/**
+ * Merge every source list into the text of ONE dictionary file.
+ * This is step 2 of the dictionary pipeline (run by `npm run dict:build`):
+ *
+ *   sources (data/sources/*.txt)
+ *     -> clean + merge (this function)
+ *     -> data/dictionary.txt
+ *     -> the game loads it into a Set (buildWordData)
+ *
+ * Every word goes through parseWordList(), so the rules are exactly the same
+ * as before: lowercase, letters a–z only, at least MIN_WORD_LENGTH long, no
+ * duplicates. The words are sorted so `git diff` shows clearly what changed.
+ *
+ * The file starts with `#` note lines. Each source's own `#` notes are copied
+ * in under its name, because some licenses (SCOWL's) say the copyright notice
+ * must travel with every copy of the words. The game skips `#` lines.
+ *
+ * Nothing here depends on the date or the computer, so the same sources
+ * always give the exact same file (a test checks the committed file is fresh).
+ */
+export function buildDictionaryText(sources: DictionarySource[]): string {
+  const words = new Set<string>();
+  for (const source of sources) {
+    for (const word of parseWordList(source.text)) words.add(word);
+  }
+
+  const header = [
+    "# dictionary.txt — every word the game accepts, one per line.",
+    "# Built by `npm run dict:build` from the files in data/sources/. Don't edit",
+    "# this file by hand: change a source (e.g. data/sources/extra-words.txt) and",
+    "# rebuild. See data/SOURCES.md.",
+    `# ${words.size} words from: ${sources.map((s) => s.name).join(", ")}`,
+  ];
+
+  // Copy each source's notes (license, copyright...) under its name.
+  for (const source of sources) {
+    const notes = source.text.split(/\r?\n/).filter((line) => line.startsWith("#"));
+    if (notes.length === 0) continue;
+    header.push("#", `# ===== Notes from sources/${source.name} =====`, ...notes);
+  }
+
+  // [...words].sort() puts them in a–z order (they are all plain a–z letters).
+  return [...header, ...[...words].sort()].join("\n") + "\n";
+}
+
 /**
  * Build everything the game needs from the two raw files.
  *
@@ -50,6 +105,7 @@ export function parseWordList(text: string): string[] {
  * - pairIndex:     common words grouped by first+last letter
  * - eligiblePairs: only pairs with at least MIN_WORDS_PER_PAIR common words
  *                  AND at least MIN_DICTIONARY_WORDS_PER_PAIR dictionary words
+ * - pairTiers:     eligiblePairs split into easy / medium / hard
  */
 export function buildWordData(
   validationText: string,
@@ -66,12 +122,14 @@ export function buildWordData(
   );
 
   const pairIndex = buildPairIndex(generation);
+  const dictionaryCounts = countByPair(validation);
   const eligiblePairs = getEligiblePairs(
     pairIndex,
     minWordsPerPair,
-    countByPair(validation),
+    dictionaryCounts,
     minDictionaryWordsPerPair,
   );
+  const pairTiers = groupByTier(ratePairs(eligiblePairs, pairIndex, dictionaryCounts));
 
-  return { validation, generation, pairIndex, eligiblePairs };
+  return { validation, generation, pairIndex, eligiblePairs, pairTiers };
 }

@@ -6,6 +6,7 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - `npm test`: run unit tests. **Never `npx vitest` directly**: on Windows a lowercase drive letter (`c:\…`) makes Vitest crash; `scripts/run-tests.mjs` fixes it. Filter with `npm test -- room`.
 - `npm run typecheck`: typecheck everything (regenerates route types, then the app, then the room server). Use this after a fresh clone or pull, where plain `tsc` fails on missing route types. Separately: `npx tsc --noEmit` (app) and `npm run party:check` (room server: separate tsconfig, Cloudflare types).
 - `npm run lint`, `npm run build`.
+- `npm run dict:build`: rebuild `data/dictionary.txt` from `data/sources/` (runs automatically before dev/build/party scripts). Never edit `dictionary.txt` by hand; a test fails if it's stale.
 - After adding or renaming a route, run `npx next typegen` so `PageProps<"/…">` types exist.
 - Local multiplayer needs **two** servers: `npm run dev` + `npm run party:dev` (port 8787). For phones on the same Wi-Fi: `npm run dev:lan` + `npm run party:dev:lan`.
 - Only one `next dev` can run per project. For a second server (e.g. browser tests while the user's dev server runs), use `next build && next start -p <port>`.
