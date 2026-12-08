@@ -1,9 +1,9 @@
-// Tests for pickLetterPair(). We pass FAKE random functions so results are
-// predictable, plus a few runs with real Math.random to check the rules hold.
+// Tests for the deck dealer: samePair(), shuffled() and dealCard().
+// We pass seeded or FAKE random functions so results are predictable.
 import { describe, expect, it } from "vitest";
-import { MIN_WORDS_PER_PAIR } from "@/lib/game/config";
-import { pickLetterPair, samePair } from "@/lib/game/letterPicker";
-import { readLocalWordData } from "@/lib/node/readLocalWordData";
+import { MIN_PAIRS_BEFORE_REPEAT } from "@/lib/game/config";
+import { dealCard, samePair, shuffled } from "@/lib/game/letterPicker";
+import { createRng } from "@/lib/game/random";
 import type { LetterPair } from "@/lib/game/types";
 
 const AE: LetterPair = { start: "a", end: "e" };
@@ -12,8 +12,15 @@ const CT: LetterPair = { start: "c", end: "t" };
 const DY: LetterPair = { start: "d", end: "y" };
 const PAIRS = [AE, BS, CT, DY];
 
-/** A fake rng that always returns the same number. */
-const always = (n: number) => () => n;
+/** A seeded generator for shuffle number n (what random.ts passes in). */
+const deckRng = (name: string) => (n: number) => createRng(`${name}|${n}`);
+
+/** Cards 0..count-1 of a deck. */
+const deal = (pairs: LetterPair[], count: number, name = "test") =>
+  Array.from({ length: count }, (_, i) => dealCard(pairs, i, deckRng(name)));
+
+/** "a|e" style keys, easier to compare and sort. */
+const keys = (pairs: LetterPair[]) => pairs.map((p) => `${p.start}|${p.end}`);
 
 describe("samePair", () => {
   it("compares both letters", () => {
@@ -23,81 +30,80 @@ describe("samePair", () => {
   });
 });
 
-describe("pickLetterPair: deterministic (fake rng)", () => {
-  it("maps the random number onto a list position", () => {
-    expect(pickLetterPair(PAIRS, always(0))).toEqual(AE); // 0    * 4 = 0
-    expect(pickLetterPair(PAIRS, always(0.3))).toEqual(BS); // 0.3  * 4 = 1.2
-    expect(pickLetterPair(PAIRS, always(0.6))).toEqual(CT); // 0.6  * 4 = 2.4
-    expect(pickLetterPair(PAIRS, always(0.99))).toEqual(DY); // 0.99 * 4 = 3.96
+describe("shuffled", () => {
+  it("keeps every item exactly once, and leaves the original alone", () => {
+    const original = [1, 2, 3, 4, 5, 6, 7, 8];
+    const result = shuffled(original, createRng("s"));
+    expect([...result].sort()).toEqual(original);
+    expect(original).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
-  it("doesn't crash if a custom rng returns exactly 1", () => {
-    expect(pickLetterPair(PAIRS, always(1))).toEqual(DY);
+  it("gives the same order for the same seed, and usually another for another seed", () => {
+    const items = Array.from({ length: 20 }, (_, i) => i);
+    expect(shuffled(items, createRng("x"))).toEqual(shuffled(items, createRng("x")));
+    expect(shuffled(items, createRng("x"))).not.toEqual(shuffled(items, createRng("y")));
   });
 
-  it("skips the previous pair (it's removed before choosing)", () => {
-    // Without AE the candidates are [BS, CT, DY]; rng 0 picks the first.
-    expect(pickLetterPair(PAIRS, always(0), AE)).toEqual(BS);
-    // Without CT the candidates are [AE, BS, DY]; rng 0.7 -> 2.1 -> DY.
-    expect(pickLetterPair(PAIRS, always(0.7), CT)).toEqual(DY);
+  it("puts each item in each position about equally often", () => {
+    // 4 items, 8,000 shuffles: each item should land first ~2,000 times.
+    const firstCounts = [0, 0, 0, 0];
+    for (let i = 0; i < 8000; i++) firstCounts[shuffled([0, 1, 2, 3], createRng(`even-${i}`))[0]]++;
+    for (const count of firstCounts) expect(count).toBeGreaterThan(1700);
   });
 
-  it("returns the only pair even if it was the previous one", () => {
-    expect(pickLetterPair([AE], always(0.5), AE)).toEqual(AE);
-  });
-
-  it("ignores a 'previous' pair that isn't in the list", () => {
-    const outsider = { start: "z", end: "q" };
-    expect(pickLetterPair(PAIRS, always(0), outsider)).toEqual(AE);
-  });
-
-  it("returns a copy, so changing the result can't corrupt the list", () => {
-    const picked = pickLetterPair(PAIRS, always(0));
-    picked.start = "x";
-    expect(PAIRS[0]).toEqual({ start: "a", end: "e" });
-  });
-
-  it("throws a helpful error when there are no eligible pairs", () => {
-    expect(() => pickLetterPair([], always(0))).toThrow(/No eligible letter pairs/);
+  it("copes with an rng that returns exactly 1", () => {
+    expect([...shuffled([1, 2, 3], () => 1)].sort()).toEqual([1, 2, 3]);
   });
 });
 
-describe("pickLetterPair: with real randomness", () => {
-  it("only ever returns pairs from the eligible list", () => {
-    for (let i = 0; i < 1000; i++) {
-      const picked = pickLetterPair(PAIRS);
-      expect(PAIRS.some((p) => samePair(p, picked))).toBe(true);
+describe("dealCard", () => {
+  it("deals every pair once before any pair comes back (a true shuffle)", () => {
+    const cards = deal(PAIRS, 40);
+    for (let start = 0; start < cards.length; start += PAIRS.length) {
+      expect(keys(cards.slice(start, start + PAIRS.length)).sort()).toEqual(keys(PAIRS).sort());
     }
   });
 
-  it("never repeats the same pair twice in a row", () => {
-    let previous: LetterPair | null = null;
-    for (let i = 0; i < 1000; i++) {
-      const picked = pickLetterPair(PAIRS, Math.random, previous);
-      if (previous) expect(samePair(picked, previous)).toBe(false);
-      previous = picked;
+  it("never deals the same pair twice in a row, even where two shuffles meet", () => {
+    for (let game = 0; game < 200; game++) {
+      const cards = deal(PAIRS, 24, `seam-${game}`);
+      for (let i = 1; i < cards.length; i++) expect(samePair(cards[i], cards[i - 1])).toBe(false);
     }
   });
 
-  it("eventually picks every pair (nothing is unreachable)", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 1000; i++) {
-      const p = pickLetterPair(PAIRS);
-      seen.add(`${p.start}|${p.end}`);
+  it("keeps at least MIN_PAIRS_BEFORE_REPEAT other cards between two deals of a pair, even across reshuffles", () => {
+    // 12 pairs: big enough for the full gap (it only shrinks for decks under 2x the gap).
+    const twelve = "abcdefghijkl".split("").map((start) => ({ start, end: "z" }));
+    for (let game = 0; game < 200; game++) {
+      const cards = keys(deal(twelve, 60, `gap-${game}`));
+      const lastSeen = new Map<string, number>();
+      cards.forEach((card, i) => {
+        const before = lastSeen.get(card);
+        if (before !== undefined) expect(i - before).toBeGreaterThan(MIN_PAIRS_BEFORE_REPEAT);
+        lastSeen.set(card, i);
+      });
     }
-    expect(seen.size).toBe(PAIRS.length);
   });
-});
 
-describe("pickLetterPair: with the real word lists", () => {
-  const data = readLocalWordData();
+  it("alternates a deck of just 2 pairs", () => {
+    const cards = keys(deal([AE, BS], 10));
+    for (let i = 1; i < cards.length; i++) expect(cards[i]).not.toBe(cards[i - 1]);
+  });
 
-  it("every picked pair has enough common words to be solvable", () => {
-    let previous: LetterPair | null = null;
-    for (let i = 0; i < 500; i++) {
-      const picked = pickLetterPair(data.eligiblePairs, Math.random, previous);
-      expect(data.pairIndex.get(`${picked.start}|${picked.end}`)!.length).toBeGreaterThanOrEqual(MIN_WORDS_PER_PAIR);
-      previous = picked;
-    }
+  it("gives the same card for the same position every time", () => {
+    expect(dealCard(PAIRS, 13, deckRng("same"))).toEqual(dealCard(PAIRS, 13, deckRng("same")));
+  });
+
+  it("works with a single pair (it can only repeat)", () => {
+    expect(deal([AE], 3)).toEqual([AE, AE, AE]);
+  });
+
+  it("returns a copy, not the pair object itself", () => {
+    const card = dealCard(PAIRS, 0, deckRng("copy"));
+    expect(PAIRS.some((p) => p === card)).toBe(false);
+  });
+
+  it("throws a clear error when there are no pairs", () => {
+    expect(() => dealCard([], 0, deckRng("empty"))).toThrow(/No eligible letter pairs/);
   });
 });

@@ -144,7 +144,7 @@ src/
     modes.ts             the two modes (Streak, Sprint) and the rules that differ between them
     scoring.ts           points: one per letter of every accepted word
     wordLists.ts         turn .txt files into a dictionary + letter-pair index
-    letterPicker.ts      choose a fair random letter pair
+    letterPicker.ts      deal letter pairs from a shuffled deck (no quick repeats)
     validator.ts         accept or reject an answer, and say why
     gameReducer.ts       the game's state machine (setup -> playing -> over)
     random.ts            seeded random numbers: same seed = same letter pairs

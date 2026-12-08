@@ -62,6 +62,15 @@ export const DIFFICULTY_WAVE: readonly { easy: number; medium: number; hard: num
   { easy: 0.05, medium: 0.3, hard: 0.65 },
 ];
 
+/**
+ * After a pair is shown, at least this many OTHER pairs come before it can
+ * be shown again. Pairs are dealt like a shuffled deck (letterPicker.ts), so
+ * a pair normally only returns after its whole tier has been dealt; this rule
+ * covers the moment a deck is reshuffled, so a card from the end of the old
+ * shuffle can't turn up again right at the start of the new one.
+ */
+export const MIN_PAIRS_BEFORE_REPEAT = 5;
+
 /** Answers shorter than this are rejected (so "ae" can't sneak through). */
 export const MIN_WORD_LENGTH = 3;
 

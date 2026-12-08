@@ -1,8 +1,9 @@
 // Tests for the seeded random numbers and pair sequences.
 // The key promise for multiplayer: same seed -> same game, on every device.
-// Also checks the difficulty wave (easy -> hard, then back to easy).
+// Also checks the difficulty wave (easy -> hard, then back to easy) and that
+// pairs are dealt like a shuffled deck (no repeats until a tier runs out).
 import { describe, expect, it } from "vitest";
-import { DIFFICULTY_WAVE } from "@/lib/game/config";
+import { DIFFICULTY_WAVE, MIN_PAIRS_BEFORE_REPEAT } from "@/lib/game/config";
 import { samePair } from "@/lib/game/letterPicker";
 import { type DifficultyTier, TIERS } from "@/lib/game/pairDifficulty";
 import { createRng, newSeed, pairForRound, type PairSource } from "@/lib/game/random";
@@ -12,13 +13,9 @@ import { readLocalWordData } from "@/lib/node/readLocalWordData";
 /** The first `count` numbers from a generator. */
 const take = (rng: () => number, count: number) => Array.from({ length: count }, () => rng());
 
-/** The pairs for rounds 0..count-1, chaining each round's pair into the next. */
+/** The pairs for rounds 0..count-1. */
 function sequence(words: PairSource, seed: string, count: number): LetterPair[] {
-  const pairs: LetterPair[] = [];
-  for (let round = 0; round < count; round++) {
-    pairs.push(pairForRound(words, seed, round, pairs[round - 1] ?? null));
-  }
-  return pairs;
+  return Array.from({ length: count }, (_, round) => pairForRound(words, seed, round));
 }
 
 describe("createRng", () => {
@@ -53,9 +50,9 @@ describe("pairForRound", () => {
     expect(sequence(words, "room-42", 10)).not.toEqual(sequence(words, "room-43", 10));
   });
 
-  it("can find any round directly from the seed and the previous pair", () => {
+  it("can find any round directly from just the seed and round number", () => {
     const pairs = sequence(words, "jump", 20);
-    expect(pairForRound(words, "jump", 12, pairs[11])).toEqual(pairs[12]);
+    expect(pairForRound(words, "jump", 12)).toEqual(pairs[12]);
   });
 
   it("only returns eligible pairs, and never the same pair twice in a row", () => {
@@ -63,6 +60,44 @@ describe("pairForRound", () => {
     for (let i = 0; i < pairs.length; i++) {
       expect(eligiblePairs.some((p) => samePair(p, pairs[i]))).toBe(true);
       if (i > 0) expect(samePair(pairs[i], pairs[i - 1])).toBe(false);
+    }
+  });
+
+  it("is a true shuffle: a pair only comes back after its whole tier has been dealt", () => {
+    // Split a long game's pairs by tier. Within each tier, the pairs come in
+    // complete shuffles: the first n are all different, the next n too, ...
+    const pairs = sequence(words, "deck", 600);
+    for (const tier of TIERS) {
+      const size = words.pairTiers[tier].length;
+      const dealt = pairs
+        .filter((p) => words.pairTiers[tier].some((t) => samePair(t, p)))
+        .map((p) => `${p.start}|${p.end}`);
+      expect(dealt.length).toBeGreaterThan(size); // got past at least one reshuffle
+      for (let start = 0; start + size <= dealt.length; start += size) {
+        expect(new Set(dealt.slice(start, start + size)).size).toBe(size);
+      }
+    }
+  });
+
+  it("never shows a pair again until MIN_PAIRS_BEFORE_REPEAT other pairs have passed", () => {
+    // Long games, so every tier's deck gets reshuffled at least once.
+    for (let game = 0; game < 10; game++) {
+      const lastSeen = new Map<string, number>();
+      sequence(words, `gap-${game}`, 400).forEach((p, round) => {
+        const key = `${p.start}|${p.end}`;
+        const before = lastSeen.get(key);
+        if (before !== undefined) expect(round - before).toBeGreaterThan(MIN_PAIRS_BEFORE_REPEAT);
+        lastSeen.set(key, round);
+      });
+    }
+  });
+
+  it("never repeats a pair within the first 30 pairs of a game", () => {
+    // 30 rounds can't use up any tier's deck (the smallest has 60+ pairs),
+    // so no pair can appear twice.
+    for (let game = 0; game < 200; game++) {
+      const keys = sequence(words, `short-${game}`, 30).map((p) => `${p.start}|${p.end}`);
+      expect(new Set(keys).size).toBe(keys.length);
     }
   });
 });
@@ -96,14 +131,18 @@ describe("pairForRound: the difficulty wave", () => {
     expect(counts[0].hard).toBeGreaterThan(0);
   });
 
-  it("falls back to every pair when the rolled tier has nothing new", () => {
-    const only = { start: "a", end: "e" };
-    const other = { start: "t", end: "s" };
-    const tiny: PairSource = { eligiblePairs: [only, other], pairTiers: { easy: [only], medium: [], hard: [] } };
-    // Whatever tier is rolled, the pair after "a|e" must be the other one.
-    for (let round = 1; round <= 20; round++) {
-      expect(pairForRound(tiny, "tiny", round, only)).toEqual(other);
-    }
+  it("works with tiny word lists where some tiers are empty", () => {
+    // Both pairs in one tier (like the room tests): every round deals from
+    // that deck, so the two pairs simply take turns.
+    const a = { start: "a", end: "e" };
+    const b = { start: "t", end: "s" };
+    const tiny: PairSource = { eligiblePairs: [a, b], pairTiers: { easy: [a, b], medium: [], hard: [] } };
+    const pairs = sequence(tiny, "tiny", 20);
+    for (let i = 1; i < pairs.length; i++) expect(samePair(pairs[i], pairs[i - 1])).toBe(false);
+
+    // No tiers at all: falls back to dealing from every pair.
+    const noTiers: PairSource = { eligiblePairs: [a, b], pairTiers: { easy: [], medium: [], hard: [] } };
+    for (const pair of sequence(noTiers, "none", 10)) expect([a, b]).toContainEqual(pair);
   });
 });
 

@@ -20,7 +20,6 @@ import {
 import { displayEnd, displayStart } from "../src/lib/game/display";
 import { ratePairs, TIERS } from "../src/lib/game/pairDifficulty";
 import { pairForRound } from "../src/lib/game/random";
-import type { LetterPair } from "../src/lib/game/types";
 import { countByPair, pairKey } from "../src/lib/game/pairIndex";
 import { parseWordList } from "../src/lib/game/wordLists";
 import { readDataFile, readLocalWordData, readSourceFile } from "../src/lib/node/readLocalWordData";
@@ -120,11 +119,9 @@ const ROUNDS = DIFFICULTY_WAVE.length * 2;
 const tierOf = new Map(rated.map((r) => [pairKey(r.pair.start, r.pair.end), r.tier]));
 const seen = Array.from({ length: ROUNDS }, () => ({ easy: 0, medium: 0, hard: 0 }));
 for (let game = 0; game < GAMES; game++) {
-  let previous: LetterPair | null = null;
   for (let round = 0; round < ROUNDS; round++) {
-    const pair = pairForRound(data, `stats-${game}`, round, previous);
+    const pair = pairForRound(data, `stats-${game}`, round);
     seen[round][tierOf.get(pairKey(pair.start, pair.end))!]++;
-    previous = pair;
   }
 }
 console.log(`\n=== Difficulty wave: tiers seen per pair over ${GAMES} simulated games ===`);
@@ -134,6 +131,33 @@ seen.forEach((c, round) => {
   const newWave = round > 0 && round % DIFFICULTY_WAVE.length === 0 ? "  <-- wave starts again" : "";
   console.log(`${String(round + 1).padStart(4)}  ${pct(c.easy)}  ${pct(c.medium)}  ${pct(c.hard)}${newWave}`);
 });
+
+// --- 3d. How soon can a pair come back? --------------------------------------
+// Pairs are dealt from a shuffled deck per tier (letterPicker.ts), so a pair
+// only returns after its whole tier has been dealt. Play long games and
+// measure the gaps between two appearances of the same pair.
+const LONG_GAMES = 100;
+const LONG_ROUNDS = 300;
+const gaps: number[] = [];
+let repeatsBefore100 = 0;
+for (let game = 0; game < LONG_GAMES; game++) {
+  const lastSeen = new Map<string, number>();
+  for (let round = 0; round < LONG_ROUNDS; round++) {
+    const pair = pairForRound(data, `long-${game}`, round);
+    const key = pairKey(pair.start, pair.end);
+    const before = lastSeen.get(key);
+    if (before !== undefined) {
+      gaps.push(round - before);
+      if (round < 100) repeatsBefore100++;
+    }
+    lastSeen.set(key, round);
+  }
+}
+gaps.sort((a, b) => a - b);
+console.log(`\n=== Repeats: ${LONG_GAMES} simulated games of ${LONG_ROUNDS} pairs ===`);
+console.log(`Shortest gap before a pair came back: ${gaps[0]} pairs`);
+console.log(`Typical gap (median):                 ${gaps[Math.floor(gaps.length / 2)]} pairs`);
+console.log(`Repeats within the first 100 pairs:   ${(repeatsBefore100 / LONG_GAMES).toFixed(1)} per game`);
 
 // --- 4. Which START letters can appear at all? -------------------------------
 const starts = new Set(eligible.map((p) => p.start));
