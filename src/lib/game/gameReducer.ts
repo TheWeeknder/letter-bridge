@@ -51,6 +51,7 @@ export const initialGameState: GameState = {
   streak: 0,
   usedWords: [],
   pairsShown: 0,
+  round: 0,
   wordTimes: [],
   sessionMs: null,
   roundId: 0,
@@ -77,6 +78,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         streak: 0,
         usedWords: [],
         pairsShown: 0,
+        round: 0,
         wordTimes: [],
         sessionMs: null,
         roundId: state.roundId + 1, // new round -> fresh answer box
@@ -110,6 +112,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         // it gets a new object/array, and the old state stays untouched.
         usedWords: [...state.usedWords, action.word],
         pairsShown: state.pairsShown + 1,
+        round: state.round + 1,
         wordTimes: action.ms !== undefined ? [...state.wordTimes, action.ms] : state.wordTimes,
         pair: action.nextPair,
         roundId: state.roundId + 1,
@@ -128,7 +131,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         pair: action.nextPair,
-        pairsShown: state.pairsShown + 1,
+        pairsShown: state.pairsShown + 1, // one more pair shown, whatever `advance` is
+        round: state.round + (action.advance ?? 1),
         roundId: state.roundId + 1,
         timerId: sprint ? state.timerId : state.timerId + 1,
         warning: null,

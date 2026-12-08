@@ -71,6 +71,15 @@ export const DIFFICULTY_WAVE: readonly { easy: number; medium: number; hard: num
  */
 export const MIN_PAIRS_BEFORE_REPEAT = 5;
 
+/**
+ * The chance (0.05 = 5%) that the next pair is the SAME as the one just
+ * answered: a deliberate surprise. It's not a free point: the word you just
+ * used is rejected as "already used", so you need a second word for the same
+ * letters. Never twice in a row (no triples), and never right after a Skip.
+ * Set to 0 to turn it off.
+ */
+export const REPEAT_PAIR_CHANCE = 0.05;
+
 /** Answers shorter than this are rejected (so "ae" can't sneak through). */
 export const MIN_WORD_LENGTH = 3;
 

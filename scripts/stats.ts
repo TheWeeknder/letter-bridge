@@ -14,6 +14,7 @@ import {
   MEDIUM_PAIR_MIN_COMMON_WORDS,
   MIN_DICTIONARY_WORDS_PER_PAIR,
   MIN_WORDS_PER_PAIR,
+  REPEAT_PAIR_CHANCE,
   DICTIONARY_FILE,
   DICTIONARY_SOURCE_FILES,
 } from "../src/lib/game/config";
@@ -138,15 +139,20 @@ seen.forEach((c, round) => {
 // measure the gaps between two appearances of the same pair.
 const LONG_GAMES = 100;
 const LONG_ROUNDS = 300;
+// A pair shown twice in a row on purpose (REPEAT_PAIR_CHANCE) is counted
+// separately, so the gaps show how the shuffle itself behaves.
 const gaps: number[] = [];
 let repeatsBefore100 = 0;
+let twiceInARow = 0;
 for (let game = 0; game < LONG_GAMES; game++) {
   const lastSeen = new Map<string, number>();
   for (let round = 0; round < LONG_ROUNDS; round++) {
     const pair = pairForRound(data, `long-${game}`, round);
     const key = pairKey(pair.start, pair.end);
     const before = lastSeen.get(key);
-    if (before !== undefined) {
+    if (before === round - 1) {
+      twiceInARow++;
+    } else if (before !== undefined) {
       gaps.push(round - before);
       if (round < 100) repeatsBefore100++;
     }
@@ -154,10 +160,12 @@ for (let game = 0; game < LONG_GAMES; game++) {
   }
 }
 gaps.sort((a, b) => a - b);
+const twicePct = ((100 * twiceInARow) / (LONG_GAMES * (LONG_ROUNDS - 1))).toFixed(1);
 console.log(`\n=== Repeats: ${LONG_GAMES} simulated games of ${LONG_ROUNDS} pairs ===`);
-console.log(`Shortest gap before a pair came back: ${gaps[0]} pairs`);
+console.log(`Same pair twice in a row (on purpose): ${twicePct}% of pairs (setting: ${REPEAT_PAIR_CHANCE * 100}%)`);
+console.log(`Otherwise, shortest gap before a pair came back: ${gaps[0]} pairs`);
 console.log(`Typical gap (median):                 ${gaps[Math.floor(gaps.length / 2)]} pairs`);
-console.log(`Repeats within the first 100 pairs:   ${(repeatsBefore100 / LONG_GAMES).toFixed(1)} per game`);
+console.log(`Other repeats in the first 100 pairs: ${(repeatsBefore100 / LONG_GAMES).toFixed(1)} per game`);
 
 // --- 4. Which START letters can appear at all? -------------------------------
 const starts = new Set(eligible.map((p) => p.start));

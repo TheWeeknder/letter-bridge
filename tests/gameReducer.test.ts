@@ -286,6 +286,20 @@ describe("Zen (no clock, skip and exit)", () => {
     expect(skipped.roundId).toBe(zen.roundId + 1);
   });
 
+  it("tracks the place in the pair sequence (round): +1 per answer or skip", () => {
+    const one = gameReducer(zen, { type: "SUBMIT_CORRECT", word: "able", nextPair: TS, ms: 1000 });
+    const two = gameReducer(one, { type: "SKIP", nextPair: BK });
+    expect(one.round).toBe(1);
+    expect(two.round).toBe(2);
+  });
+
+  it("SKIP with advance: 2 jumps over a repeat, but counts only one pair shown", () => {
+    // Used when the next round would show the skipped pair again.
+    const skipped = gameReducer(zen, { type: "SKIP", nextPair: BK, advance: 2 });
+    expect(skipped.round).toBe(2);
+    expect(skipped.pairsShown).toBe(1); // so "skipped N pairs" stays right
+  });
+
   it("SKIP clears a warning shown for the old pair", () => {
     const warned = gameReducer(zen, { type: "WARN", warning: { reason: "NOT_A_WORD", word: "aqqe" } });
     expect(gameReducer(warned, { type: "SKIP", nextPair: BK }).warning).toBeNull();

@@ -6,6 +6,8 @@
 // every pair is dealt once before any pair comes back, exactly like dealing a
 // deck of cards, then shuffling it again when it runs out. Even across a
 // reshuffle, a pair never returns until MIN_PAIRS_BEFORE_REPEAT others passed.
+// (random.ts adds one deliberate exception on top: a small chance of the same
+// pair twice in a row, REPEAT_PAIR_CHANCE. That never uses up a card here.)
 //
 // The picker NEVER invents letters. It only deals from the pairs it is given,
 // which pairIndex.ts already checked are solvable (MIN_WORDS_PER_PAIR common

@@ -3,10 +3,10 @@
 // Also checks the difficulty wave (easy -> hard, then back to easy) and that
 // pairs are dealt like a shuffled deck (no repeats until a tier runs out).
 import { describe, expect, it } from "vitest";
-import { DIFFICULTY_WAVE, MIN_PAIRS_BEFORE_REPEAT } from "@/lib/game/config";
+import { DIFFICULTY_WAVE, MIN_PAIRS_BEFORE_REPEAT, REPEAT_PAIR_CHANCE } from "@/lib/game/config";
 import { samePair } from "@/lib/game/letterPicker";
 import { type DifficultyTier, TIERS } from "@/lib/game/pairDifficulty";
-import { createRng, newSeed, pairForRound, type PairSource } from "@/lib/game/random";
+import { createRng, newSeed, pairForRound, type PairSource, repeatRounds } from "@/lib/game/random";
 import type { LetterPair } from "@/lib/game/types";
 import { readLocalWordData } from "@/lib/node/readLocalWordData";
 
@@ -55,18 +55,21 @@ describe("pairForRound", () => {
     expect(pairForRound(words, "jump", 12)).toEqual(pairs[12]);
   });
 
-  it("only returns eligible pairs, and never the same pair twice in a row", () => {
+  it("only returns eligible pairs, and only repeats a pair on a deliberate repeat round", () => {
     const pairs = sequence(words, "no-repeats", 500);
+    const repeats = repeatRounds("no-repeats", 499);
     for (let i = 0; i < pairs.length; i++) {
       expect(eligiblePairs.some((p) => samePair(p, pairs[i]))).toBe(true);
-      if (i > 0) expect(samePair(pairs[i], pairs[i - 1])).toBe(false);
+      if (i > 0) expect(samePair(pairs[i], pairs[i - 1])).toBe(repeats[i]);
     }
   });
 
   it("is a true shuffle: a pair only comes back after its whole tier has been dealt", () => {
-    // Split a long game's pairs by tier. Within each tier, the pairs come in
-    // complete shuffles: the first n are all different, the next n too, ...
-    const pairs = sequence(words, "deck", 600);
+    // Split a long game's DEALT pairs (leaving out deliberate repeats) by
+    // tier. Within each tier, the pairs come in complete shuffles: the first
+    // n are all different, the next n too, ...
+    const repeats = repeatRounds("deck", 599);
+    const pairs = sequence(words, "deck", 600).filter((_, round) => !repeats[round]);
     for (const tier of TIERS) {
       const size = words.pairTiers[tier].length;
       const dealt = pairs
@@ -79,11 +82,13 @@ describe("pairForRound", () => {
     }
   });
 
-  it("never shows a pair again until MIN_PAIRS_BEFORE_REPEAT other pairs have passed", () => {
+  it("never shows a pair again until MIN_PAIRS_BEFORE_REPEAT other pairs have passed (except a deliberate repeat)", () => {
     // Long games, so every tier's deck gets reshuffled at least once.
     for (let game = 0; game < 10; game++) {
+      const repeats = repeatRounds(`gap-${game}`, 399);
       const lastSeen = new Map<string, number>();
       sequence(words, `gap-${game}`, 400).forEach((p, round) => {
+        if (repeats[round]) return; // the deliberate same-pair-again round
         const key = `${p.start}|${p.end}`;
         const before = lastSeen.get(key);
         if (before !== undefined) expect(round - before).toBeGreaterThan(MIN_PAIRS_BEFORE_REPEAT);
@@ -92,12 +97,50 @@ describe("pairForRound", () => {
     }
   });
 
-  it("never repeats a pair within the first 30 pairs of a game", () => {
+  it("never repeats a pair within the first 30 pairs of a game, apart from deliberate repeats", () => {
     // 30 rounds can't use up any tier's deck (the smallest has 60+ pairs),
-    // so no pair can appear twice.
+    // so no DEALT pair can appear twice.
     for (let game = 0; game < 200; game++) {
-      const keys = sequence(words, `short-${game}`, 30).map((p) => `${p.start}|${p.end}`);
+      const repeats = repeatRounds(`short-${game}`, 29);
+      const keys = sequence(words, `short-${game}`, 30)
+        .filter((_, round) => !repeats[round])
+        .map((p) => `${p.start}|${p.end}`);
       expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+});
+
+describe("pairForRound: the same pair twice in a row (REPEAT_PAIR_CHANCE)", () => {
+  const words = readLocalWordData();
+
+  // 400 games of 50 pairs: count how often a pair is the same as the one before.
+  let twice = 0;
+  let thrice = 0;
+  let chances = 0;
+  for (let game = 0; game < 400; game++) {
+    const pairs = sequence(words, `twice-${game}`, 50);
+    for (let i = 1; i < pairs.length; i++) {
+      chances++;
+      if (samePair(pairs[i], pairs[i - 1])) twice++;
+      if (i > 1 && samePair(pairs[i], pairs[i - 1]) && samePair(pairs[i - 1], pairs[i - 2])) thrice++;
+    }
+  }
+
+  it("happens about REPEAT_PAIR_CHANCE of the time", () => {
+    const rate = twice / chances;
+    expect(rate).toBeGreaterThan(REPEAT_PAIR_CHANCE * 0.6);
+    expect(rate).toBeLessThan(REPEAT_PAIR_CHANCE * 1.4);
+  });
+
+  it("never shows the same pair three times in a row", () => {
+    expect(thrice).toBe(0);
+  });
+
+  it("never happens on the first pair, and a repeat is never followed by another", () => {
+    const repeats = repeatRounds("rules", 2000);
+    expect(repeats[0]).toBe(false);
+    for (let r = 1; r < repeats.length; r++) {
+      if (repeats[r - 1]) expect(repeats[r]).toBe(false);
     }
   });
 });
@@ -138,7 +181,8 @@ describe("pairForRound: the difficulty wave", () => {
     const b = { start: "t", end: "s" };
     const tiny: PairSource = { eligiblePairs: [a, b], pairTiers: { easy: [a, b], medium: [], hard: [] } };
     const pairs = sequence(tiny, "tiny", 20);
-    for (let i = 1; i < pairs.length; i++) expect(samePair(pairs[i], pairs[i - 1])).toBe(false);
+    const repeats = repeatRounds("tiny", 19);
+    for (let i = 1; i < pairs.length; i++) expect(samePair(pairs[i], pairs[i - 1])).toBe(repeats[i]);
 
     // No tiers at all: falls back to dealing from every pair.
     const noTiers: PairSource = { eligiblePairs: [a, b], pairTiers: { easy: [], medium: [], hard: [] } };

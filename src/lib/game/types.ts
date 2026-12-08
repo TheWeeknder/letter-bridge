@@ -79,10 +79,13 @@ export interface GameState {
   pair: LetterPair | null;
   streak: number;
   usedWords: string[]; // words accepted in the current streak
-  // How many pairs have been shown before the current one. It picks the next
-  // pair from the seed (pairForRound). Equal to `streak` unless the player
-  // skipped pairs (Zen), so a skipped pair is never shown again.
+  // How many pairs have been shown before the current one. Equal to `streak`
+  // unless the player skipped pairs (Zen, solo Sprint).
   pairsShown: number;
+  // Where the current pair is in the seed's sequence (pairForRound's round).
+  // The next pair is round + 1. Usually equal to pairsShown, but a Skip that
+  // would land on a deliberate repeat jumps one round further (see useGame).
+  round: number;
   // Zen only: how long each accepted word took, in ms (for the summary).
   wordTimes: number[];
   // Zen only: how long the whole session lasted, in ms. Set by EXIT (the hook
@@ -107,7 +110,9 @@ export type GameAction =
   | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair; ms?: number } // ms: Zen's time for this word
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
-  | { type: "SKIP"; nextPair: LetterPair } // Zen / Sprint (solo): new letters, no points
+  // Zen / Sprint (solo): new letters, no points. advance = how many rounds of
+  // the sequence to move on (default 1; 2 when skipping over a repeat).
+  | { type: "SKIP"; nextPair: LetterPair; advance?: number }
   | { type: "EXIT"; ms?: number } // Zen: end the session (shows the summary); ms = how long it lasted
   | { type: "RESTART" }
   | { type: "RESET" };

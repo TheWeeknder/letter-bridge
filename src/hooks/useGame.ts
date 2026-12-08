@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { getExampleWords } from "@/lib/game/examples";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
+import { samePair } from "@/lib/game/letterPicker";
 import { type GameMode, isSprint, isZen, warnsInstead } from "@/lib/game/modes";
 import { normalizeWord } from "@/lib/game/normalize";
 import { newSeed, pairForRound } from "@/lib/game/random";
@@ -95,6 +96,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
           ...counting,
           streak: resume.streak,
           pairsShown: resume.streak, // rooms have no skips, so pairs shown = streak
+          round: resume.streak, // ...and the place in the sequence = streak too
           usedWords: resume.usedWords,
           pair: resume.pair,
           timerSeconds: resume.secondsLeft ?? counting.timerSeconds,
@@ -175,9 +177,10 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     if (!justWarn) onAnswer?.(state.streak, input);
 
     if (result.ok) {
-      // The next pair is number pairsShown + 1 (randomness stays out of the
-      // reducer). Without skips that's streak + 1, same as the room server.
-      const nextPair = pairForRound(data, state.seed, state.pairsShown + 1);
+      // The next pair is round + 1 in the seed's sequence (randomness stays out
+      // of the reducer). Without skips that's streak + 1, same as the room
+      // server. Now and then it's the same pair again (REPEAT_PAIR_CHANCE).
+      const nextPair = pairForRound(data, state.seed, state.round + 1);
       // Zen also records how long this word took.
       dispatch({ type: "SUBMIT_CORRECT", word: result.word, nextPair, ms: zen ? elapsedMs() : undefined });
     } else if (justWarn && result.reason !== "EMPTY") {
@@ -194,8 +197,16 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
   function skip() {
     const canSkip = zen || (state.mode !== null && isSprint(state.mode));
     if (!data || !canSkip || state.phase !== "playing" || !state.pair || state.seed === null) return;
-    const nextPair = pairForRound(data, state.seed, state.pairsShown + 1);
-    dispatch({ type: "SKIP", nextPair });
+    // A skip should never bring back the pair you just skipped. If the next
+    // round is a deliberate repeat, jump one round further (a repeat is never
+    // followed by another repeat, so that pair is a new one).
+    let advance = 1;
+    let nextPair = pairForRound(data, state.seed, state.round + 1);
+    if (samePair(nextPair, state.pair)) {
+      advance = 2;
+      nextPair = pairForRound(data, state.seed, state.round + 2);
+    }
+    dispatch({ type: "SKIP", nextPair, advance });
   }
 
   /**

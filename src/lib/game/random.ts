@@ -9,10 +9,11 @@
 // random. pairForRound also shapes difficulty into a wave (easy -> hard,
 // then back to easy) using the tiers from pairDifficulty.ts, and deals each
 // tier's pairs from a shuffled deck (letterPicker.ts), so pairs don't repeat
-// until the whole tier has been seen.
+// until the whole tier has been seen, except for a small, deliberate chance
+// of the same pair twice in a row (REPEAT_PAIR_CHANCE).
 // =============================================================================
 
-import { DIFFICULTY_WAVE } from "./config";
+import { DIFFICULTY_WAVE, REPEAT_PAIR_CHANCE } from "./config";
 import { dealCard } from "./letterPicker";
 import { type DifficultyTier, rollTier, TIERS } from "./pairDifficulty";
 import type { LetterPair, WordData } from "./types";
@@ -72,6 +73,21 @@ function deckForRound(words: PairSource, seed: string, round: number): DeckName 
 }
 
 /**
+ * Which of rounds 0..lastRound are deliberate REPEATS (the same pair as the
+ * round before). Each round from 1 on rolls its own seeded number against
+ * REPEAT_PAIR_CHANCE, but a round straight after a repeat never repeats, so
+ * a pair shows at most twice in a row. Worked out in order, from round 0.
+ */
+export function repeatRounds(seed: string, lastRound: number): boolean[] {
+  const repeats: boolean[] = [];
+  for (let r = 0; r <= lastRound; r++) {
+    const afterRepeat = r > 0 && repeats[r - 1];
+    repeats.push(r > 0 && !afterRepeat && createRng(`${seed}~repeat~${r}`)() < REPEAT_PAIR_CHANCE);
+  }
+  return repeats;
+}
+
+/**
  * The letter pair for round number `round` of the game started with `seed`.
  * Round 0 is the first pair; each correct answer (or skip) moves to the next
  * round.
@@ -79,6 +95,8 @@ function deckForRound(words: PairSource, seed: string, round: number): DeckName 
  * Each tier is a shuffled DECK of its pairs (see letterPicker.ts). A round
  * rolls a tier, then deals the next card from that tier's deck. So a pair
  * can't come back until every other pair in its tier has been dealt.
+ * The one deliberate exception: now and then (REPEAT_PAIR_CHANCE) a round
+ * repeats the pair of the round before, without using up a card.
  *
  * How we know which card is "next" without remembering anything: count how
  * many earlier rounds dealt from the same deck. If rounds 0-9 rolled "easy"
@@ -87,11 +105,16 @@ function deckForRound(words: PairSource, seed: string, round: number): DeckName 
  * work out any round's pair from just the seed and the round number.
  */
 export function pairForRound(words: PairSource, seed: string, round: number): LetterPair {
-  const deck = deckForRound(words, seed, round);
+  const repeats = repeatRounds(seed, round);
+  // A repeat round shows the round before's pair. That round is never a
+  // repeat itself, so one step back always lands on a dealt card.
+  const dealtRound = repeats[round] ? round - 1 : round;
+  const deck = deckForRound(words, seed, dealtRound);
 
+  // Count the cards this deck dealt before; repeat rounds didn't deal one.
   let dealtBefore = 0;
-  for (let r = 0; r < round; r++) {
-    if (deckForRound(words, seed, r) === deck) dealtBefore++;
+  for (let r = 0; r < dealtRound; r++) {
+    if (!repeats[r] && deckForRound(words, seed, r) === deck) dealtBefore++;
   }
 
   const pairs = deck === "all" ? words.eligiblePairs : words.pairTiers[deck];
