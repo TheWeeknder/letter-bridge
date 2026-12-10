@@ -50,7 +50,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               title="Your stats"
               className={ICON_BUTTON}
             >
-              {/* A little bar chart. */}
+              {/* A little bar chart: three outlined bars joined side by side
+                  (medium, tallest, shortest), standing on the bottom edge. */}
               <svg
                 width="22"
                 height="22"
@@ -62,7 +63,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 strokeLinejoin="round"
                 aria-hidden
               >
-                <path d="M5 20v-7M12 20V5M19 20v-10M3 20.5h18" />
+                <path d="M4 20V11h5V4h6v9h5v7z" />
+                <path d="M9 11v9M15 13v7" />
               </svg>
             </Link>
             <ThemeToggle />
