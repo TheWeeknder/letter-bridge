@@ -5,11 +5,14 @@
 // effects twice in development "Strict Mode"). We don't want to download
 // ~2 MB and rebuild the lookup table each time, so we remember the Promise
 // and hand the same one to every caller.
+//
+// The names list (loadProperNouns) is separate: only the Daily Weld needs it,
+// so the other screens never download it.
 // =============================================================================
 
-import { DICTIONARY_FILE, GENERATION_LIST_FILE } from "../game/config";
+import { DICTIONARY_FILE, GENERATION_LIST_FILE, PROPER_NOUNS_FILE } from "../game/config";
 import type { WordData } from "../game/types";
-import { buildWordData } from "../game/wordLists";
+import { buildWordData, parseWordList } from "../game/wordLists";
 
 // Lives outside any function, so it survives between calls (the "cache").
 let cached: Promise<WordData> | null = null;
@@ -45,4 +48,18 @@ export function loadWordData(): Promise<WordData> {
     });
   }
   return cached;
+}
+
+let cachedNames: Promise<Set<string>> | null = null;
+
+/** Fetch the names list ("slovenia", "april"…) as a Set. Cached like loadWordData. */
+export function loadProperNouns(): Promise<Set<string>> {
+  if (!cachedNames) {
+    // parseWordList skips the file's "#" note lines (they have spaces and symbols).
+    cachedNames = fetchText(PROPER_NOUNS_FILE).then((text) => new Set(parseWordList(text)));
+    cachedNames.catch(() => {
+      cachedNames = null;
+    });
+  }
+  return cachedNames;
 }

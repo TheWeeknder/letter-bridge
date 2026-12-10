@@ -18,9 +18,10 @@ import {
   DICTIONARY_SOURCE_DIR,
   DICTIONARY_SOURCE_FILES,
   GENERATION_LIST_FILE,
+  PROPER_NOUNS_FILE,
 } from "../game/config";
 import type { WordData } from "../game/types";
-import { buildDictionaryText, buildWordData } from "../game/wordLists";
+import { buildDictionaryText, buildWordData, parseWordList } from "../game/wordLists";
 
 /** Read one file from the /data folder as text (e.g. "dictionary.txt"). */
 export function readDataFile(file: string): string {
@@ -42,4 +43,9 @@ export function buildLocalDictionaryText(): string {
 /** Read the built dictionary and the common list, and build the WordData, just like the game does. */
 export function readLocalWordData(): WordData {
   return buildWordData(readDataFile(DICTIONARY_FILE), readDataFile(GENERATION_LIST_FILE));
+}
+
+/** The names list as a Set, just like the browser's loadProperNouns(). */
+export function readLocalProperNouns(): Set<string> {
+  return new Set(parseWordList(readSourceFile(PROPER_NOUNS_FILE)));
 }

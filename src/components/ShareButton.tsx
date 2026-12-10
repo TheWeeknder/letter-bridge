@@ -1,0 +1,61 @@
+"use client";
+// =============================================================================
+// ShareButton — shares today's official Daily Weld result as the spoiler-free
+// text from shareText() (puzzle number, points, one square per pair, the
+// link). No words or letters, so it can't spoil the puzzle for friends.
+//
+// On phones it opens the phone's own share sheet (navigator.share), so you
+// can send it straight to a chat. Elsewhere (or if the share sheet isn't
+// there) it copies the text and says "Copied!" for a moment.
+// =============================================================================
+
+import { useRef, useState } from "react";
+import { Button } from "./ui";
+
+type Status = "idle" | "copied" | "failed";
+
+export function ShareButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<Status>("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Show "Copied!" (or the failure) for 2 seconds. */
+  function flash(next: Status) {
+    setStatus(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setStatus("idle"), 2000);
+  }
+
+  async function share() {
+    // A touch screen with a share sheet: use it. (Desktop browsers can have
+    // one too, but copying is what people expect there.)
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    if (phone && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (error) {
+        // The player closed the share sheet: that's fine, do nothing.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Anything else: fall back to copying.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      flash("copied");
+    } catch {
+      flash("failed");
+    }
+  }
+
+  return (
+    <div className="flex w-full flex-col items-center gap-1">
+      <Button className="w-full" onClick={share}>
+        {status === "copied" ? "Copied!" : "Share result"}
+      </Button>
+      {/* Announced to screen readers when it changes. */}
+      <span role="status" className={`min-h-5 text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>
+        {status === "failed" ? "Couldn't copy. Try again?" : status === "copied" ? "Paste it anywhere to share." : ""}
+      </span>
+    </div>
+  );
+}

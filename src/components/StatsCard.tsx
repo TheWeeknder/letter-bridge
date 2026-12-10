@@ -14,8 +14,14 @@
 // It only DRAWS the numbers it's given; StatsScreen picks the tab and reads
 // the saved stats. (Survival can't skip, so its second row shows the average
 // words per game instead of "Pairs skipped", which would always be 0.)
+//
+// DailyStatsCard is the Daily tab's card: the same layout, with the daily's
+// own numbers (perfect days, best score) and a chart of how many perfect
+// welds (🟩) each day got instead of words per game.
 // =============================================================================
 
+import { DAILY_TIER_PLAN } from "@/lib/game/config";
+import { type DailyTotals, perfectRows } from "@/lib/game/dailyBook";
 import { type DistributionRow, type ModeStats, averageWords, distributionRows } from "@/lib/game/stats";
 import { CARD, LinkButton, SectionHeading } from "./ui";
 
@@ -100,6 +106,45 @@ export function StatsCard({
       <div className="border-t border-line pt-4">
         <LinkButton href="/solo" className="w-full">
           Play
+        </LinkButton>
+      </div>
+    </section>
+  );
+}
+
+/** The Daily tab: days played, the day streak, perfect days, best score and 🟩 per day. */
+export function DailyStatsCard({ totals, streak }: { totals: DailyTotals; streak: number }) {
+  const rows = perfectRows(totals, DAILY_TIER_PLAN.length);
+  const top = Math.max(1, ...rows.map((row) => row.count));
+
+  return (
+    <section className={`flex w-full flex-col gap-5 p-5 text-left ${CARD}`}>
+      <SectionHeading>Daily Weld</SectionHeading>
+
+      <div className="grid grid-cols-6 gap-x-2 gap-y-3 text-center">
+        <Stat label="Played" value={totals.played} />
+        <Stat label="Current streak" value={streak} />
+        <Stat label="Best streak" value={totals.bestStreak} />
+        <Stat label="Perfect days" value={totals.perfectDays} wide />
+        <Stat label="Best score" value={totals.bestPoints} wide />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h4 className="text-sm font-semibold">Perfect welds per day</h4>
+        {totals.played === 0 ? (
+          <p className="text-sm text-muted">No dailies yet. Play today&apos;s to start a streak.</p>
+        ) : (
+          <ol className="flex flex-col gap-1.5" aria-label="Number of days by perfect welds">
+            {rows.map((row) => (
+              <ChartRow key={row.label} row={row} top={top} />
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <div className="border-t border-line pt-4">
+        <LinkButton href="/daily" className="w-full">
+          Play today&apos;s
         </LinkButton>
       </div>
     </section>

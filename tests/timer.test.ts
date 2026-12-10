@@ -2,7 +2,7 @@
 // We pass made-up times (in milliseconds) instead of reading a real clock.
 import { describe, expect, it } from "vitest";
 import { TIME_LIMITS } from "@/lib/game/config";
-import { computeDeadline, formatElapsed, isPastDeadline, secondsLeftUntil } from "@/lib/game/timer";
+import { computeDeadline, formatClock, formatElapsed, isPastDeadline, secondsLeftUntil } from "@/lib/game/timer";
 
 describe("formatElapsed (Zen's count-up time)", () => {
   it("shows tenths of a second under a minute, rounding down", () => {
@@ -60,5 +60,18 @@ describe("isPastDeadline", () => {
 describe("TIME_LIMITS", () => {
   it("offers 10, 5 and 3 seconds", () => {
     expect([...TIME_LIMITS]).toEqual([10, 5, 3]);
+  });
+});
+
+describe("formatClock (the countdown to tomorrow's Daily Weld)", () => {
+  it("shows hours, minutes and seconds with two digits each", () => {
+    expect(formatClock(5 * 3600 + 12 * 60 + 9)).toBe("05:12:09");
+    expect(formatClock(59)).toBe("00:00:59");
+    expect(formatClock(24 * 3600)).toBe("24:00:00");
+  });
+
+  it("drops fractions and never goes below zero", () => {
+    expect(formatClock(61.9)).toBe("00:01:01");
+    expect(formatClock(-5)).toBe("00:00:00");
   });
 });

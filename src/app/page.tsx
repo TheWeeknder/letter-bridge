@@ -1,19 +1,22 @@
 // =============================================================================
-// page.tsx — the landing page ("/"): what the game is, and two ways in.
+// page.tsx — the landing page ("/"): what the game is, and the ways in.
 //
+//   Daily Weld card    -> /daily    (today's puzzle, the same for everyone)
 //   Play solo          -> /solo     (pick a mode: Streak or Sprint, and go)
 //   Play with friends  -> /friends  (create a room or join one with a code)
 //
 // The layout follows Wordle's start screen: the picture (our "A … e" tiles),
 // a big serif title, then a larger, full-strength description under it.
 //
-// Nothing here needs the browser, so this page is plain HTML that loads
-// instantly. The word lists only start downloading once you pick a mode.
+// Almost nothing here needs the browser, so this page is plain HTML that
+// loads instantly. The one exception is the buttons (HomeNav): the Daily Weld
+// card reads today's date and your saved result once the page is open. The
+// word lists only start downloading once you pick a mode.
 // =============================================================================
 
 import { AppShell } from "@/components/AppShell";
+import { HomeNav } from "@/components/HomeNav";
 import { LetterTile } from "@/components/LetterPair";
-import { LinkButton } from "@/components/ui";
 
 export default function Home() {
   return (
@@ -40,12 +43,7 @@ export default function Home() {
           </p>
         </header>
 
-        <nav className="flex w-full max-w-xs flex-col gap-3" aria-label="Choose a mode">
-          <LinkButton href="/solo">Play solo</LinkButton>
-          <LinkButton href="/friends" variant="secondary">
-            Play competitive
-          </LinkButton>
-        </nav>
+        <HomeNav />
       </section>
     </AppShell>
   );

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Weld (formerly Letter Bridge): a word game (type a word that starts and ends with the given letters before the timer runs out). Solo play plus live multiplayer rooms. See README.md for the full overview and folder layout.
+Weld (formerly Letter Bridge): a word game (type a word that starts and ends with the given letters before the timer runs out). Solo play, the Daily Weld (one puzzle a day, the same for everyone) and live multiplayer rooms. See README.md for the full overview and folder layout.
 
 ## Commands
 - `npm test`: run unit tests. **Never `npx vitest` directly**: on Windows a lowercase drive letter (`c:\…`) makes Vitest crash; `scripts/run-tests.mjs` fixes it. Filter with `npm test -- room`.
@@ -18,6 +18,7 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - `party/server.ts` stays thin: identity (secret token → public player id), messages, broadcasting, the clock. All decisions live in `src/lib/multiplayer/room.ts`.
 - Multiplayer answers are checked instantly in the browser **and** again on the server; the server's verdict is final. Every player gets the same pairs from the shared seed (`pairForRound` in `lib/game/random.ts`).
 - Every message from the network is validated (`parseClientMessage`, `parseConnectionQuery`) before use.
+- The Daily Weld is its own small engine, not a `GameMode`: `daily.ts` (the day's puzzle, from the date), `dailyReducer.ts` (one run), `dailyBook.ts` (saving). Only the first run of a day counts, and `recordOfficial` enforces it (not just the page). Its targets and revealed words skip names from `proper-nouns.txt`, the only source list copied to `public/data` (allow-list in `scripts/copy-data.mjs`). Changing anything that feeds `dailyPuzzle` (the word lists, tiers, the seed) changes past and future puzzles for everyone.
 - Tunable numbers live in `lib/game/config.ts` / `lib/multiplayer/config.ts`, never hard-coded.
 
 ## Gotchas (Next.js 16 + this setup)
@@ -25,6 +26,7 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - `cacheComponents` is on: navigating away **hides** a page (React `<Activity>`) instead of unmounting it, so its state survives. Reset state that shouldn't persist in a `useLayoutEffect` cleanup (see `src/app/solo/page.tsx`).
 - Dynamic route params (e.g. `/room/[code]`) must be read inside `<Suspense>`.
 - Lint rule `react-hooks/set-state-in-effect`: don't call `setState`/`dispatch` synchronously in an effect body. Use event handlers, lazy initial state, or effect cleanups.
+- Never read the clock (`new Date()`, `Date.now()`) while a page is prerendered. For "today", use `useToday()` (null on the server); see also `useSecondsUntilTomorrow()`.
 - partysocket replays queued messages on reconnect, so identity is sent in the connection URL (`?token=…&name=…`), not as a message.
 
 ## Deployment
@@ -38,5 +40,5 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - Every file starts with a header comment explaining **what** it is and **why**, in plain language a beginner can follow. Match that in new files and keep comments up to date.
 - Design tokens: see DESIGN.md. Use the theme classes from `globals.css` (`bg-panel`, `bg-paper`, `rounded-card`, `shadow-stamp`, `text-tile`…) rather than raw hex or one-off sizes. Don't name a colour token after an existing size/shadow token (`tile`, `card`): Tailwind mixes them up.
 - The look: warm paper, 2px ink outlines (`INK_EDGE`) and solid offset "stamp" shadows; buttons slide into their shadow when pressed. Text on emerald is always `text-on-accent` (dark), never white.
-- UI uses the shared pieces in `src/components/ui.tsx` (`ScreenHeader`, `SectionHeading`, `Button`, `LinkButton`, `BackLink`, `CARD`, `CHOICE_KEY`, `LIST_CARD`, `INPUT_BASE`, `STICKER`, `ICON_BUTTON`, `StatCard`). Type scale: one hero number, one 40px `ScreenHeader` title per screen (serif `text-display`), serif headlines and big numbers (`font-display`: Shippori Mincho), sentence-case `text-section` section headings. Words and game letters stay in Atkinson (`font-sans`) so I / l never look alike. Emerald (`accent`) for the main action and good news, red (`danger`) only for problems. Check light and dark mode at phone width (~390px).
+- UI uses the shared pieces in `src/components/ui.tsx` (`ScreenHeader`, `SectionHeading`, `Button`, `LinkButton`, `BackLink`, `CARD`, `CHOICE_KEY`, `LIST_CARD`, `INPUT_BASE`, `STICKER`, `ICON_BUTTON`, `StatCard`). Pop-ups use `Dialog` (`Dialog.tsx`, its own file because it needs hooks); daily ratings use `RatingSquare`, never emoji on screen. Type scale: one hero number, one 40px `ScreenHeader` title per screen (serif `text-display`), serif headlines and big numbers (`font-display`: Shippori Mincho), sentence-case `text-section` section headings. Words and game letters stay in Atkinson (`font-sans`) so I / l never look alike. Emerald (`accent`) for the main action and good news, red (`danger`) only for problems. Check light and dark mode at phone width (~390px).
 - Solo and multiplayer share game components (`PlayingScreen`, `useGame`). Don't fork them.

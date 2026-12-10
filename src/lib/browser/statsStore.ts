@@ -63,3 +63,13 @@ export function saveStats(book: StatsBook): void {
 export function todayKey(now: Date = new Date()): string {
   return toDayKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
+
+/**
+ * Whole seconds from `now` until midnight on THIS device (when the next
+ * Daily Weld appears). new Date(y, m, d + 1) is the start of tomorrow in local
+ * time; Date handles the month and year rolling over.
+ */
+export function secondsUntilTomorrow(now: Date = new Date()): number {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return Math.max(0, Math.ceil((tomorrow.getTime() - now.getTime()) / 1000));
+}

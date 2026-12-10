@@ -37,3 +37,13 @@ export function formatElapsed(ms: number): string {
 export function isPastDeadline(deadlineMs: number, nowMs: number): boolean {
   return nowMs >= deadlineMs;
 }
+
+/**
+ * A long countdown for the screen, as hours:minutes:seconds with two digits
+ * each ("05:12:09"): the time until tomorrow's Daily Weld. Never negative.
+ */
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+}

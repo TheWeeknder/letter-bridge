@@ -63,6 +63,7 @@ Colours are CSS variables with a light and a dark value, so one class works in b
 | `accent-text` → `text-accent-text` | emerald-700 | emerald-400 | Small green text ("Best: 12", "starts with" once matched) |
 | `danger` → `text-danger`, `bg-danger`, `border-danger` | red-700 | red-400 | Problems only: wrong word, errors, the last 30% of the timer. (red-700 in light: red-600 is only 4.1:1 on cream) |
 | `warning-text` → `text-warning-text` | amber-800 | amber-400 | Heads-up notices: connection lost, the localhost tip |
+| `near` → `bg-near` | amber-400 | amber-400 | The Daily Weld's "close" square (🟨), always inside an ink outline. A fill, never text |
 
 **Rules**
 - Emerald is for the main action and good news. Red is only for problems.
@@ -111,7 +112,7 @@ Shippori Mincho is a free (SIL Open Font Licence) serif, the same one the refere
 | Stamp | `shadow-stamp` | `3px 3px 0` ink | Buttons, keys, list cards, stat cards, small tiles, text boxes |
 | Small stamp | `shadow-stamp-sm` | `1px 1px 0` ink | A pressed button, chips, the timer track |
 | Emerald / red stamp | `shadow-stamp-accent` / `shadow-stamp-danger` | `3px 3px 0` | A focused text box / after a wrong try |
-| Soft float | `shadow-card` | `0 4px 23px rgb(0 0 0 / .2)` | A future dialog only |
+| Soft float | `shadow-card` | `0 4px 23px rgb(0 0 0 / .2)` | Spare (unused: dialogs use the big stamp, like every card) |
 
 **The press:** a stamped button (`BUTTON_BASE`, `CHOICE_KEY`) slides 2px down-right into its shadow while held (`active:` translate + `shadow-stamp-sm`), not when disabled, and without the slide under reduced motion.
 
@@ -129,6 +130,8 @@ Shippori Mincho is a free (SIL Open Font Licence) serif, the same one the refere
 |---|---|---|
 | Playing tile | `size-hero-tile` (`size-tile` on compact) | 96×96 (62×62) |
 | Small tile (landing, room code) | `size-tile` | 62×62 |
+| Mini tile (a pair in a list: daily results) | `LetterTile size="mini"` (`size-9 text-xl shadow-stamp-sm`) | 36×36 |
+| Rating square | `RatingSquare` (`size-5`, `size="lg"`: `size-8`) | 20×20 / 32×32 |
 | Countdown badge | `size-countdown` | 144×144 |
 | Key height | `h-key` | 58px |
 | Button height | `min-h-12` | 48px tap target |
@@ -153,6 +156,13 @@ Use these instead of repeating the classes:
 | `ModeCard` + `ModeIcon` | A mode's card: `CARD`, serif name, optional icon in a stamped emerald circle, optional hint, its keys, and bests under them |
 | `BackLink` / `BackButton` | `QUIET_BUTTON` with a drawn arrow |
 
+Two more pieces live in their own files:
+
+| Piece | What it is |
+|---|---|
+| `Dialog` (`Dialog.tsx`) | A small pop-up card: the native `<dialog>` with `showModal()`, styled as `CARD`, `max-w-xs` (16px from the edges on a phone), `p-5` inside, over a `bg-black/60` backdrop. Controlled (`open` / `onClose`); Esc and a tap on the backdrop close it. Its own file because it needs hooks, and `ui.tsx` is also used by server-rendered pages |
+| `RatingSquare` / `RatingRow` (`RatingSquare.tsx`) | The Daily Weld's rating squares, drawn instead of emoji (emoji differ per phone, and ⬛ would flip meaning in dark mode): perfect `bg-accent`, close `bg-near`, valid `bg-paper`, all with `INK_EDGE`; missed is an empty sunken `bg-surface-muted` with a `border-line` edge. `RatingRow` reads them out as words. The emoji are only used in the share text |
+
 ### Game pieces
 | Piece | Look |
 |---|---|
@@ -168,12 +178,20 @@ Use these instead of repeating the classes:
 ### Stats page (`/stats`)
 - **Tabs** (`StatsScreen`): one stamped row (`rounded-button bg-panel shadow-stamp` + `INK_EDGE`), tabs sized to their labels (`flex-auto`), thin `border-line` between them; the selected tab is `bg-foreground text-background`. Arrow keys / Home / End move between tabs.
 - **Card** (`StatsCard`): `CARD`, serif title, a 6-column grid (three numbers, then two), serif `text-headline` numbers over `text-xs text-muted` labels; "Words per game" bars on `bg-surface-muted` (`rounded-key`, `min-w-7`), the last game's row `bg-accent text-on-accent ring-1 ring-foreground`; a `border-t border-line` divider, then a full-width Play button.
+- **Daily tab** (`DailyStatsCard`, last tab): the same card layout with Played · Current streak · Best streak, then Perfect days · Best score, and a "Perfect welds per day" chart (rows 7 down to 0, the latest day highlighted); its button is "Play today's" (→ `/daily`).
+
+### Daily Weld (`/daily`)
+- **Home card** (`DailyCard`, inside `HomeNav`): a `CARD` above Play solo, serif title "Daily Weld #42". Not played: a tilted `STICKER` "Today", one line of copy and an emerald "Play daily challenge". Played: points, a small `RatingRow`, "Next Weld in 05:12:09" and a secondary "See today's result". **One emerald button on the home page:** the daily's before you've played today, Play solo's after.
+- **Rules pop-up** (`DailyRulesDialog`): `Dialog` with a `text-section` serif title, a tilted "Today" sticker, four rules each led by a 20px `text-accent-text` line icon, the three rating squares as a key, then a primary **Start** and a quiet **Not now** (or just **Got it** when reopened from "How it works").
+- **Playing** (`DailyPlayingScreen`): the same layout as `PlayingScreen`. On top, seven 12px progress squares (done = ink fill, current = emerald outline, to come = `border-line`) and a quiet "Skip · 1". Under the letters, the **target boxes**: one 16px `bg-paper` box per letter of the target, `INK_EDGE`, filling `bg-accent` as you type; "Target: 9 letters" under them. One `CountdownBar` for the whole run, with whole seconds.
+- **Results** (`DailyResults`): hero points (`text-8xl`), "points · 3 of 7 perfect", a large `RatingRow`, the streak line, then the buttons straight away (no scrolling): primary **Share result** (shows "Copied!"), secondary **Practice**, "Next Weld in" over a serif `text-headline` clock, and a quiet **How it works**. Then a `LIST_CARD`: mini tiles, the word (Atkinson; "skipped" / "not reached" in `text-muted`), "8/9" and a `RatingSquare` per pair.
+- **Yesterday's best welds** (`YesterdayWelds`): a `SectionHeading` with the puzzle number on the right, and a `LIST_CARD` with mini tiles, the best word in bold and "You: …" in `text-muted`.
 
 ### Layout
 - **Phones and short screens:** the `compact:` variant (touch phones up to 767px wide, or any window under 720px tall). While you type, the phone keyboard covers the bottom half, so the playing screen moves to the top and tightens: hero tiles drop to `size-tile` (and a smaller stamp), gaps shrink, the "Points" label hides and the top bar gets smaller.
 - **The page never scrolls.** `AppShell`'s outer box is exactly the visible height (`h-[var(--vvh,100dvh)]`, `overflow-hidden`), kept in step with the phone keyboard by `useVisualViewportHeight`. The top bar is `shrink-0`; `<main>` scrolls inside itself if a screen is taller (long game-over screens, the waiting room), so the bar stays put.
 - **Top bar:** full width, `h-16`, a 2px ink line under it (`border-b-2 border-foreground`). The wordmark "Weld" in the serif with **W** and **d** in `text-accent` (start and end letters, welded into one word); on the right a stats icon and the sun/moon switch (`ICON_BUTTON`s). From `md:` up the wordmark is centred on the bar.
-- One centred column below it. `max-w-sm` for text and cards, `max-w-xs` for buttons and lists, `max-w-modal` (520px) for a future dialog.
+- One centred column below it. `max-w-sm` for text and cards, `max-w-xs` for buttons, lists and dialogs. (`max-w-modal`, 520px, is a spare for a bigger dialog.)
 - Text boxes stay at 16px or bigger, or iPhones zoom in when you tap them.
 - **Waiting room:** the QR code is the hero; the typed code (paper tiles) and copy-link button sit in a native `<details>`. The host sees the same Survival / Sprint cards as solo (`ModePicker` with `selected`): paper keys, the chosen one emerald.
 - Check every screen at phone width (~390px), in light and dark mode.
@@ -187,6 +205,8 @@ Animations use `motion/react` or CSS transitions. They are skipped (or reduced t
 | Tile matched | Emerald fill + `scale-105`, `duration-200 ease-snap` | `LetterTile` |
 | Countdown number | Spring (`stiffness: 420, damping: 22`), from 1.6× and −14° | `StartCountdown` |
 | New best / high score | Spring (`stiffness: 400, damping: 15`); the sticker lands with a twist to −3° | `GameOver` |
+| Dialog opens | Scale 0.95 → 1 and fade, `200ms ease-snap`; the backdrop fades in. Reduce motion: fade only | `.dialog-pop` in `globals.css` |
+| Daily target boxes | Fill emerald as you type, `duration-100` | `DailyPlayingScreen` |
 | Wrong answer | Horizontal shake | `SHAKE_X` / `SHAKE_DURATION` in `src/components/shake.ts` |
 | CSS transitions | `ease-snap` + `duration-150` | Hovers and small changes |
 

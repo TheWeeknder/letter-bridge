@@ -34,10 +34,14 @@ export interface LetterPairProps {
   matched?: { start: boolean; end: boolean }; // which tiles the typed word already matches (turn emerald)
 }
 
-/** The two tile sizes (and how big their stamp shadow is): "hero" while playing, "small" for examples. */
+/**
+ * The tile sizes (and how big their stamp shadow is): "hero" while playing,
+ * "small" for examples, "mini" for a pair in a list (the Daily Weld's results).
+ */
 const TILE_SIZES = {
   hero: "size-hero-tile text-7xl shadow-stamp-lg compact:size-tile compact:text-5xl compact:shadow-stamp",
   small: "size-tile text-tile shadow-stamp",
+  mini: "size-9 text-xl shadow-stamp-sm",
 } as const;
 
 /**

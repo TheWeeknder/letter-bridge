@@ -6,11 +6,11 @@ A fast word game. You get a **start letter** and an **end letter**, and you have
    A   …   e        ->   "astute" ✓   "able" ✓   "aeioue" ✗ (not a word)
 ```
 
-Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" = 11) and brings a new pair of letters, so longer words are worth more. There are two modes: **Streak** (a timer per word, one mistake ends it) and **Sprint** (1 minute, as many words as you can). The game works in any modern browser and can be installed on a phone like an app.
+Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" = 11) and brings a new pair of letters, so longer words are worth more. There are two modes: **Streak** (a timer per word, one mistake ends it) and **Sprint** (1 minute, as many words as you can). Every day there's also the **Daily Weld**: the same 7 pairs for everyone, one word each, chasing the longest word for every pair. The game works in any modern browser and can be installed on a phone like an app.
 
 ## How to play
 
-The landing page has two buttons: **Play solo** and **Play with friends**.
+The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and two buttons: **Play solo** and **Play with friends**.
 
 1. Choose **Play solo**, then pick **Relaxed** (no timer) or **Timed**, which opens the two timed modes, **Survival** and **Sprint** (see below).
 2. A quick **3 · 2 · 1** countdown gives you a moment to get ready (in multiplayer everyone's ends at the same moment). The letters and the clock appear when it's over.
@@ -30,7 +30,31 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 
-**Your stats.** The chart icon in the top bar (or "See your stats" after a game) opens **/stats**: games played, your current and best **day streak** (days in a row with at least one solo game), pairs skipped, most words in a game, and a "Words per game" bar chart, with tabs for All, Normal, 10s, 5s, 3s and Sprint. It counts solo games only and lives in your browser, like the high scores.
+**Your stats.** The chart icon in the top bar (or "See your stats" after a game) opens **/stats**: games played, your current and best **day streak** (days in a row with at least one solo game), pairs skipped, most words in a game, and a "Words per game" bar chart, with tabs for All, Normal, 10s, 5s, 3s and Sprint. It counts solo games only and lives in your browser, like the high scores. The last tab, **Daily**, has the Daily Weld's own numbers (see below); daily runs don't count in "All".
+
+### The Daily Weld
+
+One puzzle a day (**/daily**), the same for everyone: the pairs come from the date, so every player on every device gets the same ones. It changes at midnight on your device. Puzzle #1 was on 10 December 2026.
+
+- **7 pairs, easy → hard.** Type **one** word for each pair. Longer words score more (one point per letter, as everywhere).
+- **Each pair has a target length:** how long its best common word is (capped at 9 letters; names like "slovenia" never count as the best word, though you can still type them). While you play, a row of boxes under the letters fills as you type, so you can see how close you are. Each pair is rated with a square:
+  - 🟩 hit the target (a "perfect weld")
+  - 🟨 at least 70% of it
+  - ⬜ any other valid word
+  - ⬛ skipped, or not reached in time
+- **2 minutes for all 7**, plus **1 skip** (a skipped pair scores 0). Mistakes never end the run; the box shakes and you try again, but the clock keeps running.
+- **Only your first run of the day counts.** Before it starts, a small pop-up shows the rules, and **Start** begins the 3 · 2 · 1. That first result is saved: it decides your **day streak** and your share card.
+- **After it:**
+  - **Share result** copies a spoiler-free card (no letters or words), or opens the share sheet on a phone:
+    ```
+    Weld #42 · 58 pts
+    🟩🟨🟩⬜🟩🟨🟩
+    https://…/daily
+    ```
+  - **Practice** replays the same pairs as often as you like. Only your best practice score is kept, and it never changes your result or streak.
+  - a countdown to the next puzzle, and **How it works** to see the rules again
+- **The next day**, "Yesterday's best welds" shows the longest word for each of yesterday's pairs, next to what you typed.
+- The **Daily** tab on the Stats page shows days played, your current and best day streak, perfect days (all 7 🟩), your best score and how many 🟩 each day got.
 
 ### Playing with friends
 
@@ -128,7 +152,7 @@ Answers are checked against about 243k words in [data/dictionary.txt](data/dicti
 - `extra-words.txt`: words you add by hand, like "nile"
 - `wiktionary-additions.txt`: about 35k slang and newer words from Wiktionary, like "jit" and "rizz", filtered to words people actually use (`npm run dict:fetch-wiktionary`)
 
-The pipeline: **sources → clean and merge (`dict:build`) → `dictionary.txt` → the game loads it into a lookup set**. Only `dictionary.txt` is sent to the browser; the sources stay private.
+The pipeline: **sources → clean and merge (`dict:build`) → `dictionary.txt` → the game loads it into a lookup set**. Of the dictionary files, only `dictionary.txt` is sent to the browser. The one exception among the sources is `proper-nouns.txt`, which the Daily Weld downloads so names never become a target or a revealed best word (an explicit allow-list in `scripts/copy-data.mjs`). The other sources stay private.
 
 To make a word count, add it to [data/sources/extra-words.txt](data/sources/extra-words.txt) and restart `npm run dev` (it rebuilds the dictionary automatically). To refresh the SCOWL words, run `npm run dict:fetch`, then `npm run dict:build`. For sources, licenses and more maintenance tips, see [data/SOURCES.md](data/SOURCES.md).
 
@@ -140,7 +164,7 @@ The whole dictionary is downloaded once, and every check happens in your browser
 
 ```
 data/                  dictionary.txt (built) + common-10k.txt + SOURCES.md
-  sources/             the lists dictionary.txt is built from (never served)
+  sources/             the lists dictionary.txt is built from (not served, except proper-nouns.txt for the daily)
 scripts/               helper commands: copy lists to public/, stats, dict:fetch, ...
 src/
   lib/game/            THE GAME RULES. Plain TypeScript, no React, no browser.
@@ -148,20 +172,23 @@ src/
     modes.ts             the two modes (Streak, Sprint) and the rules that differ between them
     scoring.ts           points: one per letter of every accepted word
     stats.ts             the Stats page's totals: games played, day streaks, skips, words-per-game chart
+    daily.ts             the Daily Weld's puzzle: the day's 7 pairs, targets, best words, squares, share text
+    dailyReducer.ts      one daily run's state machine (7 fixed pairs, one clock, a Skip, mistakes only warn)
+    dailyBook.ts         remembering the daily: only the first run counts, best practice, the Daily tab's totals
     wordLists.ts         turn .txt files into a dictionary + letter-pair index
     letterPicker.ts      deal letter pairs from a shuffled deck (no quick repeats)
     validator.ts         accept or reject an answer, and say why
     gameReducer.ts       the game's state machine (setup -> playing -> over)
     random.ts            seeded random numbers: same seed = same letter pairs
-    timer.ts             countdown math
+    timer.ts             countdown math (and the "05:12:09" until tomorrow's puzzle)
   lib/multiplayer/     ROOM RULES, also plain TypeScript (shared with the room server)
     room.ts              the room's state machine (lobby, answers, timeouts, results, play again)
     protocol.ts          the messages the browser and room server exchange
-  lib/browser/         download the word lists in the browser (once, cached)
+  lib/browser/         the browser side: download the word lists (once, cached), localStorage, today's date
   lib/node/            read the same lists from disk (for tests and scripts)
-  hooks/               React glue: useGame, useCountdown, useWordData, useHighScores, useStats, useRoom
-  components/          what you see: letters, timer bar, answer box, game over, room lobby
-  app/                 Next.js pages: / (landing), /solo, /stats, /friends, /room/<code>; plus icons and manifest
+  hooks/               React glue: useGame, useDaily, useCountdown, useWordData, useHighScores, useStats, useDailyBook, useToday, useRoom
+  components/          what you see: letters, timer bar, answer box, game over, the daily, room lobby
+  app/                 Next.js pages: / (landing), /solo, /daily, /stats, /friends, /room/<code>; plus icons and manifest
 party/                 the multiplayer room server (Cloudflare Durable Object via PartyServer)
 tests/                 Vitest unit tests (lib/game and lib/multiplayer)
 ```
@@ -189,11 +216,11 @@ There's no database and no accounts. Everything the game needs is either static 
 ### Caching and storage
 
 - **Pages: prerendered and cached at the edge.** `cacheComponents` is on in `next.config.ts`, so Next.js prerenders each page at build time into a static "shell" (Partial Prerendering) that Vercel serves straight from its CDN. `partialPrefetching` makes links download that shell ahead of time, so moving between screens is instant. Pages you've visited are kept alive (hidden, not thrown away), so going back is instant too.
-- **Word lists: downloaded once, kept in memory.** The two lists (`dictionary.txt` and `common-10k.txt`) are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads both in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy.
+- **Word lists: downloaded once, kept in memory.** The two lists (`dictionary.txt` and `common-10k.txt`) are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads both in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy. The Daily Weld also downloads the small names list (`proper-nouns.txt`), the same way; other screens never ask for it.
 - **Fonts: self-hosted.** `next/font` downloads the fonts at build time and serves them from our own site, so there are no requests to Google.
 - **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary is bundled into the server and built once per room server (`party/words.ts`).
 - **On the player's device:**
-  - `localStorage` keeps the high score boards, your stats and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
+  - `localStorage` keeps the high score boards, your stats, your Daily Weld results (the last 14 days in full, plus running totals) and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
   - `sessionStorage` keeps a secret per-tab token that proves a seat is yours when you reconnect to a room.
 
 ## License

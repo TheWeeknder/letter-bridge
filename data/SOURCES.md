@@ -7,7 +7,7 @@ data/sources/*.txt  ->  npm run dict:build  ->  data/dictionary.txt  ->  the gam
    (raw lists)          (clean + merge)          (built, committed)
 ```
 
-- **Sources** (`data/sources/`): the raw lists. They are never sent to the browser.
+- **Sources** (`data/sources/`): the raw lists. They are not sent to the browser, with one exception: `proper-nouns.txt` is also copied to `public/data/`, because the Daily Weld uses it to keep names out of its targets (an allow-list in `scripts/copy-data.mjs`).
 - **Build** (`npm run dict:build`, `scripts/build-dictionary.ts`): every word is lowercased, kept only if it is 3+ letters of a–z, and de-duplicated; then everything is merged and sorted. Each source's `#` notes (licenses, copyright) are copied into the header of the built file. It runs automatically before `npm run dev`, `npm run build`, `npm run party:dev` and `npm run party:deploy`.
 - **Built dictionary** (`data/dictionary.txt`): the only dictionary the browser, the tests and the room server load. A test fails if it's out of date with the sources ("run npm run dict:build").
 

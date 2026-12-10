@@ -135,6 +135,51 @@ export const HIGH_SCORE_LIMIT = 5;
  */
 export const STATS_WORD_BUCKETS: readonly number[] = [0, 1, 3, 6, 10, 15];
 
+// --- The Daily Weld (one puzzle a day, the same for everyone; see daily.ts) ---
+
+/**
+ * The difficulty of each pair in the daily ladder, in order. Its length is
+ * how many pairs the daily has (7). Always easy -> hard, so the ladder ramps up.
+ */
+export const DAILY_TIER_PLAN: readonly ("easy" | "medium" | "hard")[] = [
+  "easy",
+  "easy",
+  "medium",
+  "medium",
+  "medium",
+  "hard",
+  "hard",
+];
+
+/**
+ * The longest a daily pair's TARGET can be. A pair's target is the length of
+ * its longest common word, but some are huge ("confidentiality", 15), which
+ * nobody finds against the clock. So targets stop at this many letters.
+ */
+export const DAILY_MAX_TARGET = 9;
+
+/** How long the daily's ONE clock runs, for the whole ladder, in seconds. */
+export const DAILY_SECONDS = 120;
+
+/** How many pairs you may skip in the daily (a skipped pair scores 0). */
+export const DAILY_SKIPS = 1;
+
+/**
+ * A daily word is "close" (🟨) if it's at least this fraction of the pair's
+ * best length. 0.7 with a best of 10 letters: 7 letters or more is close.
+ */
+export const DAILY_CLOSE_FRACTION = 0.7;
+
+/** The day of Daily Weld #1 ("YYYY-MM-DD"). Each day after adds 1. */
+export const DAILY_FIRST_DAY = "2026-12-10";
+
+/**
+ * How many days of Daily Weld results are kept in full (the pairs, your
+ * words, your best practice score). Older days only live on in the running
+ * totals (streak, perfect days…), so the saved data never grows past this.
+ */
+export const DAILY_HISTORY_DAYS = 14;
+
 /** How many example words to show on the game-over screen. */
 export const EXAMPLE_WORD_COUNT = 2;
 
@@ -161,7 +206,10 @@ export const DICTIONARY_SOURCE_FILES = [
   "wiktionary-additions.txt",
 ] as const;
 
-/** The folder (inside data/) the source lists live in. Never sent to the browser. */
+/**
+ * The folder (inside data/) the source lists live in. Not sent to the browser,
+ * except PROPER_NOUNS_FILE (for the Daily Weld; see scripts/copy-data.mjs).
+ */
 export const DICTIONARY_SOURCE_DIR = "sources";
 
 /**
@@ -173,9 +221,18 @@ export const DICTIONARY_FILE = "dictionary.txt";
 /** The COMMON words, used to pick fair letter pairs and example words. */
 export const GENERATION_LIST_FILE = "common-10k.txt";
 
+/**
+ * The names list (one of the sources above). It's the only source the browser
+ * also downloads: the Daily Weld uses it to keep names ("slovenia",
+ * "bangladesh") out of its targets and revealed best words. Typing a name is
+ * still a valid answer; it just never becomes the word to beat.
+ */
+export const PROPER_NOUNS_FILE = "proper-nouns.txt";
+
 // WHERE these files live:
 //   - the browser downloads DICTIONARY_FILE and GENERATION_LIST_FILE from
-//     /data/<file> (copied to /public/data; the sources/ folder is NOT copied)
+//     /data/<file> (copied to /public/data; of the sources/ folder only
+//     PROPER_NOUNS_FILE is copied, for the Daily Weld)
 //   - Node (tests, scripts) reads them from  data/<file>  on disk
 //   - the room server bundles them (party/words.ts)
 // Keeping just the NAMES here means every place uses the same files.

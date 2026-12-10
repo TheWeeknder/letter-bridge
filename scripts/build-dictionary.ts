@@ -5,7 +5,8 @@
 //
 // WHY build one file ahead of time: the game, the tests and the room server
 // all load this ONE file instead of merging several lists every time. The
-// source lists stay in data/sources/, which is never sent to the browser.
+// source lists stay in data/sources/, which isn't sent to the browser (except
+// proper-nouns.txt, which the Daily Weld downloads; see scripts/copy-data.mjs).
 // The merging rules live in buildDictionaryText() (src/lib/game/wordLists.ts).
 // =============================================================================
 

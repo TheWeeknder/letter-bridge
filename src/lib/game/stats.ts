@@ -122,16 +122,28 @@ export function skippedPairs(state: { pairsShown: number; usedWords: readonly st
   return Math.max(0, state.pairsShown - state.usedWords.length);
 }
 
+/** The part of a summary that tracks a day streak (the Daily Weld uses it too). */
+export interface DayStreak {
+  lastDay: string | null; // the last day played, "YYYY-MM-DD"
+  currentStreak: number; // days in a row, up to lastDay
+}
+
+/**
+ * The streak after playing on `day`. Same day as last time: no change. The
+ * day after: one more. Anything else: a fresh streak of 1. (A day BEFORE
+ * lastDay, which only happens if the device's clock jumped back, leaves the
+ * streak alone.)
+ */
+export function nextStreak(streak: DayStreak, day: string): DayStreak {
+  const { lastDay, currentStreak } = streak;
+  if (lastDay !== null && day <= lastDay) return { lastDay, currentStreak };
+  const continues = lastDay !== null && previousDay(day) === lastDay;
+  return { lastDay: day, currentStreak: continues ? currentStreak + 1 : 1 };
+}
+
 /** One tab's totals with a game added (a NEW object; the old one is untouched). */
 function addGame(stats: ModeStats, game: FinishedGame): ModeStats {
-  // The day streak. Same day as last time: no change. The day after: one
-  // more. Anything else: a fresh streak of 1. (A day BEFORE lastDay, which
-  // only happens if the device's clock jumped back, leaves the streak alone.)
-  let { currentStreak, lastDay } = stats;
-  if (lastDay === null || game.day > lastDay) {
-    currentStreak = lastDay !== null && previousDay(game.day) === lastDay ? currentStreak + 1 : 1;
-    lastDay = game.day;
-  }
+  const { currentStreak, lastDay } = nextStreak(stats, game.day);
 
   return {
     played: stats.played + 1,
@@ -157,7 +169,7 @@ export function recordGame(book: StatsBook, game: FinishedGame): StatsBook {
  * The streak to show today. If you last played today or yesterday the streak
  * is still alive (you can keep it going today). Older than that, it's over: 0.
  */
-export function streakFor(stats: ModeStats, today: string): number {
+export function streakFor(stats: DayStreak, today: string): number {
   if (stats.lastDay === today || stats.lastDay === previousDay(today)) return stats.currentStreak;
   return 0;
 }

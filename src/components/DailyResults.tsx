@@ -1,0 +1,75 @@
+// =============================================================================
+// DailyResults — a finished Daily Weld run: the points, one square per pair
+// and, for every pair, its letters, your word (or "skipped" / "not reached")
+// against the target length.
+//
+// Used for the official result (straight after playing, or loaded from this
+// device when you come back later) AND for practice runs. The parent passes
+// the title, a line underneath, the buttons (`actions`, right under the
+// squares so they're on screen without scrolling) and anything to show
+// after the list (`children`: yesterday's words, the way back).
+// =============================================================================
+
+import type { ReactNode } from "react";
+import { type DailyRun, dailyPoints, dailyRatings, perfectCount } from "@/lib/game/daily";
+import { displayEnd, displayStart } from "@/lib/game/display";
+import type { LetterPair } from "@/lib/game/types";
+import { LetterTile } from "./LetterPair";
+import { RATING_LABELS, RatingRow, RatingSquare } from "./RatingSquare";
+import { LIST_CARD, ScreenHeader } from "./ui";
+
+export interface DailyResultsProps {
+  title: string; // "Daily Weld #42" or "Practice"
+  subtitle: ReactNode;
+  pairs: LetterPair[];
+  run: DailyRun;
+  skipped: number[]; // which pairs were skipped (the other empty ones weren't reached)
+  note?: ReactNode; // a line under the squares (streak, best practice…)
+  actions: ReactNode; // the buttons, under the squares
+  children?: ReactNode; // after the list
+}
+
+export function DailyResults({ title, subtitle, pairs, run, skipped, note, actions, children }: DailyResultsProps) {
+  const ratings = dailyRatings(run);
+  const points = dailyPoints(run);
+
+  return (
+    <section className="flex w-full flex-col items-center gap-8 text-center">
+      <ScreenHeader title={title} subtitle={subtitle} />
+      <div className="flex flex-col items-center gap-3">
+        <div className="font-display text-8xl leading-none font-bold tabular-nums">{points}</div>
+        <div className="text-sm font-semibold">
+          {points === 1 ? "point" : "points"} · {perfectCount(run)} of {pairs.length} perfect
+        </div>
+        <RatingRow ratings={ratings} />
+        {note && <div className="text-sm font-semibold">{note}</div>}
+      </div>
+
+      <div className="flex w-full flex-col items-center gap-3">{actions}</div>
+
+      <ol className={`${LIST_CARD} w-full`}>
+        {pairs.map((pair, i) => {
+          const word = run.words[i] ?? null;
+          return (
+            <li key={`${pair.start}${pair.end}`} className="flex items-center gap-3 px-4 py-3">
+              <span className="flex gap-1" aria-label={`${displayStart(pair)} to ${displayEnd(pair)}`}>
+                <LetterTile letter={displayStart(pair)} size="mini" />
+                <LetterTile letter={displayEnd(pair)} size="mini" />
+              </span>
+              <span className={`min-w-0 flex-1 truncate text-left font-sans font-semibold ${word ? "" : "text-muted"}`}>
+                {word ?? (skipped.includes(i) ? "skipped" : "not reached")}
+              </span>
+              <span className="text-sm font-semibold tabular-nums">
+                {word?.length ?? 0}/{run.targets[i]}
+                <span className="sr-only"> letters, {RATING_LABELS[ratings[i]]}</span>
+              </span>
+              <RatingSquare rating={ratings[i]} />
+            </li>
+          );
+        })}
+      </ol>
+
+      {children}
+    </section>
+  );
+}

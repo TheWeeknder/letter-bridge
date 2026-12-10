@@ -136,6 +136,9 @@
   --color-danger: var(--danger);
   /* Amber text for notices ("Connection lost…"): text-warning-text. */
   --color-warning-text: var(--warning-text);
+  /* Amber fill for the Daily Weld's "close" square (🟨). Same in both themes,
+     like emerald; it always sits inside an ink outline. */
+  --color-near: oklch(82.8% 0.189 84.429); /* amber-400 */
 
   /* Fonts (both loaded in layout.tsx).
      `font-sans`    = Atkinson Hyperlegible Next: body text and letters
@@ -200,4 +203,30 @@ body {
   color: var(--foreground);
   /* No font-family here on purpose: <body> uses Tailwind's `font-sans`
      (set in layout.tsx). A hard-coded Arial here used to override it. */
+}
+
+/* --- Dialogs (components/Dialog.tsx) ------------------------------------------
+   A dialog pops in (a quick scale up with ease-snap's small overshoot) while
+   the page behind it dims. With "reduce motion" it only fades. */
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+.dialog-pop[open] {
+  animation: dialog-pop 200ms var(--ease-snap);
+}
+.dialog-pop[open]::backdrop {
+  animation: dialog-fade 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-pop[open] {
+    animation-name: dialog-fade;
+  }
 }
