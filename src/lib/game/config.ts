@@ -153,11 +153,44 @@ export const DAILY_TIER_PLAN: readonly ("easy" | "medium" | "hard")[] = [
 
 /**
  * The longest a daily pair's (hidden) TARGET can be. A pair's target is the
- * average length of its common words, which for some pairs is 8–10 letters,
- * too long to find in the ~15 seconds each pair gets. So targets stop at
- * this many letters; "close" (🟨, DAILY_CLOSE_FRACTION) then starts at 5.
+ * average length of its common words: 4 to 10 letters across all pairs.
+ * This cap only trims the rare 10s. A long average is fair: it means most of
+ * that pair's words are long (about 57% of a pair's common words reach its
+ * target, long pairs included). At 9, "close" (🟨) starts at 7 letters.
+ * (It used to be 7, which folded every long pair into 7: 96% of targets were
+ * 5–7 letters and every day felt the same.)
  */
-export const DAILY_MAX_TARGET = 7;
+export const DAILY_MAX_TARGET = 9;
+
+/** A "short" daily pair: its target is at most this many letters. */
+export const DAILY_SHORT_TARGET = 5;
+
+/** A "long" daily pair: its target is at least this many letters. */
+export const DAILY_LONG_TARGET = 8;
+
+/**
+ * THE DAY'S SHAPE, so days don't all feel alike. Each day draws one (from
+ * its seed, so it's the same for everyone; `weight` = how often, out of the
+ * total), then picks its pairs to match:
+ *   long / short  how many pairs must be long (target >= DAILY_LONG_TARGET)
+ *                 or short (target <= DAILY_SHORT_TARGET)
+ *   rest          the other pairs: "any" length, or "mid" (in between)
+ * So EVERY day has at least one short pair and one long pair; a "long" day
+ * leans long and a "quick" day leans short. Long pairs come from the easy
+ * and medium slots (that's where pairs with many long words are), short ones
+ * from medium and hard. Changing this changes every day's pairs.
+ */
+export const DAILY_SHAPES: readonly {
+  name: "balanced" | "long" | "quick";
+  weight: number;
+  long: number;
+  short: number;
+  rest: "any" | "mid";
+}[] = [
+  { name: "balanced", weight: 2, long: 1, short: 1, rest: "any" },
+  { name: "long", weight: 1, long: 3, short: 1, rest: "mid" },
+  { name: "quick", weight: 1, long: 1, short: 3, rest: "mid" },
+];
 
 /** How long the daily's ONE clock runs, for the whole ladder, in seconds. */
 export const DAILY_SECONDS = 120;
@@ -167,7 +200,7 @@ export const DAILY_SKIPS = 1;
 
 /**
  * A daily word is "close" (🟨) if it's at least this fraction of the pair's
- * target (rounded up). 0.7 with a target of 7 letters: 5 letters or more is close.
+ * target (rounded up). 0.7 with a target of 9 letters: 7 letters or more is close.
  */
 export const DAILY_CLOSE_FRACTION = 0.7;
 

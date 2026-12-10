@@ -6,8 +6,13 @@
 // You type ONE word per pair, against one clock for the whole ladder. Longer
 // words score more (one point per letter, as everywhere). Every pair has a
 // HIDDEN TARGET: the AVERAGE length of its common words, rounded to a whole
-// number and capped at DAILY_MAX_TARGET letters. Players don't see it while
-// they play; the results screen reveals it. Reaching it is a "perfect weld"
+// number and capped at DAILY_MAX_TARGET (9) letters. Players don't see it
+// while they play; the results screen reveals it.
+//
+// THE DAY'S SHAPE (DAILY_SHAPES): so days don't all feel alike, each day is
+// "balanced", "long" or "quick", and its pairs are picked to match. Every day
+// has at least one short pair (target 5 or less) and one long pair (8 or
+// more); a long day has three long pairs, a quick day three short ones. Reaching it is a "perfect weld"
 // (🟩), getting close is 🟨, any other valid word is ⬜, and a skipped or
 // unreached pair is ⬛. Those squares make the spoiler-free share
 // card ("Weld #42 · 58 pts / 🟩🟨🟩⬜🟩🟨🟩").
@@ -26,7 +31,15 @@
 // Keeping them here, pure, means they're easy to test.
 // =============================================================================
 
-import { DAILY_CLOSE_FRACTION, DAILY_FIRST_DAY, DAILY_MAX_TARGET, DAILY_TIER_PLAN } from "./config";
+import {
+  DAILY_CLOSE_FRACTION,
+  DAILY_FIRST_DAY,
+  DAILY_LONG_TARGET,
+  DAILY_MAX_TARGET,
+  DAILY_SHAPES,
+  DAILY_SHORT_TARGET,
+  DAILY_TIER_PLAN,
+} from "./config";
 import { samePair, shuffled } from "./letterPicker";
 import { pairKey } from "./pairIndex";
 import { createRng } from "./random";
@@ -73,19 +86,64 @@ export function dailySeed(day: string): string {
 
 // --- The pairs ----------------------------------------------------------------
 
+/** How long a slot's pair should be: short, mid (in between), long, or any length. */
+export type DailyBand = "short" | "mid" | "long" | "any";
+
+/** The name of a day's shape (see DAILY_SHAPES in config.ts). */
+export type DailyShapeName = (typeof DAILY_SHAPES)[number]["name"];
+
+/** Does a pair with this target fit the band? */
+export function fitsBand(target: number, band: DailyBand): boolean {
+  if (target <= 0) return false;
+  if (band === "short") return target <= DAILY_SHORT_TARGET;
+  if (band === "long") return target >= DAILY_LONG_TARGET;
+  if (band === "mid") return target > DAILY_SHORT_TARGET && target < DAILY_LONG_TARGET;
+  return true;
+}
+
 /**
- * The day's pairs, easiest first. For each tier in DAILY_TIER_PLAN we take
- * the next pair from that tier, shuffled with the day's seed (so it's the
- * same for everyone), never the same pair twice. Then the pairs are put in
+ * The day's shape and one band per slot of DAILY_TIER_PLAN, from the day's
+ * seed (the same for everyone). Long bands go to random easy or medium
+ * slots, short bands to random medium or hard slots (that's where such pairs
+ * are), and every other slot gets the shape's `rest` band.
+ */
+export function dailyShape(day: string): { name: DailyShapeName; bands: DailyBand[] } {
+  const rng = createRng(`${dailySeed(day)}|shape`);
+  const total = DAILY_SHAPES.reduce((sum, shape) => sum + shape.weight, 0);
+  let roll = rng() * total;
+  const shape = DAILY_SHAPES.find((s) => (roll -= s.weight) < 0) ?? DAILY_SHAPES[0];
+
+  const slots = DAILY_TIER_PLAN.map((_, i) => i);
+  const longSlots = shuffled(
+    slots.filter((i) => DAILY_TIER_PLAN[i] !== "hard"),
+    rng,
+  ).slice(0, shape.long);
+  const shortSlots = shuffled(
+    slots.filter((i) => DAILY_TIER_PLAN[i] !== "easy" && !longSlots.includes(i)),
+    rng,
+  ).slice(0, shape.short);
+  const bands = slots.map((i): DailyBand =>
+    longSlots.includes(i) ? "long" : shortSlots.includes(i) ? "short" : shape.rest,
+  );
+  return { name: shape.name, bands };
+}
+
+/**
+ * The day's pairs, easiest first. For each slot of DAILY_TIER_PLAN we take a
+ * pair from that tier, shuffled with the day's seed (so it's the same for
+ * everyone), never the same pair twice: the first one whose target fits the
+ * slot's band from the day's shape (dailyShape). Then the pairs are put in
  * order of easiness (each tier list is already sorted easiest first, and
  * easy < medium < hard), so the ladder always ramps up.
  *
  * A pair whose common words are ALL names is never picked (it would have no
- * target). If a tier runs out (only with tiny test word lists), the pair
- * comes from all the other eligible pairs instead.
+ * target). If no pair in the tier fits the band, any unused pair from the
+ * tier is taken; if the tier runs out (both only with tiny test word lists),
+ * the pair comes from all the other eligible pairs instead.
  */
 export function dailyPairs(words: DailySource, day: string, names: ReadonlySet<string> = NO_NAMES): LetterPair[] {
   const seed = dailySeed(day);
+  const { bands } = dailyShape(day);
   const decks = {
     easy: shuffled(words.pairTiers.easy, createRng(`${seed}|easy`)),
     medium: shuffled(words.pairTiers.medium, createRng(`${seed}|medium`)),
@@ -96,10 +154,11 @@ export function dailyPairs(words: DailySource, day: string, names: ReadonlySet<s
   const picked: LetterPair[] = [];
   const isNew = (pair: LetterPair) =>
     !picked.some((p) => samePair(p, pair)) && bestWord(words, pair, names) !== null;
-  for (const tier of DAILY_TIER_PLAN) {
-    const pair = decks[tier].find(isNew) ?? spare.find(isNew);
+  DAILY_TIER_PLAN.forEach((tier, slot) => {
+    const fits = (pair: LetterPair) => isNew(pair) && fitsBand(targetLength(words, pair, names), bands[slot]);
+    const pair = decks[tier].find(fits) ?? decks[tier].find(isNew) ?? spare.find(isNew);
     if (pair) picked.push(pair);
-  }
+  });
 
   // Easiest first: the position in easy + medium + hard (each sorted easiest first).
   const easiness = [...words.pairTiers.easy, ...words.pairTiers.medium, ...words.pairTiers.hard];
@@ -154,8 +213,9 @@ export interface DailyPuzzle {
   day: string; // "YYYY-MM-DD"
   number: number; // "Weld #42"
   pairs: LetterPair[]; // easiest first
-  targets: number[]; // the hidden target for each pair (its average word length, max 7)
+  targets: number[]; // the hidden target for each pair (its average word length, max 9)
   best: string[]; // the best word for each pair (only revealed the next day)
+  shape: DailyShapeName; // "balanced", "long" or "quick" (see DAILY_SHAPES)
 }
 
 /** The day's whole puzzle: its number, pairs, targets and best words (never names). */
@@ -168,6 +228,7 @@ export function dailyPuzzle(words: DailySource, day: string, names: ReadonlySet<
     targets: pairs.map((pair) => targetLength(words, pair, names)),
     // dailyPairs only picks pairs that have a best word, so "" never shows.
     best: pairs.map((pair) => bestWord(words, pair, names) ?? ""),
+    shape: dailyShape(day).name,
   };
 }
 

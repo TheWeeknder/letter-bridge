@@ -3,15 +3,27 @@
 // length of its common words, max 7) and best word, the squares (🟩 🟨 ⬜ ⬛),
 // points, the puzzle number and the spoiler-free share text. Names
 // ("slovenia") never count towards a target or become a revealed best word.
+// Each day's shape ("balanced", "long", "quick") decides how many short and
+// long pairs it gets: every day has at least one of each.
 import { describe, expect, it } from "vitest";
-import { DAILY_CLOSE_FRACTION, DAILY_FIRST_DAY, DAILY_MAX_TARGET, DAILY_TIER_PLAN } from "@/lib/game/config";
+import {
+  DAILY_CLOSE_FRACTION,
+  DAILY_FIRST_DAY,
+  DAILY_LONG_TARGET,
+  DAILY_MAX_TARGET,
+  DAILY_SHAPES,
+  DAILY_SHORT_TARGET,
+  DAILY_TIER_PLAN,
+} from "@/lib/game/config";
 import {
   bestWord,
   dailyPairs,
   dailyPoints,
   dailyPuzzle,
   dailyRatings,
+  dailyShape,
   daysBetween,
+  fitsBand,
   perfectCount,
   puzzleNumber,
   rateWord,
@@ -62,6 +74,68 @@ describe("dailyPairs", () => {
   });
 });
 
+/** Every day of a year from DAILY_FIRST_DAY, with its puzzle. */
+const YEAR = Array.from({ length: 365 }, (_, d) => {
+  const day = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
+  return dailyPuzzle(words, day, names);
+});
+
+describe("the day's shape", () => {
+  it("is the same for everyone on the same day, with one band per slot", () => {
+    expect(dailyShape("2026-12-10")).toEqual(dailyShape("2026-12-10"));
+    expect(dailyShape("2026-12-10").bands).toHaveLength(DAILY_TIER_PLAN.length);
+  });
+
+  it("puts long bands only on easy or medium slots, short bands only on medium or hard ones", () => {
+    for (const { day } of YEAR.slice(0, 60)) {
+      dailyShape(day).bands.forEach((band, slot) => {
+        if (band === "long") expect(DAILY_TIER_PLAN[slot]).not.toBe("hard");
+        if (band === "short") expect(DAILY_TIER_PLAN[slot]).not.toBe("easy");
+      });
+    }
+  });
+
+  it("knows which targets fit which band", () => {
+    expect(fitsBand(DAILY_SHORT_TARGET, "short")).toBe(true);
+    expect(fitsBand(DAILY_SHORT_TARGET + 1, "short")).toBe(false);
+    expect(fitsBand(DAILY_LONG_TARGET, "long")).toBe(true);
+    expect(fitsBand(DAILY_LONG_TARGET - 1, "mid")).toBe(true);
+    expect(fitsBand(DAILY_SHORT_TARGET, "mid")).toBe(false);
+    expect(fitsBand(0, "any")).toBe(false); // no target, no pair
+  });
+
+  it("every real day has at least one short pair and one long pair (a year of puzzles)", () => {
+    for (const puzzle of YEAR) {
+      expect(puzzle.targets.some((t) => t <= DAILY_SHORT_TARGET)).toBe(true);
+      expect(puzzle.targets.some((t) => t >= DAILY_LONG_TARGET)).toBe(true);
+    }
+  });
+
+  it("every real day's targets match its shape", () => {
+    for (const puzzle of YEAR) {
+      const shape = DAILY_SHAPES.find((s) => s.name === puzzle.shape)!;
+      const long = puzzle.targets.filter((t) => fitsBand(t, "long")).length;
+      const short = puzzle.targets.filter((t) => fitsBand(t, "short")).length;
+      expect(long).toBeGreaterThanOrEqual(shape.long);
+      expect(short).toBeGreaterThanOrEqual(shape.short);
+      if (shape.rest === "mid") {
+        expect(long).toBe(shape.long); // the rest are in between
+        expect(short).toBe(shape.short);
+      }
+    }
+  });
+
+  it("all three shapes happen, and long days have longer targets than quick days", () => {
+    const total = (shape: string) => {
+      const days = YEAR.filter((p) => p.shape === shape);
+      expect(days.length).toBeGreaterThan(0);
+      return days.reduce((sum, p) => sum + p.targets.reduce((a, b) => a + b, 0), 0) / days.length;
+    };
+    expect(total("balanced")).toBeGreaterThan(0);
+    expect(total("long")).toBeGreaterThan(total("quick"));
+  });
+});
+
 describe("targets and best words", () => {
   it("the best word is the longest common word for the pair", () => {
     for (const pair of dailyPairs(words, "2026-12-10")) {
@@ -88,10 +162,9 @@ describe("targets and best words", () => {
     expect(targetLength({ pairIndex: index }, { start: "c", end: "y" })).toBe(DAILY_MAX_TARGET);
   });
 
-  it("real days: every target is between 3 and DAILY_MAX_TARGET (a month of puzzles)", () => {
-    for (let d = 0; d < 30; d++) {
-      const day = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
-      for (const target of dailyPuzzle(words, day, names).targets) {
+  it("real days: every target is between 3 and DAILY_MAX_TARGET (a year of puzzles)", () => {
+    for (const puzzle of YEAR) {
+      for (const target of puzzle.targets) {
         expect(target).toBeGreaterThanOrEqual(3);
         expect(target).toBeLessThanOrEqual(DAILY_MAX_TARGET);
       }
