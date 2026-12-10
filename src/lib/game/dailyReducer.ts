@@ -11,7 +11,9 @@
 // lists the modes. A small separate reducer keeps both simple.
 //
 // Like gameReducer it's PURE: no clock, no randomness. The hook (useDaily)
-// runs the clock and the 3 · 2 · 1, and passes the pairs in with START.
+// runs the clock and the 3 · 2 · 1, and passes the pairs in with START. The
+// time comes in as `now` (GO, SUBMIT_CORRECT, SKIP), so the reducer can note
+// how long each pair took (`times`, shown as "12s" on the results).
 //
 // Phases:  ready --START--> countdown --GO--> playing --(last pair / TIMEOUT)--> over
 //                                                                     |
@@ -23,7 +25,8 @@
 // runs out, the pairs never reached are filled in with null, so a finished
 // run always has one entry per pair (see dailyRunOf). `skipped` remembers
 // which pairs were skipped, to tell "skipped" from "not reached" (and how
-// many Skips are left: see skipsLeft).
+// many Skips are left: see skipsLeft). `times` has one entry (ms) per pair
+// answered or skipped; the pair the clock ran out on gets none.
 //
 // Actions that don't make sense in the current phase are IGNORED (the same
 // state is returned), e.g. a TIMEOUT a split second after the last answer.
@@ -45,6 +48,8 @@ export interface DailyState {
   averages: number[]; // each pair's average, for the results ("9 · avg 8")
   words: (string | null)[]; // one per pair dealt so far: the word, or null (skipped / never reached)
   skipped: number[]; // the pairs (by position) skipped this run
+  times: number[]; // ms each answered / skipped pair took, in order
+  pairStartedAt: number | null; // when the pair on screen appeared (the `now` of GO or the last answer)
   endedBy: "finished" | "timeout" | null; // why the run is over (null while playing)
   runId: number; // goes up for every new run, so the clock starts again from full
   warning: Warning | null; // the latest mistake (shown under the answer box)
@@ -54,9 +59,9 @@ export interface DailyState {
 /** Everything that can happen in a daily run. */
 export type DailyAction =
   | { type: "START"; day: string; pairs: LetterPair[]; targets: number[]; averages?: number[]; practice: boolean } // -> countdown
-  | { type: "GO" } // the 3 · 2 · 1 is over: -> playing
-  | { type: "SUBMIT_CORRECT"; word: string } // a valid word for the current pair
-  | { type: "SKIP" } // give up on this pair (0 points), if a Skip is left
+  | { type: "GO"; now: number } // the 3 · 2 · 1 is over: -> playing
+  | { type: "SUBMIT_CORRECT"; word: string; now: number } // a valid word for the current pair
+  | { type: "SKIP"; now: number } // give up on this pair (0 points), if a Skip is left
   | { type: "WARN"; warning: Warning } // a mistake: same pair, the clock keeps running
   | { type: "TIMEOUT" } // the clock ran out
   | { type: "RESET" }; // leave the daily (back to "ready")
@@ -71,6 +76,8 @@ export const initialDailyState: DailyState = {
   averages: [],
   words: [],
   skipped: [],
+  times: [],
+  pairStartedAt: null,
   endedBy: null,
   runId: 0,
   warning: null,
@@ -95,17 +102,26 @@ export function acceptedWords(state: DailyState): string[] {
 /** The run as the daily rules see it (for points, squares and the share card). */
 export function dailyRunOf(state: DailyState): DailyRun {
   // Averages only when there's one per pair (they're just for showing).
-  const { averages, targets } = state;
-  return { words: state.words, targets, ...(averages.length === targets.length ? { averages } : {}) };
+  const { averages, targets, times } = state;
+  return {
+    words: state.words,
+    targets,
+    ...(averages.length === targets.length ? { averages } : {}),
+    ...(times.length > 0 ? { times } : {}),
+  };
 }
 
-/** Move on after a pair: record `entry` and end the run if that was the last pair. */
-function advance(state: DailyState, entry: string | null): DailyState {
+/** Move on after a pair: record `entry` and its time, and end the run if that was the last pair. */
+function advance(state: DailyState, entry: string | null, now: number): DailyState {
   const words = [...state.words, entry];
   const finished = words.length >= state.pairs.length;
+  // Whole ms (performance.now() has fractions; the save only keeps whole numbers).
+  const took = state.pairStartedAt === null ? 0 : Math.max(0, Math.round(now - state.pairStartedAt));
   return {
     ...state,
     words,
+    times: [...state.times, took],
+    pairStartedAt: now, // the next pair appears right away
     warning: null, // new pair: the old warning no longer applies
     phase: finished ? "over" : state.phase,
     endedBy: finished ? "finished" : null,
@@ -133,17 +149,17 @@ export function dailyReducer(state: DailyState, action: DailyAction): DailyState
 
     case "GO": {
       if (state.phase !== "countdown") return state;
-      return { ...state, phase: "playing" };
+      return { ...state, phase: "playing", pairStartedAt: action.now };
     }
 
     case "SUBMIT_CORRECT": {
       if (state.phase !== "playing") return state;
-      return advance(state, action.word);
+      return advance(state, action.word, action.now);
     }
 
     case "SKIP": {
       if (state.phase !== "playing" || skipsLeft(state) === 0) return state;
-      return { ...advance(state, null), skipped: [...state.skipped, state.words.length] };
+      return { ...advance(state, null, action.now), skipped: [...state.skipped, state.words.length] };
     }
 
     case "WARN": {

@@ -220,7 +220,6 @@ export function DailyGame() {
               />
             </>
           }
-          perfectShare={board.view && board.view.players > 0 ? board.view.perfectShare : undefined}
         >
           {yesterdayWelds}
           <BackLink />

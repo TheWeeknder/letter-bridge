@@ -30,6 +30,7 @@ import {
   perfectCount,
   puzzleNumber,
   rateWord,
+  pairSeconds,
   shareText,
   shownAverage,
   targetLength,
@@ -284,6 +285,12 @@ describe("a finished run", () => {
   it("shows each pair's average on the results; old runs stored it as the target", () => {
     expect(shownAverage({ words: ["a"], targets: [7], averages: [6] }, 0)).toBe(6);
     expect(shownAverage({ words: ["a"], targets: [6] }, 0)).toBe(6);
+  });
+
+  it("shows each pair's time in whole seconds (at least 1), or nothing", () => {
+    const run = { words: ["a", "b", "c", null], targets: [5, 5, 5, 5], times: [12400, 12600, 200] };
+    expect([0, 1, 2, 3].map((i) => pairSeconds(run, i))).toEqual([12, 13, 1, null]);
+    expect(pairSeconds({ words: ["a"], targets: [5] }, 0)).toBeNull(); // saved before times were kept
   });
 
   it("says 'pt' for a single point and can leave the address out", () => {

@@ -279,6 +279,17 @@ export interface DailyRun {
   words: (string | null)[];
   targets: number[];
   averages?: number[];
+  times?: number[]; // ms each answered / skipped pair took (just for showing; never scores)
+}
+
+/**
+ * How many whole seconds pair i took ("12s" on the results), at least 1, or
+ * null when there's no time for it (not reached, or a run saved before
+ * times were kept).
+ */
+export function pairSeconds(run: DailyRun, i: number): number | null {
+  const ms = run.times?.[i];
+  return ms === undefined ? null : Math.max(1, Math.round(ms / 1000));
 }
 
 /** The average to show next to pair i on the results ("9 · avg 8"). */

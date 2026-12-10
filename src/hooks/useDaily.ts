@@ -46,7 +46,9 @@ export function useDaily(data: WordData | null, names: Set<string> | null, day: 
   // --- The 3 · 2 · 1: send GO when it's over ----------------------------------
   useEffect(() => {
     if (state.phase !== "countdown" || startsAt === null) return;
-    const id = setTimeout(() => dispatch({ type: "GO" }), Math.max(0, startsAt - Date.now()));
+    // `now` from performance.now(), the same steady clock as the countdown,
+    // so the reducer can time each pair.
+    const id = setTimeout(() => dispatch({ type: "GO", now: performance.now() }), Math.max(0, startsAt - Date.now()));
     return () => clearTimeout(id);
   }, [state.phase, startsAt]);
 
@@ -81,7 +83,7 @@ export function useDaily(data: WordData | null, names: Set<string> | null, day: 
     }
     const result = validateAnswer({ input, pair, validation: data.validation, usedWords: acceptedWords(state) });
     if (result.ok) {
-      dispatch({ type: "SUBMIT_CORRECT", word: result.word });
+      dispatch({ type: "SUBMIT_CORRECT", word: result.word, now: performance.now() });
     } else if (result.reason !== "EMPTY") {
       // Every mistake just warns; Enter on an empty box does nothing.
       dispatch({ type: "WARN", warning: { reason: result.reason, word: normalizeWord(input) } });
@@ -90,7 +92,7 @@ export function useDaily(data: WordData | null, names: Set<string> | null, day: 
 
   function skip() {
     if (isTimeUp()) return; // the clock already ran out
-    dispatch({ type: "SKIP" }); // the reducer ignores it with no Skips left
+    dispatch({ type: "SKIP", now: performance.now() }); // the reducer ignores it with no Skips left
   }
 
   // useCallback: the same function every render, so it's safe in effect dependencies.

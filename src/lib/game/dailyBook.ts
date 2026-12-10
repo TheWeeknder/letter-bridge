@@ -164,19 +164,26 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function parseDay(value: unknown): DailyDay | null {
   if (!isRecord(value) || !isRecord(value.official)) return null;
   const { pairs, skipped, bestPractice } = value;
-  const { words, targets, averages } = value.official;
+  const { words, targets, averages, times } = value.official;
   if (!Array.isArray(pairs) || !pairs.every((p) => typeof p === "string" && /^[a-z]{2}$/.test(p))) return null;
   if (!Array.isArray(targets) || !targets.every(isCount) || targets.length !== pairs.length) return null;
   // Averages are optional: runs saved before "beat the average" don't have them.
   if (averages !== undefined && (!Array.isArray(averages) || !averages.every(isCount) || averages.length !== pairs.length))
     return null;
+  // Times are optional too (older saves), at most one per pair.
+  if (times !== undefined && (!Array.isArray(times) || !times.every(isCount) || times.length > pairs.length)) return null;
   if (!Array.isArray(words) || words.length !== pairs.length) return null;
   if (!words.every((w) => w === null || (typeof w === "string" && /^[a-z]+$/.test(w)))) return null;
   if (!Array.isArray(skipped) || !skipped.every((i) => isCount(i) && i < pairs.length)) return null;
   if (bestPractice !== null && !isCount(bestPractice)) return null;
   return {
     pairs: pairs.map((p: string) => ({ start: p[0], end: p[1] })),
-    official: { words: [...words], targets: [...targets], ...(Array.isArray(averages) ? { averages: [...averages] } : {}) },
+    official: {
+      words: [...words],
+      targets: [...targets],
+      ...(Array.isArray(averages) ? { averages: [...averages] } : {}),
+      ...(Array.isArray(times) ? { times: [...times] } : {}),
+    },
     skipped: [...skipped],
     bestPractice,
   };

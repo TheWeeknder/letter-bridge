@@ -119,6 +119,15 @@ describe("saving and loading", () => {
     expect(parseDailyBook(JSON.stringify(broken)).days["2026-12-10"]).toBeUndefined();
   });
 
+  it("keeps each pair's time, and drops a day whose times are broken", () => {
+    const timed: OfficialRun = { pairs, run: { words: ["apple", null], targets: [6, 4], times: [3200] }, skipped: [] };
+    const saved = recordOfficial(emptyDailyBook(), "2026-12-10", timed);
+    expect(parseDailyBook(serializeDailyBook(saved)).days["2026-12-10"].official).toEqual(timed.run);
+    const broken = JSON.parse(serializeDailyBook(saved));
+    broken.days["2026-12-10"].official.times = [1, 2, 3]; // more times than pairs
+    expect(parseDailyBook(JSON.stringify(broken)).days["2026-12-10"]).toBeUndefined();
+  });
+
   it("saves pairs as two letters", () => {
     expect(serializeDailyBook(book)).toContain('"pairs":["ae","ct"]');
   });

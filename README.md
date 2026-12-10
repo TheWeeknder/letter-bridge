@@ -53,7 +53,7 @@ One puzzle a day (**/daily**), the same for everyone: the pairs come from the da
     ```
   - **Practice** replays the same pairs as often as you like. Only your best practice score is kept, and it never changes your result or streak.
   - a countdown to the next puzzle, and **How it works** to see the rules again
-  - **Today's board:** the day's global top 10 (name, squares, points) and your own place, e.g. "You're #42 of 1,203" (your row is highlighted; outside the top 10 it's shown after a "…"). Each pair of your result also says how many players got it perfect ("23% perfect"). See [The global board](#the-global-board).
+  - **Today's board:** the day's global top 10 (name, squares, points) and your own place, e.g. "You're #42 of 1,203" (your row is highlighted; outside the top 10 it's shown after a "…"). Each pair of your result also shows how many seconds it took ("12s"). See [The global board](#the-global-board).
 - **The next day**, "Yesterday's best welds" shows the longest word for each of yesterday's pairs, next to what you typed.
 - The **Daily** tab on the Stats page shows days played, your current and best day streak, perfect days (all 7 🟩), your best score and how many 🟩 each day got.
 - Once you've played, the home page's daily card also shows your place on the board ("#42 of 1,203").

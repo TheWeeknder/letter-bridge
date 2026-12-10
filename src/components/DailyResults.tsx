@@ -11,12 +11,12 @@
 // squares so they're on screen without scrolling) and anything to show
 // after the list (`children`: yesterday's words, the way back).
 //
-// `perfectShare` (official results, once the global board answers) adds how
-// many players got a perfect weld on each pair: "23% perfect".
+// Under each word: how long that pair took ("12s", from the run's `times`).
+// Runs saved before times were kept (and pairs never reached) show none.
 // =============================================================================
 
 import type { ReactNode } from "react";
-import { type DailyRun, dailyPoints, dailyRatings, perfectCount, shownAverage } from "@/lib/game/daily";
+import { type DailyRun, dailyPoints, dailyRatings, pairSeconds, perfectCount, shownAverage } from "@/lib/game/daily";
 import { displayEnd, displayStart } from "@/lib/game/display";
 import type { LetterPair } from "@/lib/game/types";
 import { LetterTile } from "./LetterPair";
@@ -31,7 +31,6 @@ export interface DailyResultsProps {
   skipped: number[]; // which pairs were skipped (the other empty ones weren't reached)
   note?: ReactNode; // a line under the squares (streak, best practice…)
   actions: ReactNode; // the buttons, under the squares
-  perfectShare?: number[]; // % of players with 🟩 per pair (from the global board)
   children?: ReactNode; // after the list
 }
 
@@ -43,7 +42,6 @@ export function DailyResults({
   skipped,
   note,
   actions,
-  perfectShare,
   children,
 }: DailyResultsProps) {
   const ratings = dailyRatings(run);
@@ -76,15 +74,18 @@ export function DailyResults({
                 <span className={`truncate font-sans font-semibold ${word ? "" : "text-muted"}`}>
                   {word ?? (skipped.includes(i) ? "skipped" : "not reached")}
                 </span>
-                {perfectShare && <span className="text-xs text-muted">{perfectShare[i]}% perfect</span>}
+                {pairSeconds(run, i) !== null && (
+                  <span className="text-xs text-muted tabular-nums">{pairSeconds(run, i)}s</span>
+                )}
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {/* Seen: "9 · avg 8". Heard: "9 letters (average 8), perfect". */}
+                {/* Seen: "9 · avg 8". Heard: "9 letters (average 8), perfect, 12 seconds". */}
                 <span aria-hidden="true">
                   {word?.length ?? 0} <span className="text-muted">· avg {shownAverage(run, i)}</span>
                 </span>
                 <span className="sr-only">
                   {word?.length ?? 0} letters (average {shownAverage(run, i)}), {RATING_LABELS[ratings[i]]}
+                  {pairSeconds(run, i) !== null && `, ${pairSeconds(run, i)} ${pairSeconds(run, i) === 1 ? "second" : "seconds"}`}
                 </span>
               </span>
               <RatingSquare rating={ratings[i]} />
