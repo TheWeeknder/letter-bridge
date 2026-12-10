@@ -152,12 +152,10 @@ export const DAILY_TIER_PLAN: readonly ("easy" | "medium" | "hard")[] = [
 ];
 
 /**
- * The longest a daily pair's TARGET can be. A pair's target is the length of
- * its longest common word, but some are huge ("confidentiality", 15), which
- * nobody finds against the clock. So targets stop at this many letters.
- * 7 keeps a perfect weld (🟩) within reach in the ~15 seconds each pair gets;
- * "close" (🟨, DAILY_CLOSE_FRACTION) then starts at 5 letters. (At 9, most
- * pairs hit the cap and 🟩 was rare.)
+ * The longest a daily pair's (hidden) TARGET can be. A pair's target is the
+ * average length of its common words, which for some pairs is 8–10 letters,
+ * too long to find in the ~15 seconds each pair gets. So targets stop at
+ * this many letters; "close" (🟨, DAILY_CLOSE_FRACTION) then starts at 5.
  */
 export const DAILY_MAX_TARGET = 7;
 
@@ -169,7 +167,7 @@ export const DAILY_SKIPS = 1;
 
 /**
  * A daily word is "close" (🟨) if it's at least this fraction of the pair's
- * best length. 0.7 with a best of 10 letters: 7 letters or more is close.
+ * target (rounded up). 0.7 with a target of 7 letters: 5 letters or more is close.
  */
 export const DAILY_CLOSE_FRACTION = 0.7;
 

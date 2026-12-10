@@ -1,7 +1,8 @@
 // =============================================================================
 // DailyResults — a finished Daily Weld run: the points, one square per pair
 // and, for every pair, its letters, your word (or "skipped" / "not reached")
-// against the target length.
+// and its length next to the pair's average ("8 · avg 6"). This is where the
+// hidden targets are revealed: nothing shows them while you play.
 //
 // Used for the official result (straight after playing, or loaded from this
 // device when you come back later) AND for practice runs. The parent passes
@@ -74,11 +75,14 @@ export function DailyResults({
                 <span className={`truncate font-sans font-semibold ${word ? "" : "text-muted"}`}>
                   {word ?? (skipped.includes(i) ? "skipped" : "not reached")}
                 </span>
-                {perfectShare && <span className="text-xs text-muted">{perfectShare[i]}% of players perfect</span>}
+                {perfectShare && <span className="text-xs text-muted">{perfectShare[i]}% perfect</span>}
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {word?.length ?? 0}/{run.targets[i]}
-                <span className="sr-only"> letters, {RATING_LABELS[ratings[i]]}</span>
+                {word?.length ?? 0} <span className="text-muted">· avg {run.targets[i]}</span>
+                <span className="sr-only">
+                  {" "}
+                  letters (average {run.targets[i]}), {RATING_LABELS[ratings[i]]}
+                </span>
               </span>
               <RatingSquare rating={ratings[i]} />
             </li>

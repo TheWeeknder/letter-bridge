@@ -5,16 +5,17 @@
 // THE PUZZLE: 7 letter pairs, easy -> hard (DAILY_TIER_PLAN in config.ts).
 // You type ONE word per pair, against one clock for the whole ladder. Longer
 // words score more (one point per letter, as everywhere). Every pair has a
-// TARGET: the length of the longest common word for it, capped at
-// DAILY_MAX_TARGET letters (some best words are 15 letters long, which
-// nobody finds against the clock). Hitting the target is
-// a "perfect weld" (🟩), getting close is 🟨, any other valid word is ⬜, and
-// a skipped or unreached pair is ⬛. Those squares make the spoiler-free share
+// HIDDEN TARGET: the AVERAGE length of its common words, rounded to a whole
+// number and capped at DAILY_MAX_TARGET letters. Players don't see it while
+// they play; the results screen reveals it. Reaching it is a "perfect weld"
+// (🟩), getting close is 🟨, any other valid word is ⬜, and a skipped or
+// unreached pair is ⬛. Those squares make the spoiler-free share
 // card ("Weld #42 · 58 pts / 🟩🟨🟩⬜🟩🟨🟩").
 //
-// NO NAMES: the target and the revealed best word are never a name
-// ("slovenia", "bangladesh"); the names list (PROPER_NOUNS_FILE) is passed in
-// as `names`. A name is still a fine answer, it just never sets the bar.
+// NO NAMES: names ("slovenia", "bangladesh") never count towards a pair's
+// average and are never the revealed best word; the names list
+// (PROPER_NOUNS_FILE) is passed in as `names`. A name is still a fine
+// answer, it just never sets the bar.
 //
 // THE SAME FOR EVERYONE: everything comes from the day ("2026-12-10"), so
 // every player, on any device, gets the same pairs and targets that day.
@@ -131,15 +132,21 @@ export function bestWord(
 }
 
 /**
- * A pair's target length: how long its best common word is, but never more
- * than DAILY_MAX_TARGET letters.
+ * A pair's (hidden) target length: the AVERAGE length of its common words,
+ * names left out, rounded to a whole number and never more than
+ * DAILY_MAX_TARGET letters. E.g. words of 4, 5 and 6 letters -> 5. A pair
+ * with no common words (besides names) has target 0; such pairs are never
+ * picked (see dailyPairs).
  */
 export function targetLength(
   words: Pick<WordData, "pairIndex">,
   pair: LetterPair,
   names: ReadonlySet<string> = NO_NAMES,
 ): number {
-  return Math.min(bestWord(words, pair, names)?.length ?? 0, DAILY_MAX_TARGET);
+  const group = (words.pairIndex.get(pairKey(pair.start, pair.end)) ?? []).filter((word) => !names.has(word));
+  if (group.length === 0) return 0;
+  const average = group.reduce((sum, word) => sum + word.length, 0) / group.length;
+  return Math.min(Math.round(average), DAILY_MAX_TARGET);
 }
 
 /** Everything about one day's puzzle, worked out once. */
@@ -147,7 +154,7 @@ export interface DailyPuzzle {
   day: string; // "YYYY-MM-DD"
   number: number; // "Weld #42"
   pairs: LetterPair[]; // easiest first
-  targets: number[]; // the target length for each pair
+  targets: number[]; // the hidden target for each pair (its average word length, max 7)
   best: string[]; // the best word for each pair (only revealed the next day)
 }
 

@@ -8,7 +8,8 @@
 //
 //   Daily Weld #42  [Today]
 //   ▤ 7 pairs, easy → hard. One word for each.
-//   ■ Longer words score more. Hit a pair's target length for a perfect weld.
+//   ■ Longer words score more. Each pair has a HIDDEN target: the average
+//     length of its common words (7 at most), revealed after the run.
 //   ◷ 2 minutes for all 7, plus 1 skip.
 //   ★ Only your first run counts …
 //   [ Start ]   Not now
@@ -19,7 +20,7 @@
 // =============================================================================
 
 import type { ReactNode } from "react";
-import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
+import { DAILY_MAX_TARGET, DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
 import { Dialog } from "./Dialog";
 import { RatingSquare } from "./RatingSquare";
 import { Button, QUIET_BUTTON, STICKER } from "./ui";
@@ -81,18 +82,20 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
           </RuleIcon>
           <span className="flex flex-col gap-1.5">
             <span>
-              <strong>Longer words score more.</strong> Each pair has a target length.
+              <strong>Longer words score more.</strong> Every word scores a point per letter. Each pair also
+              has a hidden target: the average length of its common words ({DAILY_MAX_TARGET} at most). You see
+              them after your last pair.
             </span>
             {/* The squares, drawn the same as on the results screen. */}
             <span className="flex flex-col gap-1 text-muted">
               <span className="flex items-center gap-2">
-                <RatingSquare rating="perfect" /> hit the target
+                <RatingSquare rating="perfect" /> reached the average
               </span>
               <span className="flex items-center gap-2">
-                <RatingSquare rating="close" /> close to it
+                <RatingSquare rating="close" /> close
               </span>
               <span className="flex items-center gap-2">
-                <RatingSquare rating="valid" /> any other word
+                <RatingSquare rating="valid" /> any other word (still scores)
               </span>
             </span>
           </span>

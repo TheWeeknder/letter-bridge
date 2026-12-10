@@ -8,9 +8,9 @@
 // because PlayingScreen is driven by the normal game's state and modes; the
 // daily has its own:
 //   - progress: "Pair 3 of 7" and a row of 7 small squares (done = ink)
-//   - the TARGET: one small box per letter of the pair's best length. They
-//     fill emerald as you type, so you can see how close your word is
-//     (all filled = a perfect weld 🟩)
+//   - NO target: each pair's target (its average word length) is hidden
+//     until the run is over, so nothing here hints at it. The results
+//     screen reveals it.
 //   - Skip shows how many are left ("Skip · 1"), and disappears at 0
 //   - one clock for the whole run (DAILY_SECONDS)
 //
@@ -24,7 +24,6 @@ import { useState } from "react";
 import { DAILY_SECONDS } from "@/lib/game/config";
 import { type DailyState, acceptedWords, currentPair, skipsLeft } from "@/lib/game/dailyReducer";
 import { matchedEnds } from "@/lib/game/display";
-import { normalizeWord } from "@/lib/game/normalize";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
 import { explainWarning } from "@/lib/game/validator";
 import { AnswerInput } from "./AnswerInput";
@@ -32,7 +31,7 @@ import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
-import { INK_EDGE, QUIET_BUTTON } from "./ui";
+import { QUIET_BUTTON } from "./ui";
 
 export interface DailyPlayingScreenProps {
   state: DailyState; // in the "countdown" or "playing" phase
@@ -58,40 +57,18 @@ function Progress({ total, done }: { total: number; done: number }) {
   );
 }
 
-/** The target: one box per letter of the best length, filled as far as the typed word reaches. */
-function TargetBoxes({ target, typed }: { target: number; typed: number }) {
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div className="flex gap-1" aria-hidden>
-        {Array.from({ length: target }, (_, i) => (
-          <span
-            key={i}
-            className={`size-4 rounded-[4px] ${INK_EDGE} transition-colors duration-100 ${
-              i < typed ? "bg-accent" : "bg-paper"
-            }`}
-          />
-        ))}
-      </div>
-      <span className="text-sm font-semibold">Target: {target} letters</span>
-    </div>
-  );
-}
-
 export function DailyPlayingScreen({ state, secondsLeft, countdownEndsAt, onSubmit, onSkip }: DailyPlayingScreenProps) {
   const reduceMotion = useReducedMotion(); // hooks before any early return
-  const [typed, setTyped] = useState(""); // what's in the box, for the tiles and target boxes
+  const [typed, setTyped] = useState(""); // what's in the box, for the letter tiles
   const pair = currentPair(state);
   if (!pair) return null;
 
   const counting = state.phase === "countdown";
   const index = state.words.length; // which pair (0-based)
   const total = state.pairs.length;
-  const target = state.targets[index] ?? 0;
   const words = acceptedWords(state);
   const lastWord = state.words.at(-1); // null right after a Skip: no "+N"
   const skips = skipsLeft(state);
-  // Only letters that could be the answer count towards the target boxes.
-  const typedLength = normalizeWord(typed).startsWith(pair.start) ? normalizeWord(typed).length : 0;
   const appear = reduceMotion ? false : { opacity: 0, scale: 0.97 };
 
   return (
@@ -121,7 +98,6 @@ export function DailyPlayingScreen({ state, secondsLeft, countdownEndsAt, onSubm
             lastWordPoints={lastWord ? wordPoints(lastWord) : undefined}
           />
           <LetterPair pair={pair} matched={matchedEnds(typed, pair)} />
-          <TargetBoxes target={target} typed={typedLength} />
           <div className="flex w-full flex-col items-center gap-1">
             <CountdownBar total={DAILY_SECONDS} secondsLeft={secondsLeft} />
             <span className="text-sm font-semibold tabular-nums">{Math.ceil(secondsLeft)}s</span>

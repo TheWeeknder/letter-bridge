@@ -37,10 +37,10 @@ When a timed game ends you see your points, how many words you found and your lo
 One puzzle a day (**/daily**), the same for everyone: the pairs come from the date, so every player on every device gets the same ones. It changes at midnight on your device. Puzzle #1 was on 10 December 2026.
 
 - **7 pairs, easy → hard.** Type **one** word for each pair. Longer words score more (one point per letter, as everywhere).
-- **Each pair has a target length:** how long its best common word is (capped at 7 letters; names like "slovenia" never count as the best word, though you can still type them). While you play, a row of boxes under the letters fills as you type, so you can see how close you are. Each pair is rated with a square:
-  - 🟩 hit the target (a "perfect weld")
+- **Each pair has a hidden target:** the average length of its common words, rounded and capped at 7 letters (names like "slovenia" don't count towards it, though you can still type them). It stays hidden while you play; the results screen reveals it next to your word ("8 · avg 6"). Each pair is rated with a square:
+  - 🟩 reached the average (a "perfect weld")
   - 🟨 at least 70% of it
-  - ⬜ any other valid word
+  - ⬜ any other valid word (it still scores)
   - ⬛ skipped, or not reached in time
 - **2 minutes for all 7**, plus **1 skip** (a skipped pair scores 0). Mistakes never end the run; the box shakes and you try again, but the clock keeps running.
 - **Only your first run of the day counts.** Before it starts, a small pop-up shows the rules, and **Start** begins the 3 · 2 · 1. That first result is saved: it decides your **day streak** and your share card.
@@ -53,7 +53,7 @@ One puzzle a day (**/daily**), the same for everyone: the pairs come from the da
     ```
   - **Practice** replays the same pairs as often as you like. Only your best practice score is kept, and it never changes your result or streak.
   - a countdown to the next puzzle, and **How it works** to see the rules again
-  - **Today's board:** the day's global top 10 (name, squares, points) and your own place, e.g. "You're #42 of 1,203" (your row is highlighted; outside the top 10 it's shown after a "…"). Each pair of your result also says how many players got it perfect ("23% of players perfect"). See [The global board](#the-global-board).
+  - **Today's board:** the day's global top 10 (name, squares, points) and your own place, e.g. "You're #42 of 1,203" (your row is highlighted; outside the top 10 it's shown after a "…"). Each pair of your result also says how many players got it perfect ("23% perfect"). See [The global board](#the-global-board).
 - **The next day**, "Yesterday's best welds" shows the longest word for each of yesterday's pairs, next to what you typed.
 - The **Daily** tab on the Stats page shows days played, your current and best day streak, perfect days (all 7 🟩), your best score and how many 🟩 each day got.
 - Once you've played, the home page's daily card also shows your place on the board ("#42 of 1,203").

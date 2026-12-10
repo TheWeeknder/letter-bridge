@@ -1,7 +1,8 @@
 // Tests for the Daily Weld rules: the same day always gives everyone the same
-// 7 pairs (easy -> hard), each pair's target and best word, the squares
-// (🟩 🟨 ⬜ ⬛), points, the puzzle number and the spoiler-free share text.
-// Names ("slovenia") never become a target or a revealed best word.
+// 7 pairs (easy -> hard), each pair's hidden target (the rounded average
+// length of its common words, max 7) and best word, the squares (🟩 🟨 ⬜ ⬛),
+// points, the puzzle number and the spoiler-free share text. Names
+// ("slovenia") never count towards a target or become a revealed best word.
 import { describe, expect, it } from "vitest";
 import { DAILY_CLOSE_FRACTION, DAILY_FIRST_DAY, DAILY_MAX_TARGET, DAILY_TIER_PLAN } from "@/lib/game/config";
 import {
@@ -71,13 +72,30 @@ describe("targets and best words", () => {
     }
   });
 
-  it("the target is the best word's length, capped at DAILY_MAX_TARGET", () => {
+  it("the target is the average word length for the pair, rounded", () => {
     const index = new Map([
-      ["c|y", ["confidentiality"]],
-      ["c|t", ["cat"]],
+      ["a|e", ["able", "arise", "abuse", "advice"]], // 4, 5, 5, 6 -> 5
+      ["c|t", ["cat", "cut", "cost"]], // 3, 3, 4 -> 3.33 -> 3
+      ["d|e", ["dale", "drive"]], // 4, 5 -> 4.5 -> 5 (halves round up)
     ]);
-    expect(targetLength({ pairIndex: index }, { start: "c", end: "y" })).toBe(DAILY_MAX_TARGET);
+    expect(targetLength({ pairIndex: index }, { start: "a", end: "e" })).toBe(5);
     expect(targetLength({ pairIndex: index }, { start: "c", end: "t" })).toBe(3);
+    expect(targetLength({ pairIndex: index }, { start: "d", end: "e" })).toBe(5);
+  });
+
+  it("caps the target at DAILY_MAX_TARGET", () => {
+    const index = new Map([["c|y", ["confidentiality", "community", "complexity"]]]);
+    expect(targetLength({ pairIndex: index }, { start: "c", end: "y" })).toBe(DAILY_MAX_TARGET);
+  });
+
+  it("real days: every target is between 3 and DAILY_MAX_TARGET (a month of puzzles)", () => {
+    for (let d = 0; d < 30; d++) {
+      const day = new Date(Date.UTC(2026, 11, 10 + d)).toISOString().slice(0, 10);
+      for (const target of dailyPuzzle(words, day, names).targets) {
+        expect(target).toBeGreaterThanOrEqual(3);
+        expect(target).toBeLessThanOrEqual(DAILY_MAX_TARGET);
+      }
+    }
   });
 
   it("prefers the more familiar word on a tie", () => {
@@ -98,11 +116,11 @@ describe("names are never the word to beat", () => {
     expect([...names].every((w) => /^[a-z]+$/.test(w))).toBe(true);
   });
 
-  it("skips names when picking the best word", () => {
+  it("skips names when picking the best word and working out the average", () => {
     const index = new Map([["s|a", ["slovenia", "soda"]]]);
     const pair = { start: "s", end: "a" };
     expect(bestWord({ pairIndex: index }, pair, new Set(["slovenia"]))).toBe("soda");
-    expect(targetLength({ pairIndex: index }, pair, new Set(["slovenia"]))).toBe(4);
+    expect(targetLength({ pairIndex: index }, pair, new Set(["slovenia"]))).toBe(4); // not (8 + 4) / 2
   });
 
   it("never picks a pair whose only common words are names", () => {
@@ -131,7 +149,8 @@ describe("dailyPuzzle", () => {
     expect(puzzle.number).toBe(1);
     expect(puzzle.pairs).toEqual(dailyPairs(words, DAILY_FIRST_DAY, names));
     expect(puzzle.targets).toEqual(puzzle.pairs.map((p) => targetLength(words, p, names)));
-    puzzle.best.forEach((w, i) => expect(Math.min(w.length, DAILY_MAX_TARGET)).toBe(puzzle.targets[i]));
+    // The best word always reaches the target (it's the longest, so at least the average).
+    puzzle.best.forEach((w, i) => expect(w.length).toBeGreaterThanOrEqual(puzzle.targets[i]));
   });
 });
 
