@@ -1,8 +1,9 @@
 // =============================================================================
 // DailyResults — a finished Daily Weld run: the points, one square per pair
 // and, for every pair, its letters, your word (or "skipped" / "not reached")
-// and its length next to the pair's average ("8 · avg 6"). This is where the
-// hidden targets are revealed: nothing shows them while you play.
+// and its length next to the pair's average ("9 · avg 8": beat it for 🟩).
+// This is where the hidden averages are revealed: nothing shows them while
+// you play.
 //
 // Used for the official result (straight after playing, or loaded from this
 // device when you come back later) AND for practice runs. The parent passes
@@ -15,7 +16,7 @@
 // =============================================================================
 
 import type { ReactNode } from "react";
-import { type DailyRun, dailyPoints, dailyRatings, perfectCount } from "@/lib/game/daily";
+import { type DailyRun, dailyPoints, dailyRatings, perfectCount, shownAverage } from "@/lib/game/daily";
 import { displayEnd, displayStart } from "@/lib/game/display";
 import type { LetterPair } from "@/lib/game/types";
 import { LetterTile } from "./LetterPair";
@@ -78,10 +79,12 @@ export function DailyResults({
                 {perfectShare && <span className="text-xs text-muted">{perfectShare[i]}% perfect</span>}
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {word?.length ?? 0} <span className="text-muted">· avg {run.targets[i]}</span>
+                {/* Seen: "9 · avg 8". Heard: "9 letters (average 8), perfect". */}
+                <span aria-hidden="true">
+                  {word?.length ?? 0} <span className="text-muted">· avg {shownAverage(run, i)}</span>
+                </span>
                 <span className="sr-only">
-                  {" "}
-                  letters (average {run.targets[i]}), {RATING_LABELS[ratings[i]]}
+                  {word?.length ?? 0} letters (average {shownAverage(run, i)}), {RATING_LABELS[ratings[i]]}
                 </span>
               </span>
               <RatingSquare rating={ratings[i]} />

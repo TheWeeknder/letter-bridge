@@ -107,6 +107,18 @@ describe("saving and loading", () => {
     expect(parseDailyBook(serializeDailyBook(book))).toEqual(book);
   });
 
+  it("keeps each run's averages, and still loads runs saved before them", () => {
+    const withAverages: OfficialRun = { pairs, run: { words: ["apple", "cat"], targets: [6, 4], averages: [5, 3] }, skipped: [] };
+    const saved = recordOfficial(emptyDailyBook(), "2026-12-10", withAverages);
+    expect(parseDailyBook(serializeDailyBook(saved)).days["2026-12-10"].official).toEqual(withAverages.run);
+    // An old save has no "averages" at all, and loads as it was.
+    expect(parseDailyBook(serializeDailyBook(book)).days["2026-12-10"].official).toEqual(perfectRun.run);
+    // A broken averages list (wrong length) drops the day instead of guessing.
+    const broken = JSON.parse(serializeDailyBook(saved));
+    broken.days["2026-12-10"].official.averages = [5];
+    expect(parseDailyBook(JSON.stringify(broken)).days["2026-12-10"]).toBeUndefined();
+  });
+
   it("saves pairs as two letters", () => {
     expect(serializeDailyBook(book)).toContain('"pairs":["ae","ct"]');
   });

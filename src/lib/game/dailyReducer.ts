@@ -41,7 +41,8 @@ export interface DailyState {
   day: string | null; // the puzzle's day ("YYYY-MM-DD"): a run past midnight still belongs to it
   practice: boolean; // false = the official run (counts for the streak and share card)
   pairs: LetterPair[]; // the day's pairs, easiest first
-  targets: number[]; // the target length for each pair
+  targets: number[]; // the target length for each pair (its average + 1)
+  averages: number[]; // each pair's average, for the results ("9 · avg 8")
   words: (string | null)[]; // one per pair dealt so far: the word, or null (skipped / never reached)
   skipped: number[]; // the pairs (by position) skipped this run
   endedBy: "finished" | "timeout" | null; // why the run is over (null while playing)
@@ -52,7 +53,7 @@ export interface DailyState {
 
 /** Everything that can happen in a daily run. */
 export type DailyAction =
-  | { type: "START"; day: string; pairs: LetterPair[]; targets: number[]; practice: boolean } // -> countdown
+  | { type: "START"; day: string; pairs: LetterPair[]; targets: number[]; averages?: number[]; practice: boolean } // -> countdown
   | { type: "GO" } // the 3 · 2 · 1 is over: -> playing
   | { type: "SUBMIT_CORRECT"; word: string } // a valid word for the current pair
   | { type: "SKIP" } // give up on this pair (0 points), if a Skip is left
@@ -67,6 +68,7 @@ export const initialDailyState: DailyState = {
   practice: false,
   pairs: [],
   targets: [],
+  averages: [],
   words: [],
   skipped: [],
   endedBy: null,
@@ -92,7 +94,9 @@ export function acceptedWords(state: DailyState): string[] {
 
 /** The run as the daily rules see it (for points, squares and the share card). */
 export function dailyRunOf(state: DailyState): DailyRun {
-  return { words: state.words, targets: state.targets };
+  // Averages only when there's one per pair (they're just for showing).
+  const { averages, targets } = state;
+  return { words: state.words, targets, ...(averages.length === targets.length ? { averages } : {}) };
 }
 
 /** Move on after a pair: record `entry` and end the run if that was the last pair. */
@@ -121,6 +125,7 @@ export function dailyReducer(state: DailyState, action: DailyAction): DailyState
         practice: action.practice,
         pairs: action.pairs,
         targets: action.targets,
+        averages: action.averages ?? [],
         runId: state.runId + 1,
         warningCount: state.warningCount, // keeps counting up (see warningCount)
       };

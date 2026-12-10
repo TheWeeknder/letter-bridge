@@ -4,18 +4,25 @@
 //
 // THE PUZZLE: 7 letter pairs, easy -> hard (DAILY_TIER_PLAN in config.ts).
 // You type ONE word per pair, against one clock for the whole ladder. Longer
-// words score more (one point per letter, as everywhere). Every pair has a
-// HIDDEN TARGET: the AVERAGE length of its common words, rounded to a whole
-// number and capped at DAILY_MAX_TARGET (9) letters. Players don't see it
-// while they play; the results screen reveals it.
+// words score more (one point per letter, as everywhere).
+//
+// THE SQUARES: every pair has a HIDDEN AVERAGE: the mean length of its common
+// words, rounded to a whole number and capped at DAILY_MAX_AVERAGE (9). Its
+// TARGET is the average + DAILY_TARGET_BONUS (1), so a 🟩 means you BEAT the
+// average. Players don't see either while they play; the results screen
+// reveals the average ("9 · avg 8"). Each pair then gets a square:
+//   🟩 perfect weld  reached the target (beat the average)
+//   🟨 close         at least DAILY_CLOSE_FRACTION (70%) of the target
+//   ⬜ valid         any other valid word (it still scores)
+//   ⬛ missed        skipped, or the clock ran out first
+// The squares make the spoiler-free share card
+// ("Weld #42 · 58 pts / 🟩🟨🟩⬜🟩🟨🟩").
 //
 // THE DAY'S SHAPE (DAILY_SHAPES): so days don't all feel alike, each day is
-// "balanced", "long" or "quick", and its pairs are picked to match. Every day
-// has at least one short pair (target 5 or less) and one long pair (8 or
-// more); a long day has three long pairs, a quick day three short ones. Reaching it is a "perfect weld"
-// (🟩), getting close is 🟨, any other valid word is ⬜, and a skipped or
-// unreached pair is ⬛. Those squares make the spoiler-free share
-// card ("Weld #42 · 58 pts / 🟩🟨🟩⬜🟩🟨🟩").
+// "balanced", "long" or "quick", and its pairs are picked to match, by their
+// AVERAGE. Every day has at least one short pair (average 5 or less) and one
+// long pair (8 or more); a long day has three long pairs, a quick day three
+// short ones.
 //
 // NO NAMES: names ("slovenia", "bangladesh") never count towards a pair's
 // average and are never the revealed best word; the names list
@@ -35,9 +42,10 @@ import {
   DAILY_CLOSE_FRACTION,
   DAILY_FIRST_DAY,
   DAILY_LONG_TARGET,
-  DAILY_MAX_TARGET,
+  DAILY_MAX_AVERAGE,
   DAILY_SHAPES,
   DAILY_SHORT_TARGET,
+  DAILY_TARGET_BONUS,
   DAILY_TIER_PLAN,
 } from "./config";
 import { samePair, shuffled } from "./letterPicker";
@@ -92,12 +100,12 @@ export type DailyBand = "short" | "mid" | "long" | "any";
 /** The name of a day's shape (see DAILY_SHAPES in config.ts). */
 export type DailyShapeName = (typeof DAILY_SHAPES)[number]["name"];
 
-/** Does a pair with this target fit the band? */
-export function fitsBand(target: number, band: DailyBand): boolean {
-  if (target <= 0) return false;
-  if (band === "short") return target <= DAILY_SHORT_TARGET;
-  if (band === "long") return target >= DAILY_LONG_TARGET;
-  if (band === "mid") return target > DAILY_SHORT_TARGET && target < DAILY_LONG_TARGET;
+/** Does a pair with this AVERAGE word length fit the band? */
+export function fitsBand(average: number, band: DailyBand): boolean {
+  if (average <= 0) return false;
+  if (band === "short") return average <= DAILY_SHORT_TARGET;
+  if (band === "long") return average >= DAILY_LONG_TARGET;
+  if (band === "mid") return average > DAILY_SHORT_TARGET && average < DAILY_LONG_TARGET;
   return true;
 }
 
@@ -155,7 +163,7 @@ export function dailyPairs(words: DailySource, day: string, names: ReadonlySet<s
   const isNew = (pair: LetterPair) =>
     !picked.some((p) => samePair(p, pair)) && bestWord(words, pair, names) !== null;
   DAILY_TIER_PLAN.forEach((tier, slot) => {
-    const fits = (pair: LetterPair) => isNew(pair) && fitsBand(targetLength(words, pair, names), bands[slot]);
+    const fits = (pair: LetterPair) => isNew(pair) && fitsBand(pairAverage(words, pair, names), bands[slot]);
     const pair = decks[tier].find(fits) ?? decks[tier].find(isNew) ?? spare.find(isNew);
     if (pair) picked.push(pair);
   });
@@ -173,7 +181,7 @@ export function dailyPairs(words: DailySource, day: string, names: ReadonlySet<s
  * The best common word for a pair: the longest one (on a tie, the more
  * familiar one, since the common list is sorted most familiar first), never a
  * name from `names`. This is the word revealed the next day ("Yesterday's best
- * welds"), and its length sets the pair's target (see targetLength). Null if
+ * welds"). Null if
  * the pair has no common words (besides names).
  */
 export function bestWord(
@@ -191,13 +199,12 @@ export function bestWord(
 }
 
 /**
- * A pair's (hidden) target length: the AVERAGE length of its common words,
- * names left out, rounded to a whole number and never more than
- * DAILY_MAX_TARGET letters. E.g. words of 4, 5 and 6 letters -> 5. A pair
- * with no common words (besides names) has target 0; such pairs are never
- * picked (see dailyPairs).
+ * A pair's (hidden) AVERAGE: the mean length of its common words, names left
+ * out, rounded to a whole number and never more than DAILY_MAX_AVERAGE
+ * letters. E.g. words of 4, 5 and 6 letters -> 5. A pair with no common words
+ * (besides names) has average 0; such pairs are never picked (see dailyPairs).
  */
-export function targetLength(
+export function pairAverage(
   words: Pick<WordData, "pairIndex">,
   pair: LetterPair,
   names: ReadonlySet<string> = NO_NAMES,
@@ -205,7 +212,21 @@ export function targetLength(
   const group = (words.pairIndex.get(pairKey(pair.start, pair.end)) ?? []).filter((word) => !names.has(word));
   if (group.length === 0) return 0;
   const average = group.reduce((sum, word) => sum + word.length, 0) / group.length;
-  return Math.min(Math.round(average), DAILY_MAX_TARGET);
+  return Math.min(Math.round(average), DAILY_MAX_AVERAGE);
+}
+
+/**
+ * A pair's (hidden) TARGET, the length you need for a 🟩: its average plus
+ * DAILY_TARGET_BONUS, so you have to BEAT the average. 0 for a pair with no
+ * common words.
+ */
+export function targetLength(
+  words: Pick<WordData, "pairIndex">,
+  pair: LetterPair,
+  names: ReadonlySet<string> = NO_NAMES,
+): number {
+  const average = pairAverage(words, pair, names);
+  return average === 0 ? 0 : average + DAILY_TARGET_BONUS;
 }
 
 /** Everything about one day's puzzle, worked out once. */
@@ -213,18 +234,20 @@ export interface DailyPuzzle {
   day: string; // "YYYY-MM-DD"
   number: number; // "Weld #42"
   pairs: LetterPair[]; // easiest first
-  targets: number[]; // the hidden target for each pair (its average word length, max 9)
+  averages: number[]; // each pair's average word length (max 9), shown on the results
+  targets: number[]; // each pair's hidden target for 🟩: its average + 1
   best: string[]; // the best word for each pair (only revealed the next day)
   shape: DailyShapeName; // "balanced", "long" or "quick" (see DAILY_SHAPES)
 }
 
-/** The day's whole puzzle: its number, pairs, targets and best words (never names). */
+/** The day's whole puzzle: its number, pairs, averages, targets and best words (never names). */
 export function dailyPuzzle(words: DailySource, day: string, names: ReadonlySet<string> = NO_NAMES): DailyPuzzle {
   const pairs = dailyPairs(words, day, names);
   return {
     day,
     number: puzzleNumber(day),
     pairs,
+    averages: pairs.map((pair) => pairAverage(words, pair, names)),
     targets: pairs.map((pair) => targetLength(words, pair, names)),
     // dailyPairs only picks pairs that have a best word, so "" never shows.
     best: pairs.map((pair) => bestWord(words, pair, names) ?? ""),
@@ -246,10 +269,21 @@ export function rateWord(word: string | null, target: number): DailyRating {
   return "valid";
 }
 
-/** A finished daily run: the word for each pair (null = skipped / not reached) and the targets. */
+/**
+ * A finished daily run: the word for each pair (null = skipped / not
+ * reached), the targets it was rated against, and the averages to show on
+ * the results. Runs saved before "beat the average" have no `averages`:
+ * back then the target WAS the average (see shownAverage).
+ */
 export interface DailyRun {
   words: (string | null)[];
   targets: number[];
+  averages?: number[];
+}
+
+/** The average to show next to pair i on the results ("9 · avg 8"). */
+export function shownAverage(run: DailyRun, i: number): number {
+  return run.averages?.[i] ?? run.targets[i] ?? 0;
 }
 
 /** The run's points: one per letter of every word, like every mode. */

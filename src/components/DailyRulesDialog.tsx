@@ -8,8 +8,8 @@
 //
 //   Daily Weld #42  [Today]
 //   ▤ 7 pairs, easy → hard. One word for each.
-//   ■ Longer words score more. Each pair has a HIDDEN target: the average
-//     length of its common words (7 at most), revealed after the run.
+//   ■ Longer words score more. Each pair has a HIDDEN average (how long its
+//     common words are): beat it for a 🟩. Revealed after the run.
 //   ◷ 2 minutes for all 7, plus 1 skip.
 //   ★ Only your first run counts …
 //   [ Start ]   Not now
@@ -20,7 +20,7 @@
 // =============================================================================
 
 import type { ReactNode } from "react";
-import { DAILY_MAX_TARGET, DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
+import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
 import { Dialog } from "./Dialog";
 import { RatingSquare } from "./RatingSquare";
 import { Button, QUIET_BUTTON, STICKER } from "./ui";
@@ -83,13 +83,13 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
           <span className="flex flex-col gap-1.5">
             <span>
               <strong>Longer words score more.</strong> Every word scores a point per letter. Each pair also
-              has a hidden target: the average length of its common words ({DAILY_MAX_TARGET} at most). You see
-              them after your last pair.
+              has a hidden average: how long its common words are. Beat it for a perfect weld. You see the
+              averages after your last pair.
             </span>
             {/* The squares, drawn the same as on the results screen. */}
             <span className="flex flex-col gap-1 text-muted">
               <span className="flex items-center gap-2">
-                <RatingSquare rating="perfect" /> reached the average
+                <RatingSquare rating="perfect" /> beat the average
               </span>
               <span className="flex items-center gap-2">
                 <RatingSquare rating="close" /> close

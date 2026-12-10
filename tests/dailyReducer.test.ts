@@ -65,6 +65,13 @@ describe("dailyReducer", () => {
     expect(currentPair(state)).toBeNull();
   });
 
+  it("the finished run carries the averages (for the results), or none if not given", () => {
+    const averages = [4, 5, 8];
+    const start = { type: "START" as const, day: DAY, pairs, targets, practice: false };
+    expect(dailyRunOf(play(initialDailyState, { ...start, averages })).averages).toEqual(averages);
+    expect(dailyRunOf(play(initialDailyState, start)).averages).toBeUndefined();
+  });
+
   it("a Skip scores nothing and uses up a Skip; none left = ignored", () => {
     let state = dailyReducer(playing(), { type: "SKIP" });
     expect(state.words).toEqual([null]);

@@ -11,7 +11,7 @@
 //
 // WHAT is kept:
 //   - `days`: the last DAILY_HISTORY_DAYS days in full: the pairs, your words,
-//     the targets, which pairs you skipped and your best practice score
+//     the targets (and averages), which pairs you skipped and your best practice score
 //     (enough to show a past result again)
 //   - `totals`: running totals over every day ever played, so the saved data
 //     stays tiny however long you play: days played, the day streak, perfect
@@ -32,7 +32,7 @@ export const DAILY_STORAGE_KEY = "letter-bridge:daily";
 /** One day's official run, plus what's needed to show it again later. */
 export interface DailyDay {
   pairs: LetterPair[]; // that day's pairs, easiest first
-  official: DailyRun; // your words (null = skipped / not reached) and the targets
+  official: DailyRun; // your words (null = skipped / not reached), the targets and averages
   skipped: number[]; // which pairs (by position) you skipped, to tell them from "not reached"
   bestPractice: number | null; // the best practice score that day (null = no practice yet)
 }
@@ -164,16 +164,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 function parseDay(value: unknown): DailyDay | null {
   if (!isRecord(value) || !isRecord(value.official)) return null;
   const { pairs, skipped, bestPractice } = value;
-  const { words, targets } = value.official;
+  const { words, targets, averages } = value.official;
   if (!Array.isArray(pairs) || !pairs.every((p) => typeof p === "string" && /^[a-z]{2}$/.test(p))) return null;
   if (!Array.isArray(targets) || !targets.every(isCount) || targets.length !== pairs.length) return null;
+  // Averages are optional: runs saved before "beat the average" don't have them.
+  if (averages !== undefined && (!Array.isArray(averages) || !averages.every(isCount) || averages.length !== pairs.length))
+    return null;
   if (!Array.isArray(words) || words.length !== pairs.length) return null;
   if (!words.every((w) => w === null || (typeof w === "string" && /^[a-z]+$/.test(w)))) return null;
   if (!Array.isArray(skipped) || !skipped.every((i) => isCount(i) && i < pairs.length)) return null;
   if (bestPractice !== null && !isCount(bestPractice)) return null;
   return {
     pairs: pairs.map((p: string) => ({ start: p[0], end: p[1] })),
-    official: { words: [...words], targets: [...targets] },
+    official: { words: [...words], targets: [...targets], ...(Array.isArray(averages) ? { averages: [...averages] } : {}) },
     skipped: [...skipped],
     bestPractice,
   };

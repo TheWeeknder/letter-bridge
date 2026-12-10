@@ -152,28 +152,34 @@ export const DAILY_TIER_PLAN: readonly ("easy" | "medium" | "hard")[] = [
 ];
 
 /**
- * The longest a daily pair's (hidden) TARGET can be. A pair's target is the
- * average length of its common words: 4 to 10 letters across all pairs.
- * This cap only trims the rare 10s. A long average is fair: it means most of
- * that pair's words are long (about 57% of a pair's common words reach its
- * target, long pairs included). At 9, "close" (🟨) starts at 7 letters.
- * (It used to be 7, which folded every long pair into 7: 96% of targets were
- * 5–7 letters and every day felt the same.)
+ * The highest a daily pair's AVERAGE can be. A pair's average is the mean
+ * length of its common words: 4 to 10 letters across all pairs, so this cap
+ * only trims the rare 10s. A long average is fair: it means most of that
+ * pair's words are long. (It used to be 7, which folded every long pair into
+ * 7: 96% of pairs were 5–7 letters and every day felt the same.)
  */
-export const DAILY_MAX_TARGET = 9;
+export const DAILY_MAX_AVERAGE = 9;
 
-/** A "short" daily pair: its target is at most this many letters. */
+/**
+ * How many letters MORE than the pair's average you need for a 🟩: the
+ * TARGET is average + this. 1 = "beat the average". At 0 (reach the
+ * average) about 58% of a pair's common words earned 🟩, which made 🟩 too
+ * easy; at 1 it's about 38%. Targets run 4 to 10 letters.
+ */
+export const DAILY_TARGET_BONUS = 1;
+
+/** A "short" daily pair: its AVERAGE is at most this many letters. */
 export const DAILY_SHORT_TARGET = 5;
 
-/** A "long" daily pair: its target is at least this many letters. */
+/** A "long" daily pair: its AVERAGE is at least this many letters. */
 export const DAILY_LONG_TARGET = 8;
 
 /**
  * THE DAY'S SHAPE, so days don't all feel alike. Each day draws one (from
  * its seed, so it's the same for everyone; `weight` = how often, out of the
  * total), then picks its pairs to match:
- *   long / short  how many pairs must be long (target >= DAILY_LONG_TARGET)
- *                 or short (target <= DAILY_SHORT_TARGET)
+ *   long / short  how many pairs must be long (average >= DAILY_LONG_TARGET)
+ *                 or short (average <= DAILY_SHORT_TARGET)
  *   rest          the other pairs: "any" length, or "mid" (in between)
  * So EVERY day has at least one short pair and one long pair; a "long" day
  * leans long and a "quick" day leans short. Long pairs come from the easy
@@ -200,7 +206,7 @@ export const DAILY_SKIPS = 1;
 
 /**
  * A daily word is "close" (🟨) if it's at least this fraction of the pair's
- * target (rounded up). 0.7 with a target of 9 letters: 7 letters or more is close.
+ * target (rounded up). 0.7 with a target of 10 letters: 7 letters or more is close.
  */
 export const DAILY_CLOSE_FRACTION = 0.7;
 

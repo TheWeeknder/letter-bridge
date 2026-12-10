@@ -3,7 +3,7 @@
 // useDaily.ts — the "glue" between the Daily Weld's pure rules and React
 // (the daily's version of useGame).
 //
-//   - works out today's puzzle once (dailyPuzzle: pairs, targets, best words)
+//   - works out today's puzzle once (dailyPuzzle: pairs, averages, targets, best words)
 //   - holds the run's state (useReducer + dailyReducer)
 //   - runs the 3 · 2 · 1, then ONE clock of DAILY_SECONDS for the whole run;
 //     when it runs out, the pairs not reached score nothing (TIMEOUT)
@@ -61,7 +61,14 @@ export function useDaily(data: WordData | null, names: Set<string> | null, day: 
   function start(practice: boolean) {
     if (!puzzle) return;
     setStartsAt(Date.now() + START_COUNTDOWN_SECONDS * 1000);
-    dispatch({ type: "START", day: puzzle.day, pairs: puzzle.pairs, targets: puzzle.targets, practice });
+    dispatch({
+      type: "START",
+      day: puzzle.day,
+      pairs: puzzle.pairs,
+      targets: puzzle.targets,
+      averages: puzzle.averages,
+      practice,
+    });
   }
 
   function submit(input: string) {
