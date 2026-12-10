@@ -7,11 +7,14 @@
 // starts:
 //
 //   Daily Weld #42  [Today]
-//   ▤ 7 pairs, easy → hard. One word for each.
-//   ■ Longer words score more. Each pair has a HIDDEN average (how long its
-//     common words are): beat it for a 🟩. Revealed after the run.
-//   ◷ 2 minutes for all 7, plus 1 skip.
-//   ★ Only your first run counts …
+//   ▤ 7 pairs, easy → hard. One word for each, starting and ending with
+//     the pair's letters.
+//   ■ Longer words score more. Each pair has a HIDDEN average word length:
+//     beat it for a perfect weld (🟩), all 7 for a perfect day. Revealed
+//     when you're done.
+//       🟩 beat the average · 🟨 nearly there · ⬜ any other word
+//   ◷ 2 minutes for all 7, plus 1 skip. Skipped / unreached pairs score 0.
+//   ★ Only your first run counts for the board, your streak and share card.
 //   [ Start ]   Not now
 //
 // With `onStart` it shows Start (begins the 3 · 2 · 1) and Not now. Without
@@ -72,7 +75,8 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
             <path d="M3 20h4v-5h4v-5h4V5h6" />
           </RuleIcon>
           <span>
-            <strong>{pairs} pairs, easy → hard.</strong> Type one word for each.
+            <strong>{pairs} pairs, easy → hard.</strong> Type one word for each: it has to start and end with the
+            pair&apos;s letters.
           </span>
         </li>
         <li className="flex gap-3">
@@ -82,9 +86,9 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
           </RuleIcon>
           <span className="flex flex-col gap-1.5">
             <span>
-              <strong>Longer words score more.</strong> Every word scores a point per letter. Each pair also
-              has a hidden average: how long its common words are. Beat it for a perfect weld. You see the
-              averages after your last pair.
+              <strong>Longer words score more:</strong> a point per letter. Each pair has a hidden average word
+              length. Beat it for a perfect weld, and beat all {pairs} for a perfect day. You&apos;ll see the
+              averages when you&apos;re done.
             </span>
             {/* The squares, drawn the same as on the results screen. */}
             <span className="flex flex-col gap-1 text-muted">
@@ -92,10 +96,10 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
                 <RatingSquare rating="perfect" /> beat the average
               </span>
               <span className="flex items-center gap-2">
-                <RatingSquare rating="close" /> close
+                <RatingSquare rating="close" /> nearly there
               </span>
               <span className="flex items-center gap-2">
-                <RatingSquare rating="valid" /> any other word (still scores)
+                <RatingSquare rating="valid" /> any other word
               </span>
             </span>
           </span>
@@ -109,7 +113,7 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
             <strong>
               {minutes} minutes for all {pairs},
             </strong>{" "}
-            plus {DAILY_SKIPS} skip. A skipped pair scores 0.
+            plus {DAILY_SKIPS} skip. Skipped pairs, and any you don&apos;t reach in time, score 0.
           </span>
         </li>
         <li className="flex gap-3">
@@ -118,8 +122,8 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
             <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
           </RuleIcon>
           <span>
-            <strong>Only your first run counts</strong> for your streak and share card. Practise as much as you like
-            after.
+            <strong>Only your first run counts</strong> for the board, your streak and your share card. Practise as
+            much as you like after.
           </span>
         </li>
       </ul>
