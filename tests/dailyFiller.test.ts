@@ -1,8 +1,9 @@
 // Tests for the Daily Weld board's filler players (dailyFiller.ts): the same
-// players for the same day; real words that pass the board's own check;
-// mostly weak scores (never a perfect day, never twins); everyday names;
-// arriving over the day; switching them off; and how boardView mixes them
-// in with real players.
+// players for the same day; 3–6 of them; real words that pass the board's
+// own check; scores spread from weak to strong, all under a perfect-length
+// run (never a perfect day, never twins); names like real people type;
+// arriving over the day (at least one from the start); switching them off;
+// and how boardView mixes them in with real players.
 import { describe, expect, it } from "vitest";
 import { DAILY_SECONDS, START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { dailyPuzzle } from "@/lib/game/daily";
@@ -17,7 +18,8 @@ import {
   isAllowedName,
   scoreRun,
 } from "@/lib/multiplayer/dailyBoard";
-import { fillerEntries, fillerRuns } from "@/lib/multiplayer/dailyFiller";
+import { FILLER_NAMES, fillerEntries, fillerRuns } from "@/lib/multiplayer/dailyFiller";
+import { cleanNickname } from "@/lib/multiplayer/room";
 import { readLocalProperNouns, readLocalWordData } from "@/lib/node/readLocalWordData";
 
 const words = readLocalWordData();
@@ -38,7 +40,8 @@ describe("filler players", () => {
     expect(fillerEntries("2026-12-11", words, names)).not.toEqual(first);
   });
 
-  it("number between the configured min and max, and none when switched off", () => {
+  it("number 3 to 6 a day (the configured min and max), and none when switched off", () => {
+    expect([DAILY_BOARD_FILLER.min, DAILY_BOARD_FILLER.max]).toEqual([3, 6]);
     for (const day of MONTH) {
       const count = fillerEntries(day, words, names).length;
       expect(count).toBeGreaterThanOrEqual(DAILY_BOARD_FILLER.min);
@@ -57,16 +60,23 @@ describe("filler players", () => {
     }
   });
 
-  it("are mostly weak: clearly below a perfect run, and never a perfect day", () => {
+  it("spread from weak to strong, but under a perfect-length run, and never a perfect day", () => {
     const scores: number[] = [];
+    const spreads: number[] = [];
     for (const day of MONTH) {
       const targetSum = dailyPuzzle(words, day, names).targets.reduce((a, b) => a + b, 0);
-      for (const entry of fillerEntries(day, words, names)) {
+      const entries = fillerEntries(day, words, names);
+      for (const entry of entries) {
         expect(entry.ratings.every((r) => r === "perfect")).toBe(false);
         scores.push(entry.points / targetSum);
       }
+      const points = entries.map((e) => e.points);
+      spreads.push(Math.max(...points) - Math.min(...points));
+      expect(Math.max(...points)).toBeLessThan(targetSum + 6); // the best is beatable by a strong real run
     }
-    expect(median(scores)).toBeLessThan(0.75); // a typical filler run is well under the targets
+    expect(median(scores)).toBeGreaterThan(0.65); // a typical filler is decent…
+    expect(median(scores)).toBeLessThan(0.9); // …but under the targets
+    expect(median(spreads)).toBeGreaterThanOrEqual(15); // scores differ a lot on one day
   });
 
   it("never have two identical runs or two identical names on one day", () => {
@@ -90,13 +100,23 @@ describe("filler players", () => {
     }
   });
 
-  it("arrive over the day: some at the start, all of them by the end", () => {
-    const entries = fillerEntries(DAY, words, names);
-    const atStart = boardView(createBoard(DAY), null, DAY_START, entries).players;
-    const atEnd = boardView(createBoard(DAY), null, END_OF_DAY, entries).players;
-    expect(atStart).toBeGreaterThan(0);
-    expect(atStart).toBeLessThan(entries.length);
-    expect(atEnd).toBe(entries.length);
+  it("arrive over the day: at least one at the start, all of them by the end", () => {
+    for (const day of MONTH) {
+      const [y, m, d] = day.split("-").map(Number);
+      const start = Date.UTC(y, m - 1, d);
+      const entries = fillerEntries(day, words, names);
+      const atStart = boardView(createBoard(day), null, start, entries).players;
+      const atEnd = boardView(createBoard(day), null, Date.UTC(y, m - 1, d + 1) - 1, entries).players;
+      expect(atStart).toBeGreaterThanOrEqual(1);
+      expect(atStart).toBeLessThan(entries.length);
+      expect(atEnd).toBe(entries.length);
+    }
+  });
+
+  it("use names the way real people type them, including the ones asked for", () => {
+    for (const name of ["rrr", "jj", "seifhne", "sophia"]) expect(FILLER_NAMES).toContain(name);
+    expect(new Set(FILLER_NAMES).size).toBe(FILLER_NAMES.length);
+    for (const name of FILLER_NAMES) expect(isAllowedName(cleanNickname(name))).toBe(true);
   });
 });
 

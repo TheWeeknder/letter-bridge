@@ -1,10 +1,13 @@
 // =============================================================================
 // dailyFiller.ts — FILLER PLAYERS for the Daily Weld's global board.
 //
-// WHAT: a handful of made-up players (DAILY_BOARD_FILLER in config.ts, about
-// 8–12 a day) who show up on each day's board next to the real ones, with
-// ordinary nicknames, real words and real points. Most of them are weak, and
-// one or two are decent, so a new player usually climbs past most of them.
+// WHAT: a handful of made-up players (DAILY_BOARD_FILLER in config.ts, 3–6 a
+// day) who show up on each day's board next to the real ones, with
+// nicknames like real people type ("rrr", "seifhne", "sophia"), real words
+// and real points. Their skill is spread out like a ladder: every day has a
+// weak one, a strong one (around a good real run, but under a great one) and
+// the rest in between, so scores differ a lot and an average real player
+// beats some of them.
 //
 // WHY: a brand-new game's board is empty, and an empty board feels like
 // nobody plays. Filler players make the first real players' boards feel
@@ -20,7 +23,8 @@
 //     add up.
 //   - boardView (dailyBoard.ts) merges them in when the board is shown. A
 //     filler player only appears once its finish time has passed: about a
-//     third are there from the start of the day, the rest arrive one by one.
+//     third (at least one) are there from the start of the day, the rest
+//     arrive one by one.
 //
 // Pure TypeScript like the rest of lib/multiplayer: the date and word lists
 // come in as arguments.
@@ -35,14 +39,19 @@ import { DAILY_BOARD_FILLER } from "./config";
 import { type BoardEntry, isAllowedName, scoreRun } from "./dailyBoard";
 import { cleanNickname } from "./room";
 
-/** Everyday nicknames to pick from (each passes the board's name filter). */
+/**
+ * Nicknames to pick from, the way real people type them into a nickname box:
+ * mostly lowercase, some repeated letters or a quick keyboard mash, some
+ * plain first names, a few with a number or an initial. Each passes the
+ * board's name filter (a test checks).
+ */
 export const FILLER_NAMES = [
-  "maya", "Theo", "jules k", "ollie", "Priya", "sam b", "Nina", "leo", "Hana", "marcus",
-  "Ivy", "dev", "Rosa", "kai", "Elena", "ben t", "Zoe", "omar", "Lucy", "finn",
-  "Aisha", "jake", "Mei", "noah r", "Clara", "eli", "Sofia", "max", "Grace", "ravi",
-  "Lena", "tom", "Ana", "jonah", "Ruby", "sid", "Iris", "luca", "Tess", "aaron",
-  "Yuki", "carlos", "Nora", "danny", "Mila", "ezra", "June", "felix", "Amara", "will",
-  "Bea", "hugo", "Lila", "matt", "Alba", "rory", "Esme", "jay", "Cleo", "nico",
+  "rrr", "jj", "seifhne", "sophia", "kk", "bnnyy", "dan", "Maria", "mike2", "ash k",
+  "lou99", "tomtom", "zxq", "emma", "jrod", "ccc", "nate", "lulu", "pp", "Hannah",
+  "gabe", "aaaa", "kiki", "wes", "Chloe", "josh m", "nn", "ryry", "liv", "qwe",
+  "sara", "ben", "mmm", "dre", "Isabel", "tay", "jojo", "vvv", "eli r", "noor",
+  "abby3", "kev", "mo", "Lucas", "ttt", "fern", "jas", "ollie", "yy", "Priya",
+  "sam", "hmm", "gigi", "rob", "Nina", "dd", "theo7", "bee", "jk", "Rosie",
 ];
 
 const HOUR = 60 * 60 * 1000;
@@ -50,8 +59,6 @@ const EARLIEST_ZONE_HOURS = 14; // the first time zone reaches a new day 14h bef
 
 /** A whole number from min to max (both included). */
 const between = (rng: () => number, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
-/** A number from `from` to `to`. */
-const within = (rng: () => number, range: { from: number; to: number }) => range.from + rng() * (range.to - range.from);
 
 /** Shuffle a copy of `list` with `rng`. */
 function shuffled<T>(list: readonly T[], rng: () => number): T[] {
@@ -94,7 +101,9 @@ export function fillerRuns(
   const rng = createRng(`${dailySeed(day)}|filler`);
   const puzzle = dailyPuzzle(words, day, names);
   const count = between(rng, settings.min, settings.max);
-  const decentPlayers = between(rng, settings.decentPlayers.min, settings.decentPlayers.max);
+  // The skill ladder: one slice of the range per player, weakest first.
+  const slice = (settings.skill.to - settings.skill.from) / count;
+  const skills = Array.from({ length: count }, (_, i) => settings.skill.from + (i + rng()) * slice);
   const nicknames = shuffled(FILLER_NAMES, rng).map(cleanNickname).filter(isAllowedName);
   const [y, m, d] = day.split("-").map(Number);
   const dayStart = Date.UTC(y, m - 1, d);
@@ -103,16 +112,19 @@ export function fillerRuns(
   const seen = new Set<string>(); // runs already on the board ("points|squares"): no twins
   for (let attempt = 0; runs.length < count && attempt < count * 4; attempt++) {
     const i = runs.length;
-    const decent = i < decentPlayers;
-    const skill = within(rng, decent ? settings.decent : settings.weak);
-    const nailChance = decent ? settings.nailChance.decent : settings.nailChance.weak;
+    const skill = skills[i];
+    const strength = count > 1 ? i / (count - 1) : 1; // 0 = the weakest, 1 = the strongest
+    const weakerHalf = strength < 0.5;
+    const nailChance = settings.nailChance.low + strength * (settings.nailChance.high - settings.nailChance.low);
 
-    // One word per pair, around the length this player aims for (a different
-    // aim each pair, and now and then they find a target-length word).
+    // One word per pair, around the length this player aims for. The aim only
+    // wanders a little (aimNoise), so the words look like one person's level,
+    // and only the stronger players now and then find a target-length word.
     const used = new Set<string>();
     const playerWords: (string | null)[] = puzzle.pairs.map((pair, p) => {
       const target = puzzle.targets[p];
-      const aim = rng() < nailChance ? target : Math.max(3, Math.round(target * skill * (0.75 + rng() * 0.5)));
+      const wander = 1 - settings.aimNoise + rng() * 2 * settings.aimNoise; // e.g. 0.85–1.15
+      const aim = rng() < nailChance ? target : Math.max(3, Math.round(target * skill * wander));
       const options = (words.pairIndex.get(pairKey(pair.start, pair.end)) ?? []).filter(
         (w) => w.length >= 3 && !names.has(w) && !used.has(w),
       );
@@ -126,14 +138,14 @@ export function fillerRuns(
       return word;
     });
 
-    // Weak players sometimes skip a pair, or run out of time on the last one.
+    // The weaker half sometimes skip a pair, or run out of time on the last one.
     const skipped: number[] = [];
-    if (!decent && DAILY_SKIPS > 0 && rng() < settings.skipChance) {
+    if (weakerHalf && DAILY_SKIPS > 0 && rng() < settings.skipChance) {
       const p = Math.floor(rng() * (playerWords.length - 1));
       playerWords[p] = null;
       skipped.push(p);
     }
-    if (!decent && rng() < settings.ranOutChance && !skipped.includes(playerWords.length - 1)) {
+    if (weakerHalf && rng() < settings.ranOutChance && !skipped.includes(playerWords.length - 1)) {
       playerWords[playerWords.length - 1] = null;
     }
 
@@ -145,25 +157,32 @@ export function fillerRuns(
     if (seen.has(look)) continue; // two identical runs would look fake
     seen.add(look);
 
-    // Early players are there from the first minutes of the day (in the first
-    // time zone to reach it); the rest finish one by one over the day.
-    const early = rng() < settings.early;
-    const finishedAt = early
-      ? dayStart - EARLIEST_ZONE_HOURS * HOUR + Math.floor(rng() * HOUR)
-      : dayStart - 8 * HOUR + Math.floor(rng() * 26 * HOUR);
-
     const entry: BoardEntry = {
-      playerId: `p${10001 + i}`, // shaped like real ids (p1, p2, ...), never the same
-      name: nicknames[i % nicknames.length] ?? null,
+      playerId: "", // given below, once the ladder is shuffled
+      name: null,
       ...scored,
-      finishedAt,
+      finishedAt: dayStart - 8 * HOUR + Math.floor(rng() * 26 * HOUR), // over the day
     };
     runs.push({ entry, words: playerWords, skipped });
   }
 
+  // Shuffle the ladder so the strongest isn't always the first id or name.
+  const order = shuffled(runs, rng);
+  order.forEach((run, i) => {
+    run.entry.playerId = `p${10001 + i}`; // shaped like real ids (p1, p2, ...), never the same
+    run.entry.name = nicknames[i % nicknames.length] ?? null;
+  });
+
+  // Early players are there from the first minutes of the day (in the first
+  // time zone to reach it): at least one, so a new day's board is never empty.
+  const earlyCount = Math.max(1, Math.round(order.length * settings.early));
+  for (const run of shuffled(order, rng).slice(0, earlyCount)) {
+    run.entry.finishedAt = dayStart - EARLIEST_ZONE_HOURS * HOUR + Math.floor(rng() * HOUR);
+  }
+
   // A fixed share have no nickname ("Anonymous"), picked at random: exactly
   // that share every day, never a day that's suddenly half anonymous.
-  const anonymous = Math.round(runs.length * settings.anonymousShare);
-  for (const index of shuffled(runs.map((_, index) => index), rng).slice(0, anonymous)) runs[index].entry.name = null;
-  return runs;
+  const anonymous = Math.round(order.length * settings.anonymousShare);
+  for (const run of shuffled(order, rng).slice(0, anonymous)) run.entry.name = null;
+  return order;
 }
