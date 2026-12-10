@@ -15,6 +15,9 @@
 // All decisions live in room.ts, where they're unit-tested.
 //
 // URL: wss://<host>/parties/letter-room/<ROOMCODE>?token=…&name=…  (made by partysocket)
+//
+// The same worker also hosts the Daily Weld's global boards (DailyBoard, in
+// party/dailyBoard.ts): /parties/daily-board/<day>.
 // =============================================================================
 
 import { type Connection, type ConnectionContext, routePartykitRequest, Server, type WSMessage } from "partyserver";
@@ -34,6 +37,9 @@ import {
   roomReducer,
 } from "../src/lib/multiplayer/room";
 import { getWords } from "./words";
+
+// The Daily Weld's board: exported here so Cloudflare finds the class.
+export { DailyBoard } from "./dailyBoard";
 
 export class LetterRoom extends Server {
   /** This room's state. In memory only: it's gone once everyone has left. */
@@ -175,7 +181,8 @@ export class LetterRoom extends Server {
 }
 
 export default {
-  // Send /parties/letter-room/<code> requests to that room's server.
+  // Send /parties/letter-room/<code> requests to that room's server, and
+  // /parties/daily-board/<day> requests to that day's board.
   async fetch(request: Request, env: Env): Promise<Response> {
     return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
   },

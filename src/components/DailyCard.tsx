@@ -6,12 +6,15 @@
 //   not played today:  Daily Weld #42  [Today]
 //                      The same 7 pairs for everyone. 2 minutes…
 //                      [ Play daily challenge ]      -> /daily (the rules pop up there)
-//   played today:      Daily Weld #42  ■■■■■■■  44 points
+//   played today:      Daily Weld #42                      44 pts
+//                      ■■■■■■■                    #3 of 120
 //                      Next Weld in 05:12:09
 //                      [ See today's result ]
 //
 // While the page is built on the server the day isn't known yet (day =
-// null), so it shows the "not played" card without a number.
+// null), so it shows the "not played" card without a number. "#3 of 120" is
+// your place on today's global board; it's left out when you aren't on it
+// or the board can't be reached.
 // =============================================================================
 
 import { DAILY_SECONDS, DAILY_TIER_PLAN } from "@/lib/game/config";
@@ -21,7 +24,14 @@ import { NextWeldCountdown } from "./NextWeldCountdown";
 import { RatingRow } from "./RatingSquare";
 import { CARD, LinkButton, STICKER } from "./ui";
 
-export function DailyCard({ day, saved }: { day: string | null; saved: DailyDay | undefined }) {
+interface DailyCardProps {
+  day: string | null;
+  saved: DailyDay | undefined;
+  /** Your place on today's global board, if you're on it. */
+  place?: { rank: number; players: number } | null;
+}
+
+export function DailyCard({ day, saved, place }: DailyCardProps) {
   const title = day ? `Daily Weld #${puzzleNumber(day)}` : "Daily Weld";
 
   return (
@@ -38,7 +48,14 @@ export function DailyCard({ day, saved }: { day: string | null; saved: DailyDay 
       </div>
       {saved ? (
         <>
-          <RatingRow ratings={dailyRatings(saved.official)} size="sm" />
+          <div className="flex items-center justify-between gap-2">
+            <RatingRow ratings={dailyRatings(saved.official)} size="sm" />
+            {place && (
+              <span className="text-sm text-muted tabular-nums">
+                #{place.rank} of {place.players.toLocaleString()}
+              </span>
+            )}
+          </div>
           <NextWeldCountdown />
           <LinkButton href="/daily" variant="secondary" className="w-full">
             See today&apos;s result

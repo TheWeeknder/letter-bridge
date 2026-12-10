@@ -53,8 +53,24 @@ One puzzle a day (**/daily**), the same for everyone: the pairs come from the da
     ```
   - **Practice** replays the same pairs as often as you like. Only your best practice score is kept, and it never changes your result or streak.
   - a countdown to the next puzzle, and **How it works** to see the rules again
+  - **Today's board:** the day's global top 10 (name, squares, points) and your own place, e.g. "You're #42 of 1,203" (your row is highlighted; outside the top 10 it's shown after a "…"). Each pair of your result also says how many players got it perfect ("23% of players perfect"). See [The global board](#the-global-board).
 - **The next day**, "Yesterday's best welds" shows the longest word for each of yesterday's pairs, next to what you typed.
 - The **Daily** tab on the Stats page shows days played, your current and best day streak, perfect days (all 7 🟩), your best score and how many 🟩 each day got.
+- Once you've played, the home page's daily card also shows your place on the board ("#42 of 1,203").
+
+#### The global board
+
+One board per day, kept on the room server (the same Cloudflare server as multiplayer rooms) and deleted 3 days after its day. Only official runs go on it; practice never does.
+
+- **Your name** is your multiplayer nickname. No nickname yet? You show as "Anonymous", with a box to add a name. Names go through a simple bad-word filter (it also catches "sh1t"-style spellings); a refused name can be replaced.
+- **What the server checks**, so scores can't simply be made up:
+  - **Start** tells the server the run has begun (during the 3 · 2 · 1, so you never wait). Each device gets one official start per day; starting again keeps the first start time, so reloading doesn't buy extra time.
+  - The words must arrive within the 2 minutes (plus the 3 · 2 · 1 and a few seconds' grace for slow connections).
+  - The server works out the day's pairs itself and re-checks every word: right letters, in the dictionary, no repeats, at most 1 skip. It then calculates the points and squares; anything the browser claims is ignored.
+  - At most 20 starts per internet address per day, against someone flooding the board.
+- **Ties** share a place (two players on 58 points are both #3); the one who finished first is listed first.
+- **Offline?** If the server can't be reached when you press Start, the run still counts on your device (result, streak, share card), but it isn't on the board, and a line under the board says why. If the server is down when you look, the board shows "The global board isn't available right now" and everything else works as usual.
+- **The honest limit:** the pairs come from the date, worked out in the browser, so someone who digs through the code could find them before pressing Start. The checks stop faked scores, invalid words and slow runs, not that.
 
 ### Playing with friends
 
@@ -115,7 +131,7 @@ The game itself goes on Vercel (see [Playing on a phone](#playing-on-a-phone)); 
 2. **Point the game at it:** in your Vercel project, go to **Settings → Environment Variables** and add `NEXT_PUBLIC_PARTY_HOST` = that address **without** `https://` (e.g. `letter-bridge-rooms.<you>.workers.dev`). See [.env.example](.env.example).
 3. **Redeploy** the game on Vercel (the variable is baked in at build time).
 
-Rooms then work from anywhere, over a secure connection, and the waiting room's QR code points at your real site. Run `npm run party:deploy` again whenever you change the room server (`party/` or `src/lib/multiplayer/`, or the game rules it shares).
+Rooms (and the Daily Weld's global board, which lives on the same server) then work from anywhere, over a secure connection, and the waiting room's QR code points at your real site. Run `npm run party:deploy` again whenever you change the room server (`party/`, `src/lib/`, or the word lists in `data/`): the board re-checks daily runs with the same rules and lists as the site, so the two must match.
 
 **Visitor stats (optional):** add the site in Cloudflare → **Web Analytics** (manual / JS snippet setup), copy the snippet's token, and set `NEXT_PUBLIC_CF_BEACON_TOKEN` in Vercel for **Production** only, then redeploy. No cookies, so no consent banner. Unset means analytics is off.
 
@@ -184,12 +200,15 @@ src/
   lib/multiplayer/     ROOM RULES, also plain TypeScript (shared with the room server)
     room.ts              the room's state machine (lobby, answers, timeouts, results, play again)
     protocol.ts          the messages the browser and room server exchange
-  lib/browser/         the browser side: download the word lists (once, cached), localStorage, today's date
+    dailyBoard.ts        the Daily Weld's global board: starts, re-checking runs, ranks, % perfect, the name filter
+  lib/browser/         the browser side: download the word lists (once, cached), localStorage, today's date,
+                       where the room server is (partyHost.ts), talking to the daily board (dailyBoardApi.ts)
   lib/node/            read the same lists from disk (for tests and scripts)
-  hooks/               React glue: useGame, useDaily, useCountdown, useWordData, useHighScores, useStats, useDailyBook, useToday, useRoom
+  hooks/               React glue: useGame, useDaily, useCountdown, useWordData, useHighScores, useStats, useDailyBook, useDailyBoard, useToday, useRoom
   components/          what you see: letters, timer bar, answer box, game over, the daily, room lobby
   app/                 Next.js pages: / (landing), /solo, /daily, /stats, /friends, /room/<code>; plus icons and manifest
-party/                 the multiplayer room server (Cloudflare Durable Object via PartyServer)
+party/                 the room server (Cloudflare Durable Objects via PartyServer): one per room code
+                       (server.ts) and one per day for the daily board (dailyBoard.ts)
 tests/                 Vitest unit tests (lib/game and lib/multiplayer)
 ```
 
@@ -205,22 +224,24 @@ The most important design choice is that **the rules in `src/lib/game` know noth
 | Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Colours, sizes and fonts are design tokens in `src/app/globals.css` (see [DESIGN.md](DESIGN.md)), with light and dark mode (it follows your device until you pick one with the sun/moon switch in the top bar) |
 | Animation | [Motion](https://motion.dev) | The 3 · 2 · 1 countdown, score pop, timer bar and the "wrong word" shake. Respects "reduce motion" |
 | Fonts | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [Shippori Mincho](https://fonts.google.com/specimen/Shippori+Mincho), via `next/font` | Atkinson for text and letters, so a capital "I" and a lowercase "l" never look alike. Shippori Mincho (a serif) for headings and big numbers |
-| Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects, [partysocket](https://github.com/cloudflare/partykit/tree/main/packages/partysocket) in the browser | One small server per room code, over WebSockets. partysocket reconnects by itself when a connection drops |
+| Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects, [partysocket](https://github.com/cloudflare/partykit/tree/main/packages/partysocket) in the browser | One small server per room code, over WebSockets. partysocket reconnects by itself when a connection drops. The Daily Weld's board is one more small server per day, reached with plain web requests (`fetch`) |
 | QR codes | [qrcode.react](https://github.com/zpao/qrcode.react) | The "scan to join" code in the lobby |
 | Word lists | ENABLE, SCOWL and two hand-picked lists | Plain text files, see [The dictionary](#the-dictionary) |
 | Testing and checks | [Vitest](https://vitest.dev), TypeScript (`tsc`), ESLint | Unit tests cover the game and room rules (`npm test`) |
 | Hosting | [Vercel](https://vercel.com) (site) and [Cloudflare Workers](https://workers.cloudflare.com) (room server) | The site deploys on every push to `main`. The room server deploys with `npm run party:deploy` |
 
-There's no database and no accounts. Everything the game needs is either static files or lives in memory.
+There's no database and no accounts. Everything the game needs is static files, lives in memory, or (for the Daily Weld's board only) sits in the board server's own small storage for a few days.
 
 ### Caching and storage
 
 - **Pages: prerendered and cached at the edge.** `cacheComponents` is on in `next.config.ts`, so Next.js prerenders each page at build time into a static "shell" (Partial Prerendering) that Vercel serves straight from its CDN. `partialPrefetching` makes links download that shell ahead of time, so moving between screens is instant. Pages you've visited are kept alive (hidden, not thrown away), so going back is instant too.
 - **Word lists: downloaded once, kept in memory.** The two lists (`dictionary.txt` and `common-10k.txt`) are static files in `/public/data` (copied from `data/` at build time), served by the CDN. The browser downloads both in parallel the first time they're needed, builds the lookup tables once, and keeps the result in memory (`src/lib/browser/loadWordData.ts`), so every screen shares one copy. The Daily Weld also downloads the small names list (`proper-nouns.txt`), the same way; other screens never ask for it.
 - **Fonts: self-hosted.** `next/font` downloads the fonts at build time and serves them from our own site, so there are no requests to Google.
-- **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary is bundled into the server and built once per room server (`party/words.ts`).
+- **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary (and the names list, for the daily board) is bundled into the server and built once per server (`party/words.ts`).
+- **Daily board: saved, per day.** Each day's board is one Durable Object that saves its state in Cloudflare's built-in storage after every change (so it survives restarts), and deletes itself 3 days after its day with an alarm. It stores nicknames, points and squares, a secret per-device token for each run, and a short scrambled (hashed) form of each internet address, used only for the "20 starts a day" limit.
 - **On the player's device:**
   - `localStorage` keeps the high score boards, your stats, your Daily Weld results (the last 14 days in full, plus running totals) and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
+  - `localStorage` also keeps a secret per-device token (`letter-bridge:daily-token`) that proves a daily board run is yours.
   - `sessionStorage` keeps a secret per-tab token that proves a seat is yours when you reconnect to a room.
 
 ## License

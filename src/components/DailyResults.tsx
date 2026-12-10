@@ -8,6 +8,9 @@
 // the title, a line underneath, the buttons (`actions`, right under the
 // squares so they're on screen without scrolling) and anything to show
 // after the list (`children`: yesterday's words, the way back).
+//
+// `perfectShare` (official results, once the global board answers) adds how
+// many players got a perfect weld on each pair: "23% perfect".
 // =============================================================================
 
 import type { ReactNode } from "react";
@@ -26,10 +29,21 @@ export interface DailyResultsProps {
   skipped: number[]; // which pairs were skipped (the other empty ones weren't reached)
   note?: ReactNode; // a line under the squares (streak, best practice…)
   actions: ReactNode; // the buttons, under the squares
+  perfectShare?: number[]; // % of players with 🟩 per pair (from the global board)
   children?: ReactNode; // after the list
 }
 
-export function DailyResults({ title, subtitle, pairs, run, skipped, note, actions, children }: DailyResultsProps) {
+export function DailyResults({
+  title,
+  subtitle,
+  pairs,
+  run,
+  skipped,
+  note,
+  actions,
+  perfectShare,
+  children,
+}: DailyResultsProps) {
   const ratings = dailyRatings(run);
   const points = dailyPoints(run);
 
@@ -56,8 +70,11 @@ export function DailyResults({ title, subtitle, pairs, run, skipped, note, actio
                 <LetterTile letter={displayStart(pair)} size="mini" />
                 <LetterTile letter={displayEnd(pair)} size="mini" />
               </span>
-              <span className={`min-w-0 flex-1 truncate text-left font-sans font-semibold ${word ? "" : "text-muted"}`}>
-                {word ?? (skipped.includes(i) ? "skipped" : "not reached")}
+              <span className="flex min-w-0 flex-1 flex-col text-left">
+                <span className={`truncate font-sans font-semibold ${word ? "" : "text-muted"}`}>
+                  {word ?? (skipped.includes(i) ? "skipped" : "not reached")}
+                </span>
+                {perfectShare && <span className="text-xs text-muted">{perfectShare[i]}% of players perfect</span>}
               </span>
               <span className="text-sm font-semibold tabular-nums">
                 {word?.length ?? 0}/{run.targets[i]}

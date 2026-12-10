@@ -19,6 +19,8 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - Multiplayer answers are checked instantly in the browser **and** again on the server; the server's verdict is final. Every player gets the same pairs from the shared seed (`pairForRound` in `lib/game/random.ts`).
 - Every message from the network is validated (`parseClientMessage`, `parseConnectionQuery`) before use.
 - The Daily Weld is its own small engine, not a `GameMode`: `daily.ts` (the day's puzzle, from the date), `dailyReducer.ts` (one run), `dailyBook.ts` (saving). Only the first run of a day counts, and `recordOfficial` enforces it (not just the page). Its targets and revealed words skip names from `proper-nouns.txt`, the only source list copied to `public/data` (allow-list in `scripts/copy-data.mjs`). Changing anything that feeds `dailyPuzzle` (the word lists, tiers, the seed) changes past and future puzzles for everyone.
+- The Daily Weld's **global board** rules are pure, in `lib/multiplayer/dailyBoard.ts` (`boardReducer`, `boardView`, the name filter); `party/dailyBoard.ts` is a thin Durable Object (one per day, plain HTTP, state saved in storage, deleted by an alarm). The server never trusts the browser's score: it rebuilds the puzzle and re-checks the words (`scoreRun`), so `party/words.ts` must bundle the same lists as the site, including `proper-nouns.txt`. Responses are validated in the browser too (`parseBoardResponse`). Practice runs never call the board.
+- Both servers' address comes from `src/lib/browser/partyHost.ts` (`partyHost`, `partyHttpUrl`); don't build room-server URLs anywhere else.
 - Tunable numbers live in `lib/game/config.ts` / `lib/multiplayer/config.ts`, never hard-coded.
 
 ## Gotchas (Next.js 16 + this setup)
@@ -31,7 +33,7 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 
 ## Deployment
 - Game: Vercel, auto-deploys on push to `main`.
-- Room server: Cloudflare Durable Object, `npm run party:deploy` (`wrangler.jsonc`). Redeploy it whenever `party/`, `src/lib/`, or `data/` changes, so server and site stay in sync.
+- Room server: Cloudflare Durable Object, `npm run party:deploy` (`wrangler.jsonc`). Redeploy it whenever `party/`, `src/lib/`, or `data/` changes, so server and site stay in sync (the daily board re-checks runs with the same rules and lists; a mismatch rejects good runs). A new Durable Object class needs a new migration tag in `wrangler.jsonc`, then `npm run party:types`.
 - `NEXT_PUBLIC_PARTY_HOST` = the room server's host **without** `https://`. It's baked in at build time, so changing it needs a Vercel redeploy.
 - `NEXT_PUBLIC_CF_BEACON_TOKEN` = Cloudflare Web Analytics token (Production only in Vercel). Unset = no analytics script. Also baked in at build time.
 - Don't run `wrangler login` / `party:deploy` or publish anything without the user asking.

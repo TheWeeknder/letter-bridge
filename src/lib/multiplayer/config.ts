@@ -43,3 +43,32 @@ export const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ";
  * Durable Object binding name in wrangler.jsonc (LetterRoom -> letter-room).
  */
 export const ROOM_PARTY = "letter-room";
+
+// --- The Daily Weld's global board (see dailyBoard.ts) ------------------------
+
+/**
+ * The PartyServer "party" name for the daily boards: the kebab-case version
+ * of the DailyBoard binding in wrangler.jsonc. One board per day:
+ * /parties/daily-board/2026-12-10.
+ */
+export const DAILY_BOARD_PARTY = "daily-board";
+
+/**
+ * Extra seconds the server allows after a daily run's time is up (on top of
+ * the 3 · 2 · 1 and the run's own clock), for network delay. The player's own
+ * clock ends the run first, so this never adds thinking time.
+ */
+export const DAILY_BOARD_GRACE_SECONDS = 15;
+
+/** How many players the board lists (everyone still gets their own rank). */
+export const DAILY_BOARD_TOP = 10;
+
+/**
+ * At most this many runs can be STARTED from one internet address per day.
+ * Stops one person filling the board with throwaway entries, while a family
+ * or a school sharing one connection can still all play.
+ */
+export const DAILY_BOARD_MAX_STARTS_PER_IP = 20;
+
+/** A day's board is deleted this many days after its day (yesterday's stays readable). */
+export const DAILY_BOARD_KEEP_DAYS = 3;

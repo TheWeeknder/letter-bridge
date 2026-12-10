@@ -16,12 +16,11 @@
 // difference to this device's clock (serverOffset), so a player who reloads
 // mid-sprint can work out how much of the shared minute is left.
 //
-// WHERE is the server? NEXT_PUBLIC_PARTY_HOST (e.g. letter-bridge-rooms.
-// you.workers.dev) once deployed. Without it, we use port 8787 on the same
-// machine the page came from, which is where `npm run party:dev` listens.
+// WHERE is the server? See lib/browser/partyHost.ts.
 // =============================================================================
 
 import usePartySocket from "partysocket/react";
+import { partyHost } from "@/lib/browser/partyHost";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TimedMode } from "@/lib/game/modes";
 import { ROOM_PARTY } from "@/lib/multiplayer/config";
@@ -29,13 +28,6 @@ import { type ClientMessage, encodeMessage, parseServerMessage } from "@/lib/mul
 import type { RoomState } from "@/lib/multiplayer/room";
 
 const TOKEN_KEY = "letter-bridge:player-token";
-
-/** The room server's address (host and port, no protocol). */
-function partyHost(): string {
-  if (process.env.NEXT_PUBLIC_PARTY_HOST) return process.env.NEXT_PUBLIC_PARTY_HOST;
-  // During the server render there's no window; the socket only opens in the browser anyway.
-  return typeof window === "undefined" ? "localhost:8787" : `${window.location.hostname}:8787`;
-}
 
 /**
  * How far the server's clock is ahead of this device's (ms), from a message

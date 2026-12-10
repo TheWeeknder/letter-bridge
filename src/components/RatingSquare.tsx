@@ -30,19 +30,23 @@ export const RATING_LABELS: Record<DailyRating, string> = {
   missed: "missed",
 };
 
-export function RatingSquare({ rating, size = "sm" }: { rating: DailyRating; size?: "sm" | "lg" }) {
-  return (
-    <span
-      className={`inline-block shrink-0 ${size === "lg" ? "size-8 rounded-[6px]" : "size-5 rounded-[4px]"} ${FILLS[rating]}`}
-      aria-hidden
-    />
-  );
+/** The square sizes: "lg" under a score, "sm" in a list row, "xs" in a board row (seven fit beside a name). */
+const SIZES = {
+  lg: "size-8 rounded-[6px]",
+  sm: "size-5 rounded-[4px]",
+  xs: "size-3 rounded-[3px]",
+} as const;
+
+type SquareSize = keyof typeof SIZES;
+
+export function RatingSquare({ rating, size = "sm" }: { rating: DailyRating; size?: SquareSize }) {
+  return <span className={`inline-block shrink-0 ${SIZES[size]} ${FILLS[rating]}`} aria-hidden />;
 }
 
 /** A row of squares, one per pair, read out as e.g. "perfect, close, missed". */
-export function RatingRow({ ratings, size = "lg" }: { ratings: DailyRating[]; size?: "sm" | "lg" }) {
+export function RatingRow({ ratings, size = "lg" }: { ratings: DailyRating[]; size?: SquareSize }) {
   return (
-    <div className="flex gap-1.5" role="img" aria-label={ratings.map((r) => RATING_LABELS[r]).join(", ")}>
+    <div className={`flex ${size === "xs" ? "gap-0.5" : "gap-1.5"}`} role="img" aria-label={ratings.map((r) => RATING_LABELS[r]).join(", ")}>
       {ratings.map((r, i) => (
         <RatingSquare key={i} rating={r} size={size} />
       ))}

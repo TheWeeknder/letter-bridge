@@ -16,6 +16,13 @@
 //                   official result or the streak; only the day's best
 //                   practice score is remembered.
 //
+// THE GLOBAL BOARD: Start also tells the board server (startRun), at the
+// same moment the 3 · 2 · 1 begins, so the network time is hidden. When the
+// official run ends, its words go to the board (the server checks them and
+// works out the points). The results then show "Today's board" and, per
+// pair, how many players got a perfect weld. If the server can't be reached,
+// the run still counts on this device; it just isn't on the board.
+//
 // ONLY THE FIRST RUN COUNTS: the official run can only start from the rules
 // pop-up, which only shows before today has a saved result; after that it's
 // always practice. Saving happens in one effect when a run ends (the rules in
@@ -29,14 +36,18 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaily } from "@/hooks/useDaily";
+import { useDailyBoard } from "@/hooks/useDailyBoard";
 import { useDailyBook } from "@/hooks/useDailyBook";
+import { useNickname } from "@/hooks/useNickname";
 import { useProperNouns } from "@/hooks/useProperNouns";
 import { useToday } from "@/hooks/useToday";
 import { useWordData } from "@/hooks/useWordData";
+import { startRun } from "@/lib/browser/dailyBoardApi";
 import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
 import { dailyPoints, dailyPuzzle, puzzleNumber, shareText } from "@/lib/game/daily";
 import { dailyRunOf } from "@/lib/game/dailyReducer";
 import { previousDay, streakFor } from "@/lib/game/stats";
+import { DailyBoard } from "./DailyBoard";
 import { DailyPlayingScreen } from "./DailyPlayingScreen";
 import { DailyResults } from "./DailyResults";
 import { DailyRulesDialog } from "./DailyRulesDialog";
@@ -51,6 +62,17 @@ export function DailyGame() {
   const day = useToday();
   const { puzzle, state, secondsLeft, startsAt, start, submit, skip, reset } = useDaily(data, names, day);
   const { book, saveOfficial, savePractice } = useDailyBook();
+  const { nickname, setNickname } = useNickname();
+
+  // The global board, fetched while today's OFFICIAL result is on screen.
+  const todaySaved = puzzle ? book.days[puzzle.day] : undefined;
+  const showingOfficial = state.phase === "over" ? !state.practice : state.phase === "ready" && todaySaved !== undefined;
+  const board = useDailyBoard(puzzle?.day ?? null, showingOfficial);
+  const submitToBoard = board.submit;
+
+  // The board's answer to this run's Start (true = the server noted it, so
+  // the result can go on the board). Set when Start is pressed.
+  const boardStartRef = useRef<Promise<boolean> | null>(null);
 
   // The rules pop-up. Before today's run it opens by itself on arrival (you
   // came here to play); after it, only "How it works" opens it.
@@ -76,9 +98,16 @@ export function DailyGame() {
     if (state.phase !== "over" || state.day === null || savedRunRef.current === state.runId) return;
     savedRunRef.current = state.runId;
     const run = dailyRunOf(state);
-    if (state.practice) savePractice(state.day, dailyPoints(run));
-    else saveOfficial(state.day, { pairs: state.pairs, run, skipped: state.skipped });
-  }, [state, saveOfficial, savePractice]);
+    if (state.practice) {
+      savePractice(state.day, dailyPoints(run)); // practice never goes on the board
+      return;
+    }
+    saveOfficial(state.day, { pairs: state.pairs, run, skipped: state.skipped });
+    // Hand the words to the board (only if the server saw this run start).
+    const started = boardStartRef.current;
+    boardStartRef.current = null;
+    if (started) submitToBoard(started, { name: nickname ?? "", words: run.words, skipped: state.skipped });
+  }, [state, saveOfficial, savePractice, submitToBoard, nickname]);
 
   // --- Yesterday's puzzle, for "Yesterday's best welds" -------------------------
   // (Only from puzzle #1 on: before the first day there was no yesterday.)
@@ -178,8 +207,20 @@ export function DailyGame() {
               <button type="button" className={QUIET_BUTTON} onClick={() => setHowItWorksOpen(true)}>
                 How it works
               </button>
+              <DailyBoard
+                status={board.status}
+                view={board.view}
+                submitProblem={board.submitProblem}
+                nickname={nickname}
+                onRename={async (name) => {
+                  const result = await board.rename(name);
+                  if (result === "ok") setNickname(name); // remember it for next time (and for rooms)
+                  return result;
+                }}
+              />
             </>
           }
+          perfectShare={board.view && board.view.players > 0 ? board.view.perfectShare : undefined}
         >
           {yesterdayWelds}
           <BackLink />
@@ -212,6 +253,7 @@ export function DailyGame() {
         onClose={() => setRulesOpen(false)}
         onStart={() => {
           setRulesOpen(false);
+          boardStartRef.current = startRun(puzzle.day); // runs alongside the 3 · 2 · 1
           start(false);
         }}
       />

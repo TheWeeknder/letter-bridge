@@ -1,4 +1,5 @@
-// Cloudflare config for the multiplayer room server (party/server.ts).
+// Cloudflare config for the multiplayer room server (party/server.ts), which
+// also hosts the Daily Weld's global boards (party/dailyBoard.ts).
 // Local: `npm run party:dev`. Deploy (needs your Cloudflare account): `npm run party:deploy`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -6,9 +7,18 @@
   "main": "party/server.ts",
   "compatibility_date": "2026-11-01",
   "durable_objects": {
-    // One Durable Object per room code. partysocket connects to it as the
-    // "letter-room" party (the kebab-case version of this binding name).
-    "bindings": [{ "name": "LetterRoom", "class_name": "LetterRoom" }]
+    "bindings": [
+      // One Durable Object per room code. partysocket connects to it as the
+      // "letter-room" party (the kebab-case version of this binding name).
+      { "name": "LetterRoom", "class_name": "LetterRoom" },
+      // One Durable Object per day for the Daily Weld's board, reached as
+      // the "daily-board" party: /parties/daily-board/2026-12-10.
+      { "name": "DailyBoard", "class_name": "DailyBoard" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LetterRoom"] }]
+  // Each new Durable Object class needs a new migration tag (never edit old ones).
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LetterRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["DailyBoard"] }
+  ]
 }
