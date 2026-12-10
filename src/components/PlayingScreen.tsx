@@ -49,7 +49,7 @@ import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
-import { ModeIcon, QUIET_BUTTON } from "./ui";
+import { ModeIcon, OUTLINE_BUTTON, QUIET_BUTTON } from "./ui";
 
 export interface PlayingScreenProps {
   state: GameState; // in the "countdown" or "playing" phase, with a pair and mode
@@ -121,7 +121,7 @@ export function PlayingScreen({
                 <span />
               )}
               {onSkip && (
-                <button type="button" onClick={onSkip} className={`${QUIET_BUTTON} -mr-4`}>
+                <button type="button" onClick={onSkip} className={OUTLINE_BUTTON}>
                   Skip
                   <ButtonIcon d="M5 12h14M12 5l7 7-7 7" />
                 </button>

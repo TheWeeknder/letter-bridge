@@ -31,7 +31,7 @@ import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
-import { QUIET_BUTTON } from "./ui";
+import { OUTLINE_BUTTON } from "./ui";
 
 export interface DailyPlayingScreenProps {
   state: DailyState; // in the "countdown" or "playing" phase
@@ -86,7 +86,7 @@ export function DailyPlayingScreen({ state, secondsLeft, countdownEndsAt, onSubm
           <div className="-mb-4 flex min-h-11 w-full items-center justify-between compact:-mb-1">
             <Progress total={total} done={index} />
             {skips > 0 && (
-              <button type="button" onClick={onSkip} className={`${QUIET_BUTTON} -mr-4`}>
+              <button type="button" onClick={onSkip} className={OUTLINE_BUTTON}>
                 Skip · {skips}
               </button>
             )}

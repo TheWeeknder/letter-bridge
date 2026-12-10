@@ -163,11 +163,22 @@ export function LinkButton({
 /**
  * A quiet pill: quieter than a Button (no fill, no shadow) but clearly
  * something you can tap: full-strength bold text, 44px tall, and an ink
- * outline appears on hover. Used by BackLink and by Zen's Exit / Skip buttons.
+ * outline appears on hover. Used by BackLink, "Not now" and Zen's Exit.
  */
 export const QUIET_BUTTON =
   "group inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-transparent px-4 text-sm font-semibold " +
   "transition-colors duration-150 ease-snap hover:border-foreground " +
+  FOCUS_RING;
+
+/**
+ * An outlined pill: the same size as QUIET_BUTTON, but the ink outline is
+ * ALWAYS there, so it reads as a button at a glance (hover / press tint it).
+ * For Skip, which you need to spot quickly mid-game, on every screen that
+ * has one (PlayingScreen: Zen and Sprint; DailyPlayingScreen).
+ */
+export const OUTLINE_BUTTON =
+  `group inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${INK_EDGE} ` +
+  "transition-colors duration-150 ease-snap hover:bg-surface-muted active:bg-surface-muted " +
   FOCUS_RING;
 
 /** A round 44px icon button (the top bar's stats and light/dark buttons): an ink ring on hover. */
