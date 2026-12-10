@@ -37,7 +37,7 @@ When a timed game ends you see your points, how many words you found and your lo
 One puzzle a day (**/daily**), the same for everyone: the pairs come from the date, so every player on every device gets the same ones. It changes at midnight on your device. Puzzle #1 was on 10 December 2026.
 
 - **7 pairs, easy → hard.** Type **one** word for each pair. Longer words score more (one point per letter, as everywhere).
-- **Each pair has a target length:** how long its best common word is (capped at 9 letters; names like "slovenia" never count as the best word, though you can still type them). While you play, a row of boxes under the letters fills as you type, so you can see how close you are. Each pair is rated with a square:
+- **Each pair has a target length:** how long its best common word is (capped at 7 letters; names like "slovenia" never count as the best word, though you can still type them). While you play, a row of boxes under the letters fills as you type, so you can see how close you are. Each pair is rated with a square:
   - 🟩 hit the target (a "perfect weld")
   - 🟨 at least 70% of it
   - ⬜ any other valid word

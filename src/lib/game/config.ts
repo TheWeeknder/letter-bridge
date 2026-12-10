@@ -155,8 +155,11 @@ export const DAILY_TIER_PLAN: readonly ("easy" | "medium" | "hard")[] = [
  * The longest a daily pair's TARGET can be. A pair's target is the length of
  * its longest common word, but some are huge ("confidentiality", 15), which
  * nobody finds against the clock. So targets stop at this many letters.
+ * 7 keeps a perfect weld (🟩) within reach in the ~15 seconds each pair gets;
+ * "close" (🟨, DAILY_CLOSE_FRACTION) then starts at 5 letters. (At 9, most
+ * pairs hit the cap and 🟩 was rare.)
  */
-export const DAILY_MAX_TARGET = 9;
+export const DAILY_MAX_TARGET = 7;
 
 /** How long the daily's ONE clock runs, for the whole ladder, in seconds. */
 export const DAILY_SECONDS = 120;
