@@ -33,19 +33,23 @@
 }
 
 /* ---- Light mode colours ------------------------------------------------- */
+/* Warm paper: a cream page, slightly lighter cards, near-black "ink" for
+   text, outlines and the offset stamp shadows. */
 :root {
-  --background: #ffffff; /* the page */
-  --foreground: #171717; /* normal text */
-  --surface-muted: #e3e3e1; /* quiet panels, e.g. a splash/intro area */
-  --line: #d3d6da; /* dividers and outlines */
-  --tile-border: #d3d6da; /* an empty letter tile's border */
-  --key: #d3d6da; /* on-screen key / neutral filled tile */
-  --ink: #121212; /* strong fill: dark pill buttons */
-  --on-ink: #ffffff; /* text on top of --ink */
-  --muted: #6f6a63; /* quieter text: captions, hints (a warm grey, 5.4:1 on white) */
+  --background: #f1ede6; /* the page (warm cream) */
+  --foreground: #1f1c1a; /* normal text, AND the ink outlines and stamp shadows */
+  --panel: #fbf9f4; /* a card or panel sitting on the page */
+  --paper: #fffdf8; /* an empty letter tile / text box: the brightest paper */
+  --surface-muted: #e9e3d8; /* sunken areas: hover fills, chart tracks */
+  --line: #d8d0c2; /* thin dividers inside a card */
+  --tile-border: #d8d0c2; /* an empty letter tile's border */
+  --key: #e9e3d8; /* on-screen key / neutral filled tile */
+  --ink: #1f1c1a; /* strong fill: dark pill buttons */
+  --on-ink: #fbf9f4; /* text on top of --ink */
+  --muted: #6a645a; /* quieter text: captions, hints (5:1 on the page) */
   --accent-text: oklch(50.8% 0.118 165.612); /* emerald-700: small green text */
-  --danger: oklch(57.7% 0.245 27.325); /* red-600: problems only */
-  --warning-text: oklch(55.5% 0.163 48.4); /* amber-700: connection / network notices */
+  --danger: oklch(50.5% 0.213 27.518); /* red-700: problems only (darker, for the cream page) */
+  --warning-text: oklch(47.3% 0.137 46.201); /* amber-800: connection / network notices (readable on cream) */
   --icon-sun-display: none; /* the theme switch shows a moon in light mode */
   --icon-moon-display: block;
   color-scheme: light;
@@ -54,15 +58,17 @@
 /* ---- Dark mode colours -------------------------------------------------- */
 /* 1. The player chose dark with the switch. */
 :root[data-theme="dark"] {
-  --background: #121213;
-  --foreground: #f8f8f8;
-  --surface-muted: #1a1a1b;
-  --line: #3a3a3c;
-  --tile-border: #3a3a3c;
-  --key: #818384;
-  --ink: #f8f8f8; /* in dark mode the strong pill flips to light */
-  --on-ink: #121213;
-  --muted: #aaa59d; /* warm grey, 7.7:1 on the dark page */
+  --background: #1b1a18;
+  --foreground: #efe9df; /* in dark mode the ink (outlines, shadows) turns light */
+  --panel: #252320;
+  --paper: #2a2824;
+  --surface-muted: #38352f; /* a touch lighter than the reference, so chart tracks show on cards */
+  --line: #3d3a34;
+  --tile-border: #4d473f;
+  --key: #3d3a34;
+  --ink: #efe9df; /* in dark mode the strong pill flips to light */
+  --on-ink: #1b1a18;
+  --muted: #a9a195; /* warm grey, 7:1 on the dark page */
   --accent-text: oklch(76.5% 0.177 163.223); /* emerald-400 */
   --danger: oklch(70.4% 0.191 22.216); /* red-400 */
   --warning-text: oklch(82.8% 0.189 84.429); /* amber-400 */
@@ -74,15 +80,17 @@
 /* 2. No choice yet: follow the phone/computer setting. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #121213;
-    --foreground: #f8f8f8;
-    --surface-muted: #1a1a1b;
-    --line: #3a3a3c;
-    --tile-border: #3a3a3c;
-    --key: #818384;
-    --ink: #f8f8f8; /* in dark mode the strong pill flips to light */
-    --on-ink: #121213;
-    --muted: #aaa59d; /* warm grey, 7.7:1 on the dark page */
+    --background: #1b1a18;
+    --foreground: #efe9df; /* in dark mode the ink (outlines, shadows) turns light */
+    --panel: #252320;
+    --paper: #2a2824;
+    --surface-muted: #38352f; /* a touch lighter than the reference, so chart tracks show on cards */
+    --line: #3d3a34;
+    --tile-border: #4d473f;
+    --key: #3d3a34;
+    --ink: #efe9df; /* in dark mode the strong pill flips to light */
+    --on-ink: #1b1a18;
+    --muted: #a9a195; /* warm grey, 7:1 on the dark page */
     --accent-text: oklch(76.5% 0.177 163.223); /* emerald-400 */
     --danger: oklch(70.4% 0.191 22.216); /* red-400 */
     --warning-text: oklch(82.8% 0.189 84.429); /* amber-400 */
@@ -107,6 +115,10 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  /* (Named panel / paper, not card / tile: Tailwind would mix those up with
+     the text-tile size and the shadow-card shadow.) */
+  --color-panel: var(--panel);
+  --color-paper: var(--paper);
   --color-surface-muted: var(--surface-muted);
   --color-line: var(--line);
   --color-tile-border: var(--tile-border);
@@ -117,6 +129,9 @@
      green text use accent-text, which stays readable in both modes. */
   --color-accent: oklch(69.6% 0.17 162.48);
   --color-accent-text: var(--accent-text);
+  /* Text ON an emerald fill: always dark (white on emerald is too faint),
+     in both modes, like a label printed on a coloured sticker. */
+  --color-on-accent: #1f1c1a;
   /* Red, for problems only. */
   --color-danger: var(--danger);
   /* Amber text for notices ("Connection lost…"): text-warning-text. */
@@ -124,14 +139,15 @@
 
   /* Fonts (both loaded in layout.tsx).
      `font-sans`    = Atkinson Hyperlegible Next: body text and letters
-     `font-display` = Zilla Slab bold: big headings only */
+     `font-display` = Shippori Mincho: an elegant serif for headings and
+                      big numbers */
   --font-sans: var(--font-hyperlegible), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-zilla-slab), ui-serif, Georgia, serif;
+  --font-display: var(--font-shippori-mincho), "Hiragino Mincho ProN", Georgia, serif;
 
   /* Extra type sizes → text-wordmark, text-display, text-headline,
      text-section, text-tile, text-keycap. Headlines are big on purpose:
-     a chunky slab title should be the first thing you see on a screen. */
-  --text-countdown: 9rem; /* 144px: the full-screen 3 · 2 · 1 before a game */
+     a serif title should be the first thing you see on a screen. */
+  --text-countdown: 5.5rem; /* 88px: the 3 · 2 · 1 inside its round badge before a game */
   --text-countdown--line-height: 1;
   --text-wordmark: 2.75rem; /* 44px: the game's name, big */
   --text-wordmark--line-height: 1;
@@ -146,21 +162,33 @@
   --text-keycap: 1.25rem; /* 20px: a letter on an on-screen key */
   --text-keycap--line-height: 1;
 
-  /* Corners → rounded-key, rounded-card (pills use rounded-full) */
-  --radius-key: 4px;
-  --radius-card: 8px;
+  /* Corners → rounded-key, rounded-button, rounded-card */
+  --radius-key: 5px; /* small things: chart bars, tags */
+  --radius-button: 12px; /* buttons, mode keys, text boxes */
+  --radius-card: 14px; /* cards and panels */
 
   /* Fixed sizes → size-tile, size-hero-tile, h-key … */
   --spacing-tile: 62px; /* a letter tile is 62×62 */
   --spacing-hero-tile: 96px; /* the big start/end letter tiles while playing */
-  --spacing-countdown: 9rem; /* the box the 3 · 2 · 1 number sits in (h-countdown) */
+  --spacing-countdown: 9rem; /* the round badge the 3 · 2 · 1 sits in (size-countdown) */
   --spacing-key: 58px; /* a keyboard-style key (the mode keys) is 58 tall */
 
   /* Column widths → max-w-board, max-w-modal */
   --container-board: 330px;
   --container-modal: 520px;
 
-  /* The only shadow: a floating card or dialog → shadow-card */
+  /* STAMP shadows: a solid offset copy of the outline, in ink, with no
+     blur, like a sticker or a block print. Cards and buttons sit on them.
+     A pressed button slides into its shadow (shadow-stamp-sm).
+     → shadow-stamp-lg (cards), shadow-stamp (buttons), shadow-stamp-sm */
+  --shadow-stamp-lg: 5px 5px 0 var(--foreground);
+  --shadow-stamp: 3px 3px 0 var(--foreground);
+  --shadow-stamp-sm: 1px 1px 0 var(--foreground);
+  /* Coloured stamps for a text box: emerald while you type, red after a
+     wrong try (shadow-stamp-accent, shadow-stamp-danger). */
+  --shadow-stamp-accent: 3px 3px 0 oklch(69.6% 0.17 162.48);
+  --shadow-stamp-danger: 3px 3px 0 var(--danger);
+  /* A soft floating shadow for a dialog over the page → shadow-card */
   --shadow-card: 0 4px 23px 0 rgb(0 0 0 / 0.2);
 
   /* Quick and crisp, never floaty → ease-snap */

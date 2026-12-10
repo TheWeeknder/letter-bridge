@@ -112,6 +112,13 @@ export type TimeLimit = (typeof TIME_LIMITS)[number];
 export const SPRINT_SECONDS = 60;
 
 /**
+ * Skipping a pair in Sprint isn't free: it takes this many seconds off the
+ * clock (solo and multiplayer). Skipping with less time left than this ends
+ * the sprint. Relaxed (Zen) skips cost nothing: it has no clock.
+ */
+export const SKIP_PENALTY_SECONDS = 3;
+
+/**
  * Points for each letter of an accepted word, so longer words score more
  * ("soaps" = 5, "superheroes" = 11). See scoring.ts.
  */
@@ -119,6 +126,14 @@ export const POINTS_PER_LETTER = 1;
 
 /** How many scores each mode's high score board keeps. */
 export const HIGH_SCORE_LIMIT = 5;
+
+/**
+ * The rows of the "Words per game" chart on the Stats page. Each number is
+ * where a row STARTS; it runs up to the next number. So [0, 1, 3, 6, 10, 15]
+ * gives rows "0", "1–2", "3–5", "6–9", "10–14" and "15+". Must start at 0
+ * and go up.
+ */
+export const STATS_WORD_BUCKETS: readonly number[] = [0, 1, 3, 6, 10, 15];
 
 /** How many example words to show on the game-over screen. */
 export const EXAMPLE_WORD_COUNT = 2;

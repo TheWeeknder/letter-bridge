@@ -15,8 +15,8 @@
 //   in emerald: good news), so you can see at a glance which mode you're
 //   best at.
 // - The multiplayer waiting room (host only), with `selected`: tapping only
-//   CHOOSES (the host presses Start afterwards), so keys are grey and the
-//   chosen one turns emerald. The room starts on 10s (see Lobby.tsx).
+//   CHOOSES (the host presses Start afterwards), so keys are paper coloured
+//   and the chosen one turns emerald. The room starts on 10s (see Lobby.tsx).
 // (Relaxed, the no-clock mode, is offered by ModeChoice instead; rooms never
 // play it.)
 // =============================================================================
@@ -66,7 +66,7 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
   // Sprint. A row only appears once at least one of its modes has a best.
   const hasStreakBest = TIME_LIMITS.some((limit) => (bests?.[limit] ?? 0) > 0);
   const streakBests = hasStreakBest ? (
-    <div className="grid grid-cols-3 gap-1.5">
+    <div className="grid grid-cols-3 gap-2.5">
       {TIME_LIMITS.map((limit) => (
         <BestCell key={limit} points={bests?.[limit] ?? 0} label={`${limit}s`} />
       ))}
@@ -75,7 +75,7 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
   const sprintPoints = bests?.sprint ?? 0;
   const sprintBest = sprintPoints > 0 ? <BestCell points={sprintPoints} label="Sprint" /> : undefined;
   const sprintSelected = selected !== null && isSprint(selected);
-  // A key that isn't the chosen one: grey in the waiting room, solid emerald in solo.
+  // A key that isn't the chosen one: paper in the waiting room, solid emerald in solo.
   const idle = startsOnTap ? CHOICE_KEY_STATE.action : CHOICE_KEY_STATE.idle;
 
   return (
@@ -83,7 +83,6 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
       <ModeCard
         title="Survival"
         hint="Seconds per word. One wrong word ends it."
-        icon={<ModeIcon name="flame" />}
         best={streakBests}
       >
         <TimeLimitPicker
@@ -97,7 +96,6 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
       <ModeCard
         title="Sprint"
         hint={`${sprintDuration()}, as many words as you can.`}
-        icon={<ModeIcon name="bolt" />}
         best={sprintBest}
       >
         <button

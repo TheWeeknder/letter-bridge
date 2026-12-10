@@ -71,7 +71,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
           <div className="mt-4 flex flex-col items-center gap-3">
             {/* The code in letter tiles, like the game's letters. It sits outside
                 the narrower max-w-xs column: five tiles need ~330px. */}
-            <div className="flex gap-1" role="img" aria-label={`Room code ${[...code].join(" ")}`}>
+            <div className="flex gap-2" role="img" aria-label={`Room code ${[...code].join(" ")}`}>
               {[...code].map((letter, i) => (
                 <LetterTile key={i} letter={letter} size="small" />
               ))}
@@ -94,7 +94,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
       {isHost ? (
         <div className="flex w-full max-w-sm flex-col items-center gap-6">
           {/* The same Survival / Sprint cards as solo's timed screen (rooms
-              never play Relaxed). Grey keys; the chosen one is emerald. */}
+              never play Relaxed). Paper keys; the chosen one is emerald. */}
           <ModePicker onPick={(picked) => isTimedMode(picked) && setMode(picked)} selected={mode} />
           <Button className="w-full" disabled={!enoughPlayers} onClick={() => onStart(mode)}>
             Start game

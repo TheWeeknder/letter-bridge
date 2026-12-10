@@ -2,8 +2,9 @@
 // function, so a whole multiplayer game can be "played" with plain function
 // calls. The server clock is passed in as `now`, so timing is testable too.
 import { describe, expect, it } from "vitest";
-import { SPRINT_SECONDS, START_COUNTDOWN_SECONDS } from "@/lib/game/config";
+import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS, START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import type { TimedMode } from "@/lib/game/modes";
+import { pairAfterSkip } from "@/lib/game/random";
 import { MAX_PLAYERS, RECONNECT_GRACE_MS, TIMEOUT_GRACE_MS } from "@/lib/multiplayer/config";
 import {
   cleanNickname,
@@ -72,7 +73,12 @@ const player = (state: RoomState, id: string): RoomPlayer => state.players.find(
 function answer(state: RoomState, id: string, now: number, input?: string, pick = 0): RoomEvent {
   const p = player(state, id);
   const word = input ?? ANSWERS[`${p.pair!.start}|${p.pair!.end}`].filter((w) => !p.usedWords.includes(w))[pick];
-  return { type: "answer", playerId: id, round: p.streak, input: word, now };
+  return { type: "answer", playerId: id, round: p.round, input: word, now };
+}
+
+/** A Sprint skip from `id` for their current pair. */
+function skip(state: RoomState, id: string, now: number): RoomEvent {
+  return { type: "skip", playerId: id, round: player(state, id).round, now };
 }
 
 const twoPlayers = apply(createRoom(), join("a", "Ann"), join("b", "Bo"));
@@ -552,6 +558,64 @@ describe("sprint mode (one shared clock, mistakes only warn)", () => {
     expect(ranked.map((p) => p.id)).toEqual(["b", "c", "a"]);
     expect(placesFor(ranked, "sprint")).toEqual([1, 1, 3]);
     expect(placesFor(ranked, 5)).toEqual([1, 2, 3]);
+  });
+
+  describe("skip (costs SKIP_PENALTY_SECONDS of your own clock)", () => {
+    const PENALTY_MS = SKIP_PENALTY_SECONDS * 1000;
+    const skipped = apply(sprint, skip(sprint, "a", T0 + 1000));
+    const a = player(skipped, "a");
+
+    it("moves the player to the next pair, without points", () => {
+      const before = player(sprint, "a");
+      const expected = pairAfterSkip(WORDS, "seed-1", before.round, before.pair!);
+      expect(a).toMatchObject({ status: "playing", streak: 0, usedWords: [], skips: 1 });
+      expect(a.round).toBe(expected.advance);
+      expect(a.pair).toEqual(expected.nextPair);
+    });
+
+    it("takes the penalty off the skipper's clock only", () => {
+      expect(roundEndsAt(a, skipped)).toBe(T0 + SPRINT_SECONDS * 1000 - PENALTY_MS);
+      expect(roundEndsAt(player(skipped, "b"), skipped)).toBe(T0 + SPRINT_SECONDS * 1000);
+      expect(nextWakeup(skipped)).toBe(SPRINT_END - PENALTY_MS);
+      const twice = apply(skipped, skip(skipped, "a", T0 + 2000));
+      expect(roundEndsAt(player(twice, "a"), twice)).toBe(T0 + SPRINT_SECONDS * 1000 - 2 * PENALTY_MS);
+    });
+
+    it("the server clock knocks the skipper out earlier; the others keep playing", () => {
+      const tick = apply(skipped, { type: "tick", now: SPRINT_END - PENALTY_MS + 1 });
+      expect(player(tick, "a")).toMatchObject({ status: "out", gameOverReason: "TIMEOUT" });
+      expect(player(tick, "b").status).toBe("playing");
+      expect(tick.phase).toBe("playing");
+    });
+
+    it("an answer after a skip is judged against the NEW pair", () => {
+      const after = apply(skipped, answer(skipped, "a", T0 + 3000));
+      expect(player(after, "a")).toMatchObject({ streak: 1, round: a.round + 1, status: "playing" });
+    });
+
+    it("ignores a skip for an old round (double tap) or an answer for the skipped pair", () => {
+      const first = skip(sprint, "a", T0 + 1000);
+      expect(apply(skipped, first)).toEqual(skipped);
+      const oldAnswer = answer(sprint, "a", T0 + 1500);
+      expect(apply(skipped, oldAnswer)).toEqual(skipped);
+    });
+
+    it("is ignored in Streak, during the 3 · 2 · 1, and once you're out", () => {
+      expect(apply(playing, skip(playing, "a", T0 + 1000))).toEqual(playing);
+      expect(apply(sprint, skip(sprint, "a", T0 - 1))).toEqual(sprint);
+      const over = apply(sprint, { type: "tick", now: SPRINT_END + 1 });
+      expect(apply(over, skip(over, "a", SPRINT_END + 2))).toEqual(over);
+    });
+
+    it("a skip after the deadline (plus grace) is a timeout", () => {
+      const late = apply(sprint, skip(sprint, "a", SPRINT_END + 1));
+      expect(player(late, "a")).toMatchObject({ status: "out", gameOverReason: "TIMEOUT", skips: 0 });
+    });
+
+    it("coming back after a dropped connection keeps the penalty", () => {
+      const back = apply(skipped, disconnect("a", T0 + 2000), join("a", "Ann", T0 + 3000));
+      expect(roundEndsAt(player(back, "a"), back)).toBe(T0 + SPRINT_SECONDS * 1000 - PENALTY_MS);
+    });
   });
 
   it("the same number of words is NOT a tie when the words are longer", () => {

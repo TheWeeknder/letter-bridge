@@ -3,7 +3,7 @@
 // ScoreCounter — the score while you play: your POINTS (one per letter of
 // every accepted word, see lib/game/scoring.ts), with a small line underneath
 // for how many words you've found and your best (the best in emerald: good
-// news). All in full-strength text, no grey.
+// news). All in full-strength text, no grey; the big number is in the serif.
 //
 // Two little animations every time a word is accepted:
 // - the number "pops": `key={points}` gives it a new identity whenever the
@@ -39,7 +39,7 @@ export function ScoreCounter({ points, words, wordsText, lastWordPoints, best }:
       <div className="relative">
         <motion.div
           key={points}
-          className="text-4xl font-bold tabular-nums compact:text-3xl"
+          className="font-display text-5xl leading-none font-bold tabular-nums compact:text-4xl"
           // No pop on the very first render of a game (0 points).
           // `false` = start at the final size, no animation.
           initial={reduceMotion || points === 0 ? false : { scale: 1.4 }}

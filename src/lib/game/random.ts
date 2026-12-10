@@ -14,7 +14,7 @@
 // =============================================================================
 
 import { DIFFICULTY_WAVE, REPEAT_PAIR_CHANCE } from "./config";
-import { dealCard } from "./letterPicker";
+import { dealCard, samePair } from "./letterPicker";
 import { type DifficultyTier, rollTier, TIERS } from "./pairDifficulty";
 import type { LetterPair, WordData } from "./types";
 
@@ -120,6 +120,25 @@ export function pairForRound(words: PairSource, seed: string, round: number): Le
   const pairs = deck === "all" ? words.eligiblePairs : words.pairTiers[deck];
   // Each reshuffle of this deck gets its own seeded generator.
   return dealCard(pairs, dealtBefore, (shuffle) => createRng(`${seed}|${deck}|${shuffle}`));
+}
+
+/**
+ * Where a SKIP lands: the next pair after round `round`, and how many rounds
+ * that moves on (`advance`). A skip should never bring back the pair you just
+ * skipped, so if the next round is a deliberate repeat, it jumps one round
+ * further (a repeat is never followed by another repeat, so that pair is new).
+ * The player's screen and the room server both use this, so they always agree
+ * on where a skip lands.
+ */
+export function pairAfterSkip(
+  words: PairSource,
+  seed: string,
+  round: number,
+  currentPair: LetterPair,
+): { nextPair: LetterPair; advance: number } {
+  const nextPair = pairForRound(words, seed, round + 1);
+  if (!samePair(nextPair, currentPair)) return { nextPair, advance: 1 };
+  return { nextPair: pairForRound(words, seed, round + 2), advance: 2 };
 }
 
 /** A fresh, unpredictable seed for a new game (e.g. "f3a9c2e1…"). */

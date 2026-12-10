@@ -80,7 +80,7 @@ export interface GameState {
   streak: number;
   usedWords: string[]; // words accepted in the current streak
   // How many pairs have been shown before the current one. Equal to `streak`
-  // unless the player skipped pairs (Zen, solo Sprint).
+  // unless the player skipped pairs (Zen, Sprint).
   pairsShown: number;
   // Where the current pair is in the seed's sequence (pairForRound's round).
   // The next pair is round + 1. Usually equal to pairsShown, but a Skip that
@@ -96,6 +96,9 @@ export interface GameState {
   // same clock. timerId goes up whenever the countdown should restart.
   timerId: number;
   timerSeconds: number; // how long the current countdown runs (less if resumed mid-sprint; 0 in Zen)
+  // Sprint: seconds taken off the running clock by skips (SKIP_PENALTY_SECONDS
+  // each). The clock keeps running; its end just moves this much earlier.
+  timePenalty: number;
   gameOverReason: GameOverReason | null;
   lastInput: string | null; // what the player typed when they lost (if anything)
   // Some mistakes don't end the game; the player just tries again (see modes.ts).
@@ -110,8 +113,9 @@ export type GameAction =
   | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair; ms?: number } // ms: Zen's time for this word
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
-  // Zen / Sprint (solo): new letters, no points. advance = how many rounds of
-  // the sequence to move on (default 1; 2 when skipping over a repeat).
+  // Zen / Sprint: new letters, no points (Sprint: costs SKIP_PENALTY_SECONDS).
+  // advance = how many rounds of the sequence to move on (default 1; 2 when
+  // skipping over a repeat, see pairAfterSkip in random.ts).
   | { type: "SKIP"; nextPair: LetterPair; advance?: number }
   | { type: "EXIT"; ms?: number } // Zen: end the session (shows the summary); ms = how long it lasted
   | { type: "RESTART" }

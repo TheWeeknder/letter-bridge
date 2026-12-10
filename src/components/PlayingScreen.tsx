@@ -4,7 +4,7 @@
 // the countdown and the answer box. Shared by solo (app/solo/page.tsx) and
 // multiplayer (room/MultiplayerGame.tsx), so both play exactly the same.
 //
-// The countdown follows the game's TIMER (timerId / timerSeconds), not the
+// The countdown follows the game's TIMER (secondsLeft from useGame), not the
 // round: in Streak mode every pair gets a fresh bar, in Sprint one bar runs
 // down over the whole game. The answer box stays the same for the whole game
 // (it empties itself after each answer; see AnswerInput for why).
@@ -12,10 +12,11 @@
 // ZEN (no clock): instead of the countdown bar, a stopwatch counts UP for
 // the current pair ("8.3s", with a small emerald stopwatch icon beside it
 // instead of a caption), and a row at the top has Exit (end the session)
-// and Skip (new letters, no points). Those only appear when solo passes
-// onExit / onSkip, so multiplayer is unchanged.
-// Solo SPRINT gets the same Skip (free; the "Time's up!" screen shows how
-// many pairs you skipped), but no Exit.
+// and Skip (new letters, no points). Each button only appears when the
+// parent passes onExit / onSkip.
+// SPRINT (solo and multiplayer) gets the same Skip, but no Exit. A Sprint
+// skip costs SKIP_PENALTY_SECONDS: the bar and the seconds drop at once, and
+// a small red "−3s" floats up beside the seconds so you can see why.
 //
 // THE 3 · 2 · 1: in the "countdown" phase (right after picking a mode, or the
 // host pressing Start) the WHOLE screen is just the countdown (StartCountdown).
@@ -36,6 +37,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
+import { SKIP_PENALTY_SECONDS } from "@/lib/game/config";
 import { matchedEnds } from "@/lib/game/display";
 import { isZen, modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
@@ -57,7 +59,7 @@ export interface PlayingScreenProps {
   top?: ReactNode; // shown above the score, e.g. the opponents strip
   countdownEndsAt?: number | null; // when the 3 · 2 · 1 ends (Date.now() ms), from useGame's startsAt
   secondsElapsed?: number; // Zen: the stopwatch for the current pair
-  onSkip?: () => void; // Zen / Sprint (solo): new letters, no points
+  onSkip?: () => void; // Zen / Sprint: new letters, no points (Sprint: costs time)
   onExit?: () => void; // Zen: end the session
 }
 
@@ -84,7 +86,7 @@ export function PlayingScreen({
   const reduceMotion = useReducedMotion(); // hooks must run before any early return
   // What's in the answer box right now, so each letter tile can turn green
   // once the word matches its end. The box empties after every answer, so
-  // a new pair always starts with both tiles grey.
+  // a new pair always starts with both tiles plain paper.
   const [typed, setTyped] = useState("");
   if (!state.pair || !state.mode) return null;
   const pair = state.pair;
@@ -155,14 +157,25 @@ export function PlayingScreen({
             </div>
           ) : (
             <div className="flex w-full flex-col items-center gap-1">
-              <CountdownBar
-                seconds={state.timerSeconds}
-                total={modeSeconds(state.mode)}
-                roundId={state.timerId}
-                running
-                secondsLeft={secondsLeft}
-              />
-              <span className="text-sm font-semibold tabular-nums">{secondsLeft.toFixed(1)}s</span>
+              <CountdownBar total={modeSeconds(state.mode)} secondsLeft={secondsLeft} />
+              <span className="relative text-sm font-semibold tabular-nums">
+                {secondsLeft.toFixed(1)}s
+                {/* Sprint skip: "−3s" floats up and fades beside the seconds.
+                    key = the total penalty, so EVERY skip plays it again.
+                    Left out for players who turned on "reduce motion". */}
+                {state.timePenalty > 0 && !reduceMotion && (
+                  <motion.span
+                    key={state.timePenalty}
+                    className="absolute top-0 left-full ml-2 text-danger"
+                    initial={{ opacity: 1, y: 0 }}
+                    animate={{ opacity: 0, y: -16 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    aria-hidden
+                  >
+                    −{SKIP_PENALTY_SECONDS}s
+                  </motion.span>
+                )}
+              </span>
             </div>
           )}
         </motion.div>

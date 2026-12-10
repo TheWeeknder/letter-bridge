@@ -2,115 +2,35 @@
 
 The visual design spec for Weld: colours, type, spacing, corners, shadows, buttons, cards, layout and motion.
 
-**Why this file exists:** so every screen is built from the same small set of values. The values are defined once, as Tailwind theme tokens in [`src/app/globals.css`](src/app/globals.css). This file explains what each token is for. When you build a screen, use the theme classes (`bg-ink`, `rounded-card`, `text-tile`…), not raw hex codes or one-off pixel sizes.
+**Why this file exists:** so every screen is built from the same small set of values. The values are defined once, as Tailwind theme tokens in [`src/app/globals.css`](src/app/globals.css). This file explains what each token is for. When you build a screen, use the theme classes (`bg-panel`, `rounded-card`, `shadow-stamp`…), not raw hex codes or one-off pixel sizes.
 
 The file has two parts:
-1. **Reference observations**: what was measured from the screenshots in `design-ref/`.
+1. **The look and where it comes from**: the reference, and what we took from it.
 2. **Weld spec**: the tokens we actually use, and the Tailwind class for each.
 
 ---
 
-## 1. Reference observations
+## 1. The look
 
-**Sources:** three screenshots in `design-ref/`:
-- `homepage.png`: the light splash screen
-- `how-to-play.png`: the dark dialog
-- `game.png`: the dark board and keyboard
+**In one sentence:** warm paper, ink outlines, and cards and buttons drawn like stickers: a 2px ink outline with a solid "stamp" shadow offset to the bottom right, under calm serif headings.
 
-**How the values were measured:**
-- Colours were sampled from the pixels, so they are exact for the screenshots.
-- Sizes were measured at 1× (one image pixel = one CSS pixel).
-- Motion can't be measured from still images, so motion values are approximate.
+**Reference:** the stats card and pages of [decoydle.com](https://decoydle.com/) (a daily trivia game). Its CSS gave the exact palette and shape values below.
 
 ### What we take, and what we don't
 **We take the design language:**
-- flat neutral surfaces
-- pill-shaped buttons
-- square letter tiles
-- small rounded keys
-- a heavy display heading over a plain sans body
-- one centred column
-- quick, crisp motion
+- a warm cream page (charcoal in dark mode) with slightly lighter "paper" cards
+- 2px ink outlines on cards, buttons, tiles and text boxes
+- solid offset stamp shadows (no blur), and buttons that slide into their shadow when pressed
+- a serif for headings and big numbers over a plain sans body
+- small playful touches: stickers, and a few elements tilted a few degrees as if stuck on by hand
+- the stats card layout: three numbers, then two, then a horizontal bar chart, then a divider and an action
 
-**We don't copy the reference game's own identity:**
-- its green/yellow tile colours
-- its fonts (licensed and proprietary)
-- its logo
+**We keep Weld's own identity:**
+- **emerald** as the single accent colour (decoydle's pink / yellow / lime / blue set is not adopted)
+- **Atkinson Hyperlegible** for body text and game letters, because the start letter is uppercase and the end letter lowercase, so `I` and `l` must never look alike
+- its own wordmark, game screens and copy
 
-Weld keeps:
-- **emerald** as its single accent colour
-- **Atkinson Hyperlegible** as its body font, because the start letter is shown in uppercase and the end letter in lowercase, so `I` and `l` must never look alike
-
-### Colours (sampled)
-| Where | Light | Dark |
-|---|---|---|
-| Page background | `#ffffff` (splash: `#e3e3e1`) | `#121213` |
-| Backdrop behind a dialog | n/a | `#090909` |
-| Text | `#000000` / `#121212` | `#f8f8f8` |
-| Strong pill button fill | `#121212` | n/a |
-| Outline pill border | `#000000`, 1px | n/a |
-| Empty tile border | n/a | `#3a3a3c` |
-| Neutral filled tile | n/a | `#3a3a3c` |
-| On-screen key | n/a | `#818384` |
-| Divider rule | n/a | `#cccccc` |
-| Floating card | `#ffffff` | `#121213` |
-
-Accents seen in the reference but **not adopted**:
-- greens `#6aaa64` / `#538d4e`
-- yellows `#d1b036` / `#b59f3b`
-- `#fbd300`
-
-### Type (measured)
-| Role | Size | Style |
-|---|---|---|
-| Wordmark (game name) | ~44px | Heavy slab serif |
-| Tagline | ~36px, about 44px line height | Light serif |
-| Dialog title | ~28px | Heavy slab serif |
-| Dialog subtitle | ~20px | Regular |
-| Body | 14–16px | Regular sans |
-| Small caption | 12px | Regular sans |
-| Tile letter | ~32px | Bold sans, uppercase |
-| Key letter | ~20px (wide-key label 12px) | Bold sans, uppercase |
-| Button | 16px | Semibold sans |
-
-### Spacing and sizes (measured)
-**Spacing**
-- Everything sits on a **4px grid**.
-- Gap between tiles: ~5px. Gap between keys: ~6px.
-- Dialog padding: ~48px on the sides, ~40px on top.
-- Gaps in the splash stack: ~16, 24 and 40px.
-
-**Sizes**
-- Board tile: 62×62px with a 2px border.
-- Example tile in the dialog: ~40px.
-- Key: 43×58px; a wide key is 65px.
-- Pill button: 150×44px.
-
-### Corners, shadows, layout
-**Corners**
-- Pills: fully round.
-- Keys: 4px.
-- Cards and dialogs: 8px.
-- Tiles: square (0).
-
-**Shadows:** almost none. Only a floating card or dialog gets a soft shadow of about `0 4px 23px rgb(0 0 0 / .2)`. This value is estimated, not measured.
-
-**Layout**
-- One centred column.
-- Board ~330px wide.
-- Keyboard up to ~500px.
-- Dialog up to ~520px.
-- Splash content is centred vertically.
-
-### Motion (approximate)
-| Event | Motion |
-|---|---|
-| Typed letter | Pops: scale 1 → 1.1 → 1, ~100ms |
-| Reveal | Tile flips, ~250ms each, staggered |
-| Invalid answer | Horizontal shake, ~600ms |
-| Win | Small staggered bounce |
-
-The overall feel is quick, crisp and never floaty.
+**History:** Weld first used a flat, Wordle-like look (white page, pill buttons, slab headings). Those reference screenshots are still in `design-ref/`, but they no longer describe the app.
 
 ---
 
@@ -119,148 +39,155 @@ The overall feel is quick, crisp and never floaty.
 All tokens live in [`src/app/globals.css`](src/app/globals.css).
 
 Colours are CSS variables with a light and a dark value, so one class works in both modes:
-- `bg-key` is light grey in light mode and `#818384` in dark mode.
-- No `dark:` variant is needed for these colours, and don't use one: Tailwind's `dark:` follows the device only, so it would ignore the switch. Add a token instead (e.g. `text-warning-text` for amber notices).
-- **Which mode:** the app follows the device until the player taps the sun/moon switch in the top bar. That choice is saved (localStorage) and set on `<html>` as `data-theme="light|dark"`, which beats the device setting. A script in `layout.tsx` applies it before the first paint, so there's no flash. Switching cross-fades the whole page over 300ms with the View Transitions API (one fade for everything, so nested text doesn't lag behind); older browsers and reduced motion switch instantly. `color-scheme` is set per mode so scrollbars and form controls match. The two dark blocks in `globals.css` (`[data-theme="dark"]` and the device media query) must stay identical.
+- `bg-panel` is light paper in light mode and dark paper in dark mode.
+- No `dark:` variant is needed for these colours, and don't use one: Tailwind's `dark:` follows the device only, so it would ignore the switch. Add a token instead.
+- **Which mode:** the app follows the device until the player taps the sun/moon switch in the top bar. That choice is saved (localStorage) and set on `<html>` as `data-theme="light|dark"`, which beats the device setting. A script in `layout.tsx` applies it before the first paint, so there's no flash. Switching cross-fades the whole page over 300ms with the View Transitions API; older browsers and reduced motion switch instantly. `color-scheme` is set per mode so scrollbars and form controls match. The two dark blocks in `globals.css` (`[data-theme="dark"]` and the device media query) must stay identical.
+- **Ink flips in dark mode:** `foreground` is near-black on cream and light cream on charcoal. Outlines (`border-foreground`) and stamp shadows use it, so in dark mode cards get light outlines and light shadows.
+- **Naming:** the paper colours are `panel` and `paper`, not `card` and `tile`. Tailwind would confuse those with the `text-tile` size and the `shadow-card` shadow (a colour token named `tile` turned `text-tile` letters white).
 
 ### Colour
 | Token → class | Light | Dark | Use for |
 |---|---|---|---|
-| `background` → `bg-background` | `#ffffff` | `#121213` | The page |
-| `foreground` → `text-foreground` | `#171717` | `#f8f8f8` | Normal text |
-| `muted` → `text-muted` | `#6f6a63` | `#aaa59d` | Captions, hints, quiet text. A warm grey, not a cold one (5.4:1 and 7.7:1 contrast, both above 4.5:1) |
-| `surface-muted` → `bg-surface-muted` | `#e3e3e1` | `#1a1a1b` | Quiet panels, intro areas |
-| `line` → `border-line` | `#d3d6da` | `#3a3a3c` | Dividers, outlines |
-| `tile-border` → `border-tile-border` | `#d3d6da` | `#3a3a3c` | Empty letter tile |
-| `key` → `bg-key` | `#d3d6da` | `#818384` | On-screen keys, neutral filled tiles |
-| `ink` → `bg-ink` | `#121212` | `#f8f8f8` | Strong pill buttons (flips in dark) |
-| `on-ink` → `text-on-ink` | `#ffffff` | `#121213` | Text on `bg-ink` |
-| `accent` → `bg-accent` | emerald-500 | emerald-500 | Main action, good news, selected keys |
-| `accent-text` → `text-accent-text` | emerald-700 | emerald-400 | Small green text ("New best!", "Host", "playing") |
-| `danger` → `text-danger`, `bg-danger`, `border-danger` | red-600 | red-400 | Problems only: wrong word, errors, the last 30% of the timer |
+| `background` → `bg-background` | `#f1ede6` | `#1b1a18` | The page (warm cream / charcoal) |
+| `foreground` → `text-foreground`, `border-foreground` | `#1f1c1a` | `#efe9df` | Normal text, **and** ink outlines and stamp shadows |
+| `panel` → `bg-panel` | `#fbf9f4` | `#252320` | Cards, panels, secondary buttons, idle keys |
+| `paper` → `bg-paper` | `#fffdf8` | `#2a2824` | The brightest paper: letter tiles, text boxes, the timer track |
+| `surface-muted` → `bg-surface-muted` | `#e9e3d8` | `#38352f` | Sunken areas: hover fills, chart bar tracks. (Dark is a touch lighter than the reference so tracks show on cards.) |
+| `muted` → `text-muted` | `#6a645a` | `#a9a195` | Captions, hints (5:1 and 6.8:1 on the page) |
+| `line` → `border-line`, `divide-line` | `#d8d0c2` | `#3d3a34` | Thin dividers **inside** a card (rows, cells, the footer rule) |
+| `tile-border` | `#d8d0c2` | `#4d473f` | Spare quiet border (no longer used by tiles) |
+| `key` → `bg-key` | `#e9e3d8` | `#3d3a34` | Spare neutral fill |
+| `ink` → `bg-ink` / `on-ink` | `#1f1c1a` / `#fbf9f4` | flipped | A strong dark fill and its text (also the selected Stats tab uses `bg-foreground text-background`) |
+| `accent` → `bg-accent` | emerald-500 | emerald-500 | Main action, good news, matched tiles, selected keys, stickers |
+| `on-accent` → `text-on-accent` | `#1f1c1a` | `#1f1c1a` | Text on emerald: always dark. White on emerald is only 2.5:1; dark is 6.9:1 |
+| `accent-text` → `text-accent-text` | emerald-700 | emerald-400 | Small green text ("Best: 12", "starts with" once matched) |
+| `danger` → `text-danger`, `bg-danger`, `border-danger` | red-700 | red-400 | Problems only: wrong word, errors, the last 30% of the timer. (red-700 in light: red-600 is only 4.1:1 on cream) |
+| `warning-text` → `text-warning-text` | amber-800 | amber-400 | Heads-up notices: connection lost, the localhost tip |
 
 **Rules**
 - Emerald is for the main action and good news. Red is only for problems.
-- Don't use `text-accent` for small text: emerald-500 is too light on white. Use `text-accent-text`.
+- Text on emerald is always `text-on-accent` (dark), never white.
+- Don't use `text-accent` for small text: emerald-500 is too light on cream. Use `text-accent-text`. (The big wordmark is the exception.)
 - Don't add new colours in a component. Add a token here first.
-- The one exception is amber for "heads-up" notes: the reconnecting banner and the localhost tip. These still use Tailwind's amber classes.
 
 ### Fonts
 | Class | Font | Use for |
 |---|---|---|
-| `font-sans` (default) | Atkinson Hyperlegible Next | Everything: body, buttons, game letters |
-| `font-display` | Zilla Slab 700 | Big headings only: the game name, screen titles |
+| `font-sans` (default) | Atkinson Hyperlegible Next | Body, buttons, labels, game letters, words |
+| `font-display` | Shippori Mincho 500 / 700 | Screen titles, section headings, the wordmark, big numbers (scores, stats, the 3 · 2 · 1) |
 
-Zilla Slab is a free (SIL Open Font Licence) heavy slab serif, chosen to give the chunky-heading look. Both fonts are loaded in [`src/app/layout.tsx`](src/app/layout.tsx) through `next/font`, so the fonts are served from our own site.
+Shippori Mincho is a free (SIL Open Font Licence) serif, the same one the reference uses. Both fonts are loaded in [`src/app/layout.tsx`](src/app/layout.tsx) through `next/font`, so they're served from our own site. **Words stay in Atkinson** even in a serif context (e.g. the "Longest" stat cell passes `word`), so `I` / `l` stay distinct.
 
 ### Type scale
 | Role | Class | Size |
 |---|---|---|
-| Hero number (letters, final score) | `text-7xl font-bold` | 72px |
+| Final score (game over, summary, room results) | `font-display text-8xl font-bold` | 96px |
+| Playing letters | `text-7xl font-bold` (Atkinson) | 72px |
+| Live score while playing | `font-display text-5xl font-bold` | 48px |
+| 3 · 2 · 1 (inside its badge) | `font-display text-countdown font-bold` | 88px |
 | Game name, big | `font-display text-wordmark` | 44px |
 | Game name in the top bar | `font-display text-3xl` | 30px |
 | Screen title (one per screen) | `font-display text-display` (`ScreenHeader`) | 40px |
-| Big choice ("Streak", "Sprint") | `font-display text-headline` | 32px |
-| Tile letter | `text-tile font-bold uppercase` | 32px |
-| Key letter | `text-keycap font-bold uppercase` | 20px |
-| Body | `text-base` | 16px |
+| Big choice / stat number | `font-display text-headline` | 32px |
 | Section heading | `font-display text-section` (`SectionHeading`, sentence case) | 22px |
+| Tile letter (small tiles) | `text-tile font-bold` | 32px |
+| Key label | `text-keycap font-bold` | 20px |
+| Body | `text-base` | 16px |
 | Caption | `text-sm text-muted` / `text-xs` | 14 / 12px |
 
+### Shape: outlines, corners, shadows
+**Outline:** `INK_EDGE` (`border-2 border-foreground`) on every card, button, key, tile, chip, text box and the timer track. Thin `border-line` lines are only for dividers inside a card.
+
+| Corners | Class | Radius |
+|---|---|---|
+| Small things: chart bars, stickers, letter tiles | `rounded-key` | 5px (tiles stay square, just softened) |
+| Buttons, mode keys, text boxes, the Stats tabs | `rounded-button` | 12px |
+| Cards and panels | `rounded-card` | 14px |
+| Chips, icon buttons, quiet buttons, the timer track, the countdown badge | `rounded-full` | Round |
+
+| Shadow | Class | Value | Use for |
+|---|---|---|---|
+| Big stamp | `shadow-stamp-lg` | `5px 5px 0` ink | Cards, playing tiles, the QR frame, the countdown badge |
+| Stamp | `shadow-stamp` | `3px 3px 0` ink | Buttons, keys, list cards, stat cards, small tiles, text boxes |
+| Small stamp | `shadow-stamp-sm` | `1px 1px 0` ink | A pressed button, chips, the timer track |
+| Emerald / red stamp | `shadow-stamp-accent` / `shadow-stamp-danger` | `3px 3px 0` | A focused text box / after a wrong try |
+| Soft float | `shadow-card` | `0 4px 23px rgb(0 0 0 / .2)` | A future dialog only |
+
+**The press:** a stamped button (`BUTTON_BASE`, `CHOICE_KEY`) slides 2px down-right into its shadow while held (`active:` translate + `shadow-stamp-sm`), not when disabled, and without the slide under reduced motion.
+
 ### Spacing and sizes
-**Spacing:** use Tailwind's default 4px scale (`gap-1` = 4px, `p-4` = 16px…).
+**Spacing:** Tailwind's default 4px scale. Leave room for shadows: things with a stamp shadow sit at least `gap-2` apart.
 
 | Use | Class |
 |---|---|
-| Between tiles | `gap-1` or `gap-1.5` |
-| Between keys | `gap-1.5` |
-| Inside a card | `p-4` |
-| Inside a dialog | `px-12 pt-10 pb-8` |
+| Between keys | `gap-2.5` |
+| Between small tiles (room code) | `gap-2` |
+| Inside a card | `p-4` (mode cards) / `p-5` (stats card) |
 | Between screen sections | `gap-8` |
 
-**Fixed sizes**
 | Thing | Class | Size |
 |---|---|---|
-| Letter tile (room code) | `size-tile`, plus `border-2 border-tile-border` | 62×62 |
-| Playing tile (start / end letter) | `LetterTile matched={…}`: `border-3 border-tile-border`, turning `border-accent` once the typed word matches that end (`transition-colors duration-300 ease-out`) | 96×96 hero (62×62 compact) |
-| Landing example tile | `LetterTile accent`: always `border-3 border-accent` | 62×62 |
-| Hero letter tile (while playing) | `size-hero-tile text-7xl` | 96×96 |
-
-**Live feedback while typing:** each playing tile rests grey and smoothly turns emerald as soon as the word in the answer box starts (or ends) with its letter (`matchedEnds` in `lib/game/display.ts`; the end needs 2+ letters). **Start and end share one colour:** both turn the same emerald, matching the wordmark's W and d. Position, case and the captions tell them apart; a second hue would read as a status (red = problem). Outline, not fill: a filled green tile reads as "correct", and white on emerald is too low-contrast.
+| Playing tile | `size-hero-tile` (`size-tile` on compact) | 96×96 (62×62) |
+| Small tile (landing, room code) | `size-tile` | 62×62 |
+| Countdown badge | `size-countdown` | 144×144 |
 | Key height | `h-key` | 58px |
-| Button height | `min-h-12` | 48px (keeps the 48px tap target, a little over the reference's 44) |
-
-### Corners
-| Thing | Class | Radius |
-|---|---|---|
-| Pill button | `rounded-full` | Fully round |
-| On-screen key | `rounded-key` | 4px |
-| Card, dialog | `rounded-card` | 8px |
-| Letter tile | none | Square |
-
-### Shadows
-`shadow-card` is for a floating card or dialog only. Everything else stays flat; borders do the separating.
+| Button height | `min-h-12` | 48px tap target |
 
 ### Ready-made pieces in `src/components/ui.tsx`
 Use these instead of repeating the classes:
 
 | Piece | What it is |
 |---|---|
-| `ScreenHeader` | The one screen title (slab font, `text-display`) plus a `text-muted` subtitle |
-| `SectionHeading` | A `text-sm font-semibold` heading above a list or picker |
-| `Button` / `LinkButton` | Pill buttons (`BUTTON_BASE`). They come with the emerald focus ring, the hover state and a faded disabled state built in |
-| `CHOICE_KEY` + `CHOICE_KEY_STATE` | A keyboard-style key you pick from a set (the mode keys). `idle`/`selected`: grey, turning `bg-accent` once chosen (the lobby). `action`: solid `bg-accent` from the start, for keys that act the moment you tap them (solo's mode cards) |
-| `LIST_CARD` | A bordered list card with thin lines between rows (high scores, players, standings) |
-| `INPUT_BASE` + `INPUT_BORDER` | A text box with a 2px tile-style border. The border darkens while you type and turns red after a wrong try |
-| `LetterTile` (in `LetterPair.tsx`) | One letter in a square tile, `hero` or `small` size |
-| `StartCountdown` | The full-screen "3 · 2 · 1" before a game: just the number, nothing else on screen. A slab (`font-display`) number in `text-countdown` (144px), `text-accent-text`. The old number shrinks out in 0.15s, then the new one pops in from 1.8× with a spring (a plain swap with reduce motion). The game then fades in. The answer box is already there, hidden (`sr-only`) and locked, so the phone keyboard is up when the game appears |
+| `ScreenHeader` | The one screen title (serif, `text-display`) plus a `text-muted` subtitle |
+| `SectionHeading` | A serif `text-section` heading above a list, card or picker |
+| `INK_EDGE` | The 2px ink outline |
+| `CARD` | A card: `rounded-card bg-panel shadow-stamp-lg` + `INK_EDGE` (mode cards, stats card) |
+| `Button` / `LinkButton` | Stamped buttons (`BUTTON_BASE`): `primary` = `bg-accent text-on-accent`, `secondary` = `bg-panel`. Focus ring, hover, press and a faded disabled state built in |
+| `CHOICE_KEY` + `CHOICE_KEY_STATE` | A small stamped key picked from a set (the mode keys). `idle` = `bg-panel`, `selected` = emerald (the lobby). `action` = emerald from the start, for keys that act when tapped (solo) |
+| `LIST_CARD` | A list in a stamped card (`shadow-stamp`) with thin `divide-line` rows (high scores, players, standings) |
+| `INPUT_BASE` + `INPUT_BORDER` | A paper text box with an ink outline and stamp; the stamp turns emerald while focused, red after a wrong try |
+| `STICKER` | A small emerald label with an ink outline (`rounded-key bg-accent text-on-accent`): "Host" (tilted `-rotate-3`), "New high score! #2" (tilted, with a stamp) |
+| `QUIET_BUTTON` | Back / Exit / Skip: a 44px pill with no fill; an ink outline appears on hover |
+| `ICON_BUTTON` | The top bar's round 44px icon buttons (stats, light/dark): an ink ring on hover |
+| `StatCard` + `StatCell` | A stamped card split into cells: a small label over a serif number (`word` keeps a word in Atkinson); `accent` makes a cell emerald |
+| `ModeCard` + `ModeIcon` | A mode's card: `CARD`, serif name, optional icon in a stamped emerald circle, optional hint, its keys, and bests under them |
+| `BackLink` / `BackButton` | `QUIET_BUTTON` with a drawn arrow |
 
-### Buttons
-| Kind | Classes |
+### Game pieces
+| Piece | Look |
 |---|---|
-| Primary (main action) | `Button` → `rounded-full bg-accent text-white` |
-| Secondary | `Button variant="secondary"` → `rounded-full border border-foreground`, with `bg-surface-muted` on hover |
-| Back / Leave | `BackLink` → `QUIET_BUTTON`: no border or fill, `text-sm font-semibold` in full-strength text with a drawn arrow, a 44px-tall pill that gets `bg-surface-muted` on hover |
-| Relaxed Exit / Skip | `QUIET_BUTTON` buttons in a row above the score while playing Relaxed (code name "zen"): Exit (✕) on the left, Skip (→) on the right |
-| Strong neutral (not used yet) | `rounded-full bg-ink text-on-ink` |
-| Choice key | `CHOICE_KEY` → `rounded-key bg-key text-keycap font-bold h-key` |
-| Mode card (solo "Pick a mode") | `ModeCard` in `ui.tsx`. "Pick a mode" is two steps: first two cards, **Relaxed** (Play) and **Timed** (Choose →, `ModeChoice`); Timed opens a second screen with **Survival** and **Sprint** (`ModePicker`) and a `BackButton` back to step one. Each card is `rounded-card border border-line p-4`, `max-w-sm`: name in `SectionHeading` (22px) with a small drawn icon (`ModeIcon`: ∞ Normal, stopwatch Timed, flame Survival, bolt Sprint) in a `size-8` circle of `bg-accent/15 text-accent-text` beside it, a full-strength `text-sm` hint, solid emerald keys (`CHOICE_KEY_STATE.action`, since tapping starts the game) that fill the card (3 equal columns for the seconds keys), and each best (trophy + points, `text-accent-text`) in the same 3-column grid under its key. No key is pre-highlighted on the solo screen, because tapping one starts the game. The waiting room shows the same Survival / Sprint cards, but with grey keys (`CHOICE_KEY_STATE.idle`) and the host's choice in emerald (10s to start with) |
-| Stat card (game over, Relaxed summary) | `StatCard` + `StatCell` in `ui.tsx`: one bordered card split into equal cells, small `text-sm font-semibold` label over a bold `text-xl` value; emerald (`accent`) for good news like a new best |
-| Relaxed stopwatch | Replaces the countdown bar in Relaxed: the time on this word (`formatElapsed`, "8.3s" / "1:05") in `text-2xl font-bold`, with a small `ModeIcon` stopwatch in `text-accent-text` beside it instead of a caption |
-| Sprint skips | Solo Sprint has the same quiet "Skip" (top right) as Relaxed; it's free. The "Time's up!" screen then adds a `text-sm` line under the stat card, "Skipped **2** pairs" (number in bold `text-foreground`), only when you skipped |
-| Playing screen text | No grey (`text-muted`) while playing: the "Points" label, the word count, the "starts with" / "ends with" captions, the "…" and the timed seconds are full-strength `text-sm font-semibold`. "Best: N" is `text-accent-text`; a caption turns `text-accent-text` together with its tile once that end matches. The answer box placeholder is a soft emerald (`placeholder:text-accent-text/60`) |
-| Best score under a key (solo) | Trophy icon + points in `text-sm font-bold text-accent-text`, a cell as wide as the key above it, so each best lines up with its mode |
+| `LetterTile` (`LetterPair.tsx`) | Paper tile, `INK_EDGE`, `rounded-key`, stamp shadow. While playing it **fills emerald** (`text-on-accent`) and pops to `scale-105` (with the `ease-snap` overshoot) once the typed word matches that end (`matchedEnds` in `lib/game/display.ts`); its caption turns `text-accent-text` too. Start and end share one emerald, like the wordmark's W and d. `accent` = always emerald (the landing example, tilted `-rotate-6` / `rotate-3`). Plain = paper (room code) |
+| `CountdownBar` | A `h-4` paper track with `INK_EDGE` and `shadow-stamp-sm`; emerald fill, red in the last 30% |
+| `StartCountdown` | The "3 · 2 · 1": each number in a round emerald badge (`size-countdown`, `INK_EDGE`, `shadow-stamp-lg`) that springs in from 1.6× with a −14° twist (a plain swap with reduce motion). Nothing else on screen; the answer box waits hidden and locked |
+| `ScoreCounter` | Serif points (`text-5xl`), a floating emerald "+N" after each word |
+| Opponent chips | `rounded-full bg-panel shadow-stamp-sm` + `INK_EDGE` |
+| Relaxed stopwatch | Time on this word in `text-2xl font-bold` (Atkinson, steady digits) with a `text-accent-text` stopwatch icon |
+| High score board | `LIST_CARD`; the new row gets `bg-accent/15` and a `border-l-4 border-l-accent` bar |
+| QR code | Black on white (cameras need it), in a white `rounded-card` frame with `INK_EDGE` and `shadow-stamp-lg` |
 
-### Cards
-| Kind | Classes |
-|---|---|
-| List card | `LIST_CARD`; the highlighted row gets `border-l-4 border-l-accent` |
-| Chip (opponents while playing) | `rounded-full border border-line px-3 py-1 text-sm` |
-| Dialog (none yet) | `rounded-card bg-background shadow-card max-w-modal px-12 pt-10 pb-8`, over a dark backdrop (`bg-black/60`) |
-| Divider | `border-t border-line` (the top bar uses `border-b border-line`) |
+### Stats page (`/stats`)
+- **Tabs** (`StatsScreen`): one stamped row (`rounded-button bg-panel shadow-stamp` + `INK_EDGE`), tabs sized to their labels (`flex-auto`), thin `border-line` between them; the selected tab is `bg-foreground text-background`. Arrow keys / Home / End move between tabs.
+- **Card** (`StatsCard`): `CARD`, serif title, a 6-column grid (three numbers, then two), serif `text-headline` numbers over `text-xs text-muted` labels; "Words per game" bars on `bg-surface-muted` (`rounded-key`, `min-w-7`), the last game's row `bg-accent text-on-accent ring-1 ring-foreground`; a `border-t border-line` divider, then a full-width Play button.
 
 ### Layout
-- **Phones and short screens:** the `compact:` variant (touch phones up to 767px wide, or any window under 720px tall). While you type, the phone keyboard covers the bottom half, so the playing screen moves to the **top** (`compact:justify-start`) and tightens: hero tiles drop to `size-tile`, gaps shrink, the "Points" label hides and the top bar gets smaller. The answer box then ends above the keyboard, so Safari doesn't scroll the letters out of view.
-- **The page never scrolls.** `AppShell`'s outer box is exactly the visible height (`h-[var(--vvh,100dvh)]`, `overflow-hidden`). `useVisualViewportHeight` keeps `--vvh` equal to `window.visualViewport.height`, which shrinks when the phone keyboard opens, and undoes Safari's auto-scroll. The top bar is `shrink-0`; `<main>` is `flex-1 min-h-0 overflow-y-auto`, so a long screen scrolls inside it and the bar stays put. The playing screen is laid out from the top.
-- **Keyboard open:** the layout does not change when the answer box is focused. Nothing hides or shrinks; if the screen doesn't fit above the keyboard, the screen area scrolls.
-- **Waiting room:** three groups (invite, players, game mode). The QR code is the hero; the typed code and copy-link button sit in a native `<details>` ("Other ways to join"). The host sees the same Survival / Sprint cards as solo's timed screen (`ModePicker` with `selected`): grey keys, the chosen one emerald, 10s chosen to start with.
-- Text boxes stay at 16px or bigger (`text-lg`, `text-2xl`), or iPhones zoom in when you tap them.
-- **Wordmark:** "Weld" in the slab font, with the **W** and **d** in `text-accent` (the bright emerald; fine here because the wordmark is big): the start and end letters, welded into one word.
-- A full-width top bar (`h-16`, thin line under it), from `AppShell`: on phones the game name is on the left (a link home) and the sun/moon theme switch (`ThemeToggle`, a 44px round button) on the right, both inside the same column as the screen; from `md:` (768px) up the name is centred on the whole bar and the switch sits at the window's right edge. The switch shows the mode you'll get (a moon in light mode, a sun in dark mode).
-- One centred column below it. Content is no wider than `max-w-sm` for text.
-- Use `max-w-xs` for buttons and lists.
-- `max-w-board` (330px) for a row of tiles.
-- `max-w-modal` (520px) for dialogs.
+- **Phones and short screens:** the `compact:` variant (touch phones up to 767px wide, or any window under 720px tall). While you type, the phone keyboard covers the bottom half, so the playing screen moves to the top and tightens: hero tiles drop to `size-tile` (and a smaller stamp), gaps shrink, the "Points" label hides and the top bar gets smaller.
+- **The page never scrolls.** `AppShell`'s outer box is exactly the visible height (`h-[var(--vvh,100dvh)]`, `overflow-hidden`), kept in step with the phone keyboard by `useVisualViewportHeight`. The top bar is `shrink-0`; `<main>` scrolls inside itself if a screen is taller (long game-over screens, the waiting room), so the bar stays put.
+- **Top bar:** full width, `h-16`, a 2px ink line under it (`border-b-2 border-foreground`). The wordmark "Weld" in the serif with **W** and **d** in `text-accent` (start and end letters, welded into one word); on the right a stats icon and the sun/moon switch (`ICON_BUTTON`s). From `md:` up the wordmark is centred on the bar.
+- One centred column below it. `max-w-sm` for text and cards, `max-w-xs` for buttons and lists, `max-w-modal` (520px) for a future dialog.
+- Text boxes stay at 16px or bigger, or iPhones zoom in when you tap them.
+- **Waiting room:** the QR code is the hero; the typed code (paper tiles) and copy-link button sit in a native `<details>`. The host sees the same Survival / Sprint cards as solo (`ModePicker` with `selected`): paper keys, the chosen one emerald.
 - Check every screen at phone width (~390px), in light and dark mode.
 
 ### Motion
-Animations use `motion/react`. They are skipped when the player turns on "reduce motion".
+Animations use `motion/react` or CSS transitions. They are skipped (or reduced to a plain swap) when the player turns on "reduce motion".
 
 | Event | Value | Where |
 |---|---|---|
-| Letter or tile pop | Spring (`stiffness: 400, damping: 15`), or a ~100ms scale 1 → 1.1 → 1 | Existing pops |
+| Button / key press | 2px slide into the shadow, `duration-100 ease-snap` | `BUTTON_BASE`, `CHOICE_KEY` |
+| Tile matched | Emerald fill + `scale-105`, `duration-200 ease-snap` | `LetterTile` |
+| Countdown number | Spring (`stiffness: 420, damping: 22`), from 1.6× and −14° | `StartCountdown` |
+| New best / high score | Spring (`stiffness: 400, damping: 15`); the sticker lands with a twist to −3° | `GameOver` |
 | Wrong answer | Horizontal shake | `SHAKE_X` / `SHAKE_DURATION` in `src/components/shake.ts` |
-| Reveal or flip | ~250ms per tile, staggered | For future tiles |
 | CSS transitions | `ease-snap` + `duration-150` | Hovers and small changes |
 
-The feel: quick, crisp, a little bounce at the end, never floaty or slow.
+The feel: quick, crisp, a little bounce at the end, like a rubber stamp. Never floaty or slow.

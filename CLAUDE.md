@@ -31,10 +31,12 @@ Weld (formerly Letter Bridge): a word game (type a word that starts and ends wit
 - Game: Vercel, auto-deploys on push to `main`.
 - Room server: Cloudflare Durable Object, `npm run party:deploy` (`wrangler.jsonc`). Redeploy it whenever `party/`, `src/lib/`, or `data/` changes, so server and site stay in sync.
 - `NEXT_PUBLIC_PARTY_HOST` = the room server's host **without** `https://`. It's baked in at build time, so changing it needs a Vercel redeploy.
+- `NEXT_PUBLIC_CF_BEACON_TOKEN` = Cloudflare Web Analytics token (Production only in Vercel). Unset = no analytics script. Also baked in at build time.
 - Don't run `wrangler login` / `party:deploy` or publish anything without the user asking.
 
 ## Style
 - Every file starts with a header comment explaining **what** it is and **why**, in plain language a beginner can follow. Match that in new files and keep comments up to date.
-- Design tokens: see DESIGN.md. Use the theme classes from `globals.css` (`bg-ink`, `rounded-card`, `text-tile`…) rather than raw hex or one-off sizes.
-- UI uses the shared pieces in `src/components/ui.tsx` (`ScreenHeader`, `SectionHeading`, `Button`, `LinkButton`, `BackLink`, `CHOICE_KEY`, `LIST_CARD`, `INPUT_BASE`). Type scale: one hero number, one 40px `ScreenHeader` title per screen (slab `text-display`), big slab headlines (`text-headline`, sentence-case `text-section` section headings). Emerald (`accent`) for the main action and good news, red (`danger`) only for problems. Check light and dark mode at phone width (~390px).
+- Design tokens: see DESIGN.md. Use the theme classes from `globals.css` (`bg-panel`, `bg-paper`, `rounded-card`, `shadow-stamp`, `text-tile`…) rather than raw hex or one-off sizes. Don't name a colour token after an existing size/shadow token (`tile`, `card`): Tailwind mixes them up.
+- The look: warm paper, 2px ink outlines (`INK_EDGE`) and solid offset "stamp" shadows; buttons slide into their shadow when pressed. Text on emerald is always `text-on-accent` (dark), never white.
+- UI uses the shared pieces in `src/components/ui.tsx` (`ScreenHeader`, `SectionHeading`, `Button`, `LinkButton`, `BackLink`, `CARD`, `CHOICE_KEY`, `LIST_CARD`, `INPUT_BASE`, `STICKER`, `ICON_BUTTON`, `StatCard`). Type scale: one hero number, one 40px `ScreenHeader` title per screen (serif `text-display`), serif headlines and big numbers (`font-display`: Shippori Mincho), sentence-case `text-section` section headings. Words and game letters stay in Atkinson (`font-sans`) so I / l never look alike. Emerald (`accent`) for the main action and good news, red (`danger`) only for problems. Check light and dark mode at phone width (~390px).
 - Solo and multiplayer share game components (`PlayingScreen`, `useGame`). Don't fork them.

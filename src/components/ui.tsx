@@ -1,18 +1,21 @@
 // =============================================================================
 // ui.tsx — small building blocks shared by every screen, so headings, buttons,
 // cards and inputs look the same everywhere. The look comes from the design
-// tokens in globals.css (see DESIGN.md): flat surfaces, pill buttons, square
-// letter tiles and small rounded keys.
+// tokens in globals.css (see DESIGN.md): warm paper colours, and cards and
+// buttons drawn like stickers: a 2px ink outline with a solid "stamp" shadow
+// offset to the bottom right. Pressing a button slides it into its shadow.
 //
-// The type scale (biggest to smallest). Headlines are deliberately big and
-// chunky, all in the slab font (font-display):
-//   hero number    text-7xl      the one thing to look at (letters, final score)
+// The type scale (biggest to smallest). Headlines are deliberately big, all
+// in the serif font (font-display):
+//   hero number    text-8xl      the final score, in the serif (the playing
+//                                letters are text-7xl, in Atkinson)
 //   ScreenHeader   text-display  40px, one per screen: "Game over"
 //   big choice     text-headline 32px, e.g. "Streak" / "Sprint" in ModePicker
 //   SectionHeading text-section  22px, sentence case: "High scores · 10s"
 //   captions       text-sm       text-muted
 // Colour: emerald (accent) for the main action and good news, red (danger)
-// only for problems. Token colours switch for dark mode by themselves.
+// only for problems. Text on emerald is dark (on-accent). Token colours
+// switch for dark mode by themselves (in dark mode the "ink" turns light).
 // =============================================================================
 
 import Link from "next/link";
@@ -48,56 +51,80 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 /** The emerald focus ring every clickable thing shares (keyboard users see it). */
 export const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-/** Classes shared by every pill button. */
+/** The ink outline every card, button and key shares. */
+export const INK_EDGE = "border-2 border-foreground";
+
+/**
+ * The "press": while held, a stamped button slides 2px towards its shadow and
+ * the shadow shrinks, so it looks pushed into the page. (Not when disabled,
+ * and no movement for players who asked for reduced motion.)
+ */
+const PRESS =
+  "transition-[background-color,translate,box-shadow] duration-100 ease-snap " +
+  "active:not-disabled:shadow-stamp-sm motion-safe:active:not-disabled:translate-x-0.5 " +
+  "motion-safe:active:not-disabled:translate-y-0.5";
+
+/** Classes shared by every button. */
 export const BUTTON_BASE =
-  "min-h-12 rounded-full px-6 py-3 font-bold transition-colors duration-150 ease-snap " +
-  "disabled:cursor-not-allowed disabled:opacity-40 " +
+  `min-h-12 rounded-button px-6 py-3 font-bold shadow-stamp ${INK_EDGE} ${PRESS} ` +
+  "disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none " +
   FOCUS_RING;
 
 export const BUTTON_VARIANTS = {
-  // The main action: solid emerald.
-  primary: "bg-accent text-white hover:bg-emerald-600",
-  // The other choices: a thin outline, filled lightly on hover.
-  secondary: "border border-foreground hover:bg-surface-muted",
+  // The main action: solid emerald with dark text.
+  primary: "bg-accent text-on-accent hover:bg-emerald-400",
+  // The other choices: a paper card, a little darker on hover.
+  secondary: "bg-panel hover:bg-surface-muted",
 } as const;
 
 /**
- * A "key" you pick from a small set (the mode buttons). Pair with
- * CHOICE_KEY_STATE:
+ * A "key" you pick from a small set (the mode buttons): a small stamped
+ * button. Pair with CHOICE_KEY_STATE:
  * - selected / idle: where a key stays chosen (the lobby: the host picks,
- *   then presses Start): grey like an on-screen keyboard key, emerald once
- *   chosen.
+ *   then presses Start): paper coloured, emerald once chosen.
  * - action: where tapping a key DOES something right away (solo's mode
  *   cards start a game or open the timed modes): solid emerald, the main
  *   action colour, because there's no "chosen" state to tell apart.
  */
 export const CHOICE_KEY =
-  "flex h-key items-center justify-center rounded-key text-keycap font-bold tabular-nums " +
-  "transition-colors duration-150 ease-snap " +
+  "flex h-key items-center justify-center rounded-button text-keycap font-bold tabular-nums shadow-stamp " +
+  `${INK_EDGE} ${PRESS} ` +
   FOCUS_RING;
 
 export const CHOICE_KEY_STATE = {
-  selected: "bg-accent text-white",
-  idle: "bg-key hover:bg-key/70",
-  action: "bg-accent text-white hover:bg-emerald-600",
+  selected: "bg-accent text-on-accent",
+  idle: "bg-panel hover:bg-surface-muted",
+  action: "bg-accent text-on-accent hover:bg-emerald-400",
+} as const;
+
+/** A card or panel: paper on the page, with an ink outline and a stamp shadow. */
+export const CARD = `rounded-card bg-panel shadow-stamp-lg ${INK_EDGE}`;
+
+/**
+ * A list in a card, one row per item with a thin line between rows (high
+ * scores, players, standings). A smaller shadow than CARD: lists are quieter.
+ */
+export const LIST_CARD = `divide-y divide-line overflow-hidden rounded-card bg-panel shadow-stamp ${INK_EDGE} text-left`;
+
+/**
+ * A text box: bright paper with an ink outline and a stamp shadow. While you
+ * type in it the shadow turns emerald, so you can see where your typing goes.
+ */
+export const INPUT_BASE =
+  "min-h-12 w-full min-w-0 rounded-button border-2 bg-paper px-4 text-center outline-none " +
+  "transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-muted";
+
+/** The outline and shadow for INPUT_BASE: normal, or red after a wrong try. */
+export const INPUT_BORDER = {
+  normal: "border-foreground shadow-stamp focus:shadow-stamp-accent",
+  invalid: "border-danger shadow-stamp-danger",
 } as const;
 
 /**
- * A list in a quiet bordered card, one row per item with a thin line between
- * rows (high scores, players, standings).
+ * A little sticker: an emerald label with an ink outline, for short tags like
+ * "host" or "New high score!" (like a price sticker on a book).
  */
-export const LIST_CARD = "divide-y divide-line overflow-hidden rounded-card border border-line text-left";
-
-/** A text box: a 2px tile-style border that darkens while you type in it. */
-export const INPUT_BASE =
-  "min-h-12 w-full min-w-0 rounded-card border-2 bg-transparent px-4 text-center outline-none " +
-  "transition-colors duration-150 placeholder:text-muted";
-
-/** The border colours for INPUT_BASE: normal, or red after a wrong try. */
-export const INPUT_BORDER = {
-  normal: "border-tile-border focus:border-foreground",
-  invalid: "border-danger",
-} as const;
+export const STICKER = `inline-block rounded-key bg-accent px-1.5 font-bold text-on-accent ${INK_EDGE}`;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof BUTTON_VARIANTS;
@@ -134,31 +161,58 @@ export function LinkButton({
 }
 
 /**
- * A quiet pill: quieter than a Button (no fill, no border) but clearly
- * something you can tap: full-strength bold text, 44px tall, a light fill on
- * hover. Used by BackLink and by Zen's Exit / Skip buttons.
+ * A quiet pill: quieter than a Button (no fill, no shadow) but clearly
+ * something you can tap: full-strength bold text, 44px tall, and an ink
+ * outline appears on hover. Used by BackLink and by Zen's Exit / Skip buttons.
  */
 export const QUIET_BUTTON =
-  "group inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold " +
-  "transition-colors duration-150 ease-snap hover:bg-surface-muted " +
+  "group inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-transparent px-4 text-sm font-semibold " +
+  "transition-colors duration-150 ease-snap hover:border-foreground " +
+  FOCUS_RING;
+
+/** A round 44px icon button (the top bar's stats and light/dark buttons): an ink ring on hover. */
+export const ICON_BUTTON =
+  "flex size-11 items-center justify-center rounded-full border-2 border-transparent " +
+  "transition-colors duration-150 ease-snap hover:border-foreground " +
   FOCUS_RING;
 
 /**
- * The stat card under a big score (game over, Zen summary): one bordered card
+ * The stat card under a big score (game over, Zen summary): one stamped card
  * split into equal cells. Pass StatCells as children.
  */
 export function StatCard({ children, columns }: { children: ReactNode; columns: 2 | 3 }) {
   const cols = columns === 3 ? "grid-cols-3" : "grid-cols-2";
-  return <div className={`grid w-full divide-x divide-line rounded-card border border-line ${cols}`}>{children}</div>;
+  return (
+    <div className={`grid w-full divide-x divide-line rounded-card bg-panel shadow-stamp ${INK_EDGE} ${cols}`}>
+      {children}
+    </div>
+  );
 }
 
-/** One cell of a StatCard: a small label on top, a bold value below (emerald when `accent`). */
-export function StatCell({ label, value, accent = false }: { label: string; value: string | number; accent?: boolean }) {
+/**
+ * One cell of a StatCard: a small label on top, a bold value below (emerald
+ * when `accent`). Values are in the serif, except a `word` (e.g. the longest
+ * word), which stays in Atkinson so look-alike letters (I / l) stay distinct.
+ */
+export function StatCell({
+  label,
+  value,
+  accent = false,
+  word = false,
+}: {
+  label: string;
+  value: string | number;
+  accent?: boolean;
+  word?: boolean;
+}) {
   return (
     <div className={"flex min-w-0 flex-col items-center gap-0.5 px-2 py-3 " + (accent ? "text-accent-text" : "")}>
       <div className="text-sm font-semibold">{label}</div>
       {/* truncate + title: a long word never pushes the card wider. */}
-      <div className="max-w-full truncate text-xl font-bold tabular-nums" title={String(value)}>
+      <div
+        className={`max-w-full truncate font-bold tabular-nums ${word ? "text-xl" : "font-display text-2xl"}`}
+        title={String(value)}
+      >
         {value}
       </div>
     </div>
@@ -258,9 +312,10 @@ export function ModeIcon({ name }: { name: keyof typeof MODE_ICON_PATHS }) {
 }
 
 /**
- * One mode's card on the mode screens: a bordered box with the mode's name
- * (with an optional small icon in a soft emerald circle beside it), a
- * one-line explanation, its key(s) and (optionally) the bests under them.
+ * One mode's card on the mode screens: a stamped card with the mode's name
+ * (with an optional small icon in a little emerald sticker circle beside it),
+ * an optional one-line explanation, its key(s) and (optionally) the bests
+ * under them.
  * Used by ModeChoice (Normal / Timed) and ModePicker (Survival / Sprint).
  * Pass a drawn icon (see ModeIcon) as `icon`; it's decoration only.
  */
@@ -272,23 +327,26 @@ export function ModeCard({
   children,
 }: {
   title: string;
-  hint: string;
+  hint?: string; // left out (or "") = no explanation line
   icon?: ReactNode;
   best?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="flex w-full max-w-sm flex-col gap-3 rounded-card border border-line p-4 text-center">
+    <section className={`flex w-full max-w-sm flex-col gap-3 p-4 text-center ${CARD}`}>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-center gap-2">
           {icon && (
-            <span className="flex size-8 items-center justify-center rounded-full bg-accent/15 text-accent-text" aria-hidden>
+            <span
+              className={`flex size-8 items-center justify-center rounded-full bg-accent text-on-accent ${INK_EDGE}`}
+              aria-hidden
+            >
               {icon}
             </span>
           )}
           <SectionHeading>{title}</SectionHeading>
         </div>
-        <p className="text-sm">{hint}</p>
+        {hint && <p className="text-sm">{hint}</p>}
       </div>
       <div className="flex flex-col gap-1.5">
         {children}

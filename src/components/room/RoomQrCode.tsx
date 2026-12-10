@@ -5,7 +5,8 @@
 // the waiting room's main invite, so it's the first thing under the title.
 //
 // The code is always black on a white square, even in dark mode: phone
-// cameras read dark-on-light codes most reliably.
+// cameras read dark-on-light codes most reliably. The square is framed like
+// every card: an ink outline and a stamp shadow.
 //
 // "localhost" only works on the computer itself, so on a dev machine we also
 // explain how to make the room reachable from phones on the same Wi-Fi.
@@ -23,7 +24,7 @@ export function RoomQrCode({ code }: { code: string }) {
 
   return (
     <figure className="flex flex-col items-center gap-2">
-      <div className="rounded-card border border-line bg-white p-3">
+      <div className="rounded-card border-2 border-foreground bg-white p-3 shadow-stamp-lg">
         <QRCodeSVG value={url} size={152} level="M" title={`QR code to join room ${code}`} />
       </div>
       {LOCAL_ONLY.has(hostname) && (

@@ -73,6 +73,7 @@ export interface UseRoomResult {
   start: (mode: TimedMode) => void; // host only
   sendAnswer: (round: number, input: string) => void; // report an answer for round `round`
   sendTimeout: (round: number) => void; // report that time ran out on round `round`
+  sendSkip: (round: number) => void; // Sprint: report that I skipped round `round`
   playAgain: () => void; // host only: start the next game now, same mode
   backToLobby: () => void; // host only: everyone back to the waiting room
   retryJoin: () => void; // ask for a seat again (e.g. after "room is full")
@@ -157,11 +158,27 @@ export function useRoom(code: string, nickname: string | null): UseRoomResult {
   const start = useCallback((mode: TimedMode) => request({ type: "start", mode }), [request]);
   const sendAnswer = useCallback((round: number, input: string) => send({ type: "answer", round, input }), [send]);
   const sendTimeout = useCallback((round: number) => send({ type: "timeout", round }), [send]);
+  const sendSkip = useCallback((round: number) => send({ type: "skip", round }), [send]);
   const playAgain = useCallback(() => request({ type: "playAgain" }), [request]);
   const backToLobby = useCallback(() => request({ type: "backToLobby" }), [request]);
   const retryJoin = useCallback(() => request({ type: "join", name: nicknameRef.current ?? "" }), [request]);
   const leave = useCallback(() => send({ type: "leave" }), [send]);
   const kick = useCallback((playerId: string) => request({ type: "kick", playerId }), [request]);
 
-  return { room, connected, myId, error, serverOffset, start, sendAnswer, sendTimeout, playAgain, backToLobby, retryJoin, leave, kick };
+  return {
+    room,
+    connected,
+    myId,
+    error,
+    serverOffset,
+    start,
+    sendAnswer,
+    sendTimeout,
+    sendSkip,
+    playAgain,
+    backToLobby,
+    retryJoin,
+    leave,
+    kick,
+  };
 }

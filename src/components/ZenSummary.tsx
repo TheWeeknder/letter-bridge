@@ -12,7 +12,8 @@
 
 import { longestWord, scoreFor } from "@/lib/game/scoring";
 import { formatElapsed } from "@/lib/game/timer";
-import { Button, ScreenHeader, StatCard, StatCell } from "./ui";
+import Link from "next/link";
+import { Button, QUIET_BUTTON, ScreenHeader, StatCard, StatCell } from "./ui";
 
 export interface ZenSummaryProps {
   words: string[]; // the words accepted this session
@@ -35,14 +36,14 @@ export function ZenSummary({ words, wordTimes, totalMs, onPlayAgain, onPickMode 
 
       <div className="flex w-full flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-1">
-          <div className="text-7xl leading-none font-bold tabular-nums">{points}</div>
+          <div className="font-display text-8xl leading-none font-bold tabular-nums">{points}</div>
           <div className="text-lg font-semibold">points</div>
         </div>
 
         <div className="flex w-full max-w-xs flex-col gap-3">
           <StatCard columns={2}>
             <StatCell label="Words" value={words.length} />
-            <StatCell label="Longest" value={longestWord(words) ?? NONE} />
+            <StatCell label="Longest" value={longestWord(words) ?? NONE} word />
           </StatCard>
           <StatCard columns={2}>
             <StatCell label="Average" value={average === null ? NONE : formatElapsed(average)} />
@@ -56,6 +57,9 @@ export function ZenSummary({ words, wordTimes, totalMs, onPlayAgain, onPickMode 
         <Button variant="secondary" onClick={onPickMode}>
           Pick a mode
         </Button>
+        <Link href="/stats" className={`${QUIET_BUTTON} justify-center self-center`}>
+          See your stats
+        </Link>
       </div>
     </section>
   );

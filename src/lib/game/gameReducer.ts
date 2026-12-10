@@ -18,9 +18,11 @@
 //
 // ZEN (no clock): mistakes only WARN, SKIP swaps the pair without points, and
 // EXIT is the only way the game ends.
-// SPRINT (solo) can SKIP too, for free: new letters, but the one clock keeps
-// running. pairsShown − usedWords.length = how many pairs were skipped (the
-// "Time's up!" screen shows it). Survival has no Skip. The stopwatch that times each word runs
+// SPRINT can SKIP too, but it costs time: new letters, the one clock keeps
+// running, and SKIP_PENALTY_SECONDS come off it (timePenalty adds up; the
+// hook moves the clock's end that much earlier). pairsShown − usedWords.length
+// = how many pairs were skipped (the "Time's up!" screen shows it). Survival
+// has no Skip. The stopwatch that times each word runs
 // in the hook; the time for an accepted word comes in with SUBMIT_CORRECT.
 //
 // COUNTDOWN: START doesn't begin play straight away. The "3 · 2 · 1" comes
@@ -39,6 +41,7 @@
 // after the player already lost. Ignoring it means the first reason sticks.
 // =============================================================================
 
+import { SKIP_PENALTY_SECONDS } from "./config";
 import { isSprint, isZen, modeSeconds } from "./modes";
 import type { GameAction, GameState } from "./types";
 
@@ -57,6 +60,7 @@ export const initialGameState: GameState = {
   roundId: 0,
   timerId: 0,
   timerSeconds: 0,
+  timePenalty: 0,
   gameOverReason: null,
   lastInput: null,
   warning: null,
@@ -84,6 +88,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         roundId: state.roundId + 1, // new round -> fresh answer box
         timerId: state.timerId + 1, // new game -> the countdown starts from full
         timerSeconds: isZen(action.mode) ? 0 : modeSeconds(action.mode), // Zen: no countdown
+        timePenalty: 0, // a new game: no skips yet
         gameOverReason: null,
         lastInput: null,
         warning: null,
@@ -123,7 +128,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     // --- Skip to new letters, no points ---------------------------------------
-    // Zen: the stopwatch restarts. Sprint: the same clock keeps running.
+    // Zen: the stopwatch restarts. Sprint: the same clock keeps running, but
+    // SKIP_PENALTY_SECONDS come off it. (With less than that left, the clock
+    // runs out and the hook ends the game: skipping late can cost the sprint.)
     case "SKIP": {
       if (state.phase !== "playing" || state.mode === null) return state;
       const sprint = isSprint(state.mode);
@@ -135,6 +142,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         round: state.round + (action.advance ?? 1),
         roundId: state.roundId + 1,
         timerId: sprint ? state.timerId : state.timerId + 1,
+        timePenalty: sprint ? state.timePenalty + SKIP_PENALTY_SECONDS : state.timePenalty,
         warning: null,
       };
     }

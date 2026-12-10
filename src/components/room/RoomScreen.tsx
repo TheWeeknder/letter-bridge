@@ -73,7 +73,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
   if (!room) return <p className="text-muted">Connecting to room {code}…</p>;
 
   const banner = !connected && (
-    <p role="status" className="rounded-full bg-amber-500/15 px-3 py-1 text-sm text-warning-text">
+    <p role="status" className="rounded-full border-2 border-current bg-panel px-3 py-1 text-sm font-semibold text-warning-text">
       Connection lost. Reconnecting…
     </p>
   );
@@ -123,6 +123,7 @@ export function RoomScreen({ code: rawCode }: { code: string }) {
         serverOffset={serverOffset}
         sendAnswer={roomApi.sendAnswer}
         sendTimeout={roomApi.sendTimeout}
+        sendSkip={roomApi.sendSkip}
         onPlayAgain={roomApi.playAgain}
         onBackToLobby={roomApi.backToLobby}
         onLeave={roomApi.leave}

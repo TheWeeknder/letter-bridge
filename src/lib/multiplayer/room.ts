@@ -26,7 +26,12 @@
 //   Streak  "parallel survival": your own timer per word; a wrong answer or
 //           running out of time knocks you out.
 //   Sprint  one shared clock for everyone; wrong answers only warn, so
-//           everyone plays until time is up.
+//           everyone plays until time is up. A player can SKIP a pair, but
+//           each skip takes SKIP_PENALTY_SECONDS off THEIR clock only (so
+//           skippers run out of time before the others).
+// Each player's place in the pair sequence is their `round`. It's the same
+// as their streak unless they skipped. Answers, skips and timeouts name the
+// round they're for, so a late message about an old pair is ignored.
 // In both, the most POINTS wins: one point per letter of every accepted
 // word (see lib/game/scoring.ts), so longer words beat more short ones.
 //
@@ -37,8 +42,8 @@
 // =============================================================================
 
 import { isSprint, modeSeconds, type TimedMode, warnsInstead } from "../game/modes";
-import { START_COUNTDOWN_SECONDS } from "../game/config";
-import { pairForRound } from "../game/random";
+import { SKIP_PENALTY_SECONDS, START_COUNTDOWN_SECONDS } from "../game/config";
+import { pairAfterSkip, pairForRound } from "../game/random";
 import { scoreFor } from "../game/scoring";
 import type { GameOverReason, LetterPair, WordData } from "../game/types";
 import { validateAnswer } from "../game/validator";
@@ -58,6 +63,8 @@ export interface RoomPlayer {
   streak: number;
   usedWords: string[]; // words accepted this game, in order
   pair: LetterPair | null; // the pair this player is answering right now
+  round: number; // where `pair` is in the shared sequence (pairForRound); = streak unless they skipped
+  skips: number; // Sprint: pairs skipped this game; each one took SKIP_PENALTY_SECONDS off their clock
   roundStartedAt: number | null; // server time (ms) the current round began
   outAt: number | null; // server time (ms) they were knocked out
   gameOverReason: GameOverReason | null;
@@ -83,6 +90,7 @@ export type RoomEvent =
   | { type: "kick"; playerId: string; targetId: string } // host removes someone (not during a game)
   | { type: "start"; playerId: string; mode: TimedMode; seed: string; now: number }
   | { type: "answer"; playerId: string; round: number; input: string; now: number }
+  | { type: "skip"; playerId: string; round: number; now: number } // Sprint: next pair, costs time
   | { type: "timeout"; playerId: string; round: number }
   | { type: "tick"; now: number } // the server's clock: expired rounds and abandoned seats
   | { type: "playAgain"; playerId: string; seed: string; now: number } // host: same mode, new game now
@@ -113,6 +121,8 @@ function lobbyPlayer(id: string, name: string): RoomPlayer {
     streak: 0,
     usedWords: [],
     pair: null,
+    round: 0,
+    skips: 0,
     roundStartedAt: null,
     outAt: null,
     gameOverReason: null,
@@ -136,14 +146,17 @@ export function cleanNickname(raw: string): string {
 /**
  * The moment (server ms) this player's time runs out: the round's time
  * (Streak: from when this pair began; Sprint: from when the game began, the
- * same moment for everyone). The player's screen counts down to this, also
- * after a reload, and it's when a timed-out player counts as "out".
+ * same moment for everyone, minus SKIP_PENALTY_SECONDS for each of this
+ * player's skips). The player's screen counts down to this, also after a
+ * reload, and it's when a timed-out player counts as "out".
  */
 export function roundEndsAt(player: RoomPlayer, state: Pick<RoomState, "mode" | "startedAt">): number | null {
   if (player.status !== "playing" || state.mode === null) return null;
-  const startedAt = isSprint(state.mode) ? state.startedAt : player.roundStartedAt;
+  const sprint = isSprint(state.mode);
+  const startedAt = sprint ? state.startedAt : player.roundStartedAt;
   if (startedAt === null) return null;
-  return startedAt + modeSeconds(state.mode) * 1000;
+  const penalty = sprint ? player.skips * SKIP_PENALTY_SECONDS : 0;
+  return startedAt + (modeSeconds(state.mode) - penalty) * 1000;
 }
 
 /**
@@ -329,8 +342,8 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
     case "answer": {
       const player = state.players.find((p) => p.id === event.playerId);
       // Not playing, or an answer for a round they've already finished
-      // (e.g. a double submit): ignore it quietly.
-      if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.streak) {
+      // (e.g. a double submit, or a pair they just skipped): ignore it quietly.
+      if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.round) {
         return accept(state);
       }
       if (!words || !player.pair || state.seed === null || state.mode === null) return accept(state);
@@ -352,13 +365,14 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
 
       if (result.ok) {
         // Correct: next round, with the next pair in the shared sequence.
-        const nextPair = pairForRound(words, state.seed, player.streak + 1);
+        const nextPair = pairForRound(words, state.seed, player.round + 1);
         return accept(
           updatePlayer(state, player.id, (p) => ({
             ...p,
             streak: p.streak + 1,
             usedWords: [...p.usedWords, result.word],
             pair: nextPair,
+            round: p.round + 1,
             roundStartedAt: event.now,
           })),
         );
@@ -371,11 +385,46 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       return accept(finishIfDone(updatePlayer(state, player.id, (p) => knockOut(p, result.reason, event.now, event.input))));
     }
 
+    // --- Sprint: a player skipped their pair ---------------------------------
+    // Next pair (the same one their screen picked, see pairAfterSkip), no
+    // points, and SKIP_PENALTY_SECONDS off their clock (roundEndsAt counts
+    // `skips`). If that leaves no time, the clock (tick) knocks them out.
+    case "skip": {
+      const player = state.players.find((p) => p.id === event.playerId);
+      // Only while playing a sprint, and only for the pair they're on now
+      // (a double tap or a late message about an old pair is ignored).
+      if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.round) {
+        return accept(state);
+      }
+      if (!words || !player.pair || state.seed === null || state.mode === null || !isSprint(state.mode)) {
+        return accept(state);
+      }
+      // Still counting down (only a tampered page could send this): ignore it.
+      if (state.startedAt !== null && event.now < state.startedAt) return accept(state);
+
+      // Too late? Their time had already run out.
+      const deadline = roundDeadline(player, state);
+      if (deadline !== null && event.now > deadline) {
+        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, null))));
+      }
+
+      const { nextPair, advance } = pairAfterSkip(words, state.seed, player.round, player.pair);
+      return accept(
+        updatePlayer(state, player.id, (p) => ({
+          ...p,
+          pair: nextPair,
+          round: p.round + advance,
+          skips: p.skips + 1,
+          roundStartedAt: event.now,
+        })),
+      );
+    }
+
     // --- A player's own timer ran out ----------------------------------------
     // Trusted as-is: claiming your own timeout only ever hurts you.
     case "timeout": {
       const player = state.players.find((p) => p.id === event.playerId);
-      if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.streak) {
+      if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.round) {
         return accept(state);
       }
       return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, null))));

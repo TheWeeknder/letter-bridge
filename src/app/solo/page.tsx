@@ -12,7 +12,8 @@
 //   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip;
 //                      Sprint: Skip), answer box
 //   "over"          -> final points, reason, high scores, play again / home
-//                      (Zen: the session summary instead; Zen has no high scores)
+//                      (Zen: the session summary instead; Zen has no high scores).
+//                      Every finished game is also counted for the Stats page.
 //
 // "use client" = this component runs in the browser, which we need because
 // it uses React hooks and downloads the word lists with fetch().
@@ -29,10 +30,12 @@ import { ModePicker } from "@/components/ModePicker";
 import { BackButton, BackLink, ScreenHeader } from "@/components/ui";
 import { useGame } from "@/hooks/useGame";
 import { useHighScores } from "@/hooks/useHighScores";
+import { useStats } from "@/hooks/useStats";
 import { useWordData } from "@/hooks/useWordData";
 import { type HighScoreEntry, bestFor, insertScore, rankFor } from "@/lib/game/highScores";
 import { type GameMode, isSprint, isZen, TIMED_MODES } from "@/lib/game/modes";
 import { scoreFor } from "@/lib/game/scoring";
+import { skippedPairs } from "@/lib/game/stats";
 
 export default function SoloPage() {
   const router = useRouter();
@@ -57,6 +60,7 @@ export default function SoloPage() {
     [reset],
   );
   const { boards, save } = useHighScores();
+  const { record } = useStats();
 
   // --- High scores -----------------------------------------------------------
   // This mode's board as it was when the game STARTED. The saved board
@@ -91,18 +95,31 @@ export default function SoloPage() {
     if (lastMode) startGame(lastMode);
   }
 
-  // When a game ends (by a wrong answer OR the timer), save it if it made the
-  // board. An effect is the one place that sees both ways a game can end.
+  // Pairs skipped this game (Sprint and Relaxed only; always 0 in Survival).
+  const skipped = skippedPairs(state);
+
+  // When a game ends (by a wrong answer, the timer OR Relaxed's Exit):
+  //   1. count it on the Stats page (every solo mode), then
+  //   2. save it to the high score board if it made it (timed modes only).
+  // An effect is the one place that sees every way a game can end.
   // The ref remembers which game (roundId) was already handled, so a game is
   // never added twice, e.g. when React runs the effect again.
   const handledRoundRef = useRef<number | null>(null);
   useEffect(() => {
-    if (state.phase !== "over" || !state.mode || isZen(state.mode)) return; // Zen scores aren't saved
+    if (state.phase !== "over" || !state.mode) return;
     if (handledRoundRef.current === state.roundId) return;
     handledRoundRef.current = state.roundId;
+
+    // 1. Stats. A Relaxed game exited before answering OR skipping anything
+    //    isn't really a game, so it isn't counted.
+    const words = state.usedWords.length;
+    if (!(isZen(state.mode) && words === 0 && skipped === 0)) record({ mode: state.mode, words, skipped });
+
+    // 2. High scores (Relaxed has no board).
+    if (isZen(state.mode)) return;
     if (rankFor(boardBeforeGame, scoreFor(state.usedWords)) === null) return; // didn't make the board
     save(state.mode, { streak: state.streak, words: state.usedWords });
-  }, [state.phase, state.roundId, state.mode, state.streak, state.usedWords, boardBeforeGame, save]);
+  }, [state.phase, state.roundId, state.mode, state.streak, state.usedWords, skipped, boardBeforeGame, save, record]);
 
   // Setup screen: the best score for every mode (the picker shows the ones above 0).
   const bests = Object.fromEntries(TIMED_MODES.map((mode) => [mode, bestFor(boards, mode)]));
@@ -169,7 +186,7 @@ export default function SoloPage() {
           pair={state.pair}
           mode={state.mode}
           exampleWords={exampleWords}
-          skipped={state.pairsShown - state.usedWords.length} // Sprint's Skip (0 elsewhere)
+          skipped={skipped} // Sprint's Skip (0 elsewhere)
           onPlayAgain={playAgain}
           onHome={() => router.push("/")}
         />

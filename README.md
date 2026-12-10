@@ -30,6 +30,8 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 
+**Your stats.** The chart icon in the top bar (or "See your stats" after a game) opens **/stats**: games played, your current and best **day streak** (days in a row with at least one solo game), pairs skipped, most words in a game, and a "Words per game" bar chart, with tabs for All, Normal, 10s, 5s, 3s and Sprint. It counts solo games only and lives in your browser, like the high scores.
+
 ### Playing with friends
 
 Choose **Play with friends**, then **Create a room**, and share the room with up to 5 friends. The easiest way is the **QR code** at the top of the waiting room: they scan it with their phone camera and pick a nickname. Under **Other ways to join** are the 5-letter code (friends choose **Play with friends** and type it under **Have a code?**) and **Copy invite link**. The first player in the room is the host: they choose the mode (Streak 10s/5s/3s or the 1-minute Sprint) and press **Start game**.
@@ -91,6 +93,8 @@ The game itself goes on Vercel (see [Playing on a phone](#playing-on-a-phone)); 
 
 Rooms then work from anywhere, over a secure connection, and the waiting room's QR code points at your real site. Run `npm run party:deploy` again whenever you change the room server (`party/` or `src/lib/multiplayer/`, or the game rules it shares).
 
+**Visitor stats (optional):** add the site in Cloudflare → **Web Analytics** (manual / JS snippet setup), copy the snippet's token, and set `NEXT_PUBLIC_CF_BEACON_TOKEN` in Vercel for **Production** only, then redeploy. No cookies, so no consent banner. Unset means analytics is off.
+
 ### When connections drop
 
 - **Reload or lose signal briefly:** you're put back in your seat automatically (a small "Reconnecting…" banner shows meanwhile), even mid-game with your score and current letters. In Streak your round clock restarts when you're back; if you're away longer than the round's time, you're out as if time ran out. In Sprint the clock is shared and keeps running while you're away, so you come back to the time that's really left.
@@ -143,6 +147,7 @@ src/
     config.ts            every tunable number (time limits, sprint length, min word length, ...)
     modes.ts             the two modes (Streak, Sprint) and the rules that differ between them
     scoring.ts           points: one per letter of every accepted word
+    stats.ts             the Stats page's totals: games played, day streaks, skips, words-per-game chart
     wordLists.ts         turn .txt files into a dictionary + letter-pair index
     letterPicker.ts      deal letter pairs from a shuffled deck (no quick repeats)
     validator.ts         accept or reject an answer, and say why
@@ -154,9 +159,9 @@ src/
     protocol.ts          the messages the browser and room server exchange
   lib/browser/         download the word lists in the browser (once, cached)
   lib/node/            read the same lists from disk (for tests and scripts)
-  hooks/               React glue: useGame, useCountdown, useWordData, useHighScores, useRoom
+  hooks/               React glue: useGame, useCountdown, useWordData, useHighScores, useStats, useRoom
   components/          what you see: letters, timer bar, answer box, game over, room lobby
-  app/                 Next.js pages: / (landing), /solo, /friends, /room/<code>; plus icons and manifest
+  app/                 Next.js pages: / (landing), /solo, /stats, /friends, /room/<code>; plus icons and manifest
 party/                 the multiplayer room server (Cloudflare Durable Object via PartyServer)
 tests/                 Vitest unit tests (lib/game and lib/multiplayer)
 ```
@@ -172,7 +177,7 @@ The most important design choice is that **the rules in `src/lib/game` know noth
 | Framework | [Next.js](https://nextjs.org) 16 (App Router), [React](https://react.dev) 19, TypeScript | The whole site, solo and multiplayer screens |
 | Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Colours, sizes and fonts are design tokens in `src/app/globals.css` (see [DESIGN.md](DESIGN.md)), with light and dark mode (it follows your device until you pick one with the sun/moon switch in the top bar) |
 | Animation | [Motion](https://motion.dev) | The 3 · 2 · 1 countdown, score pop, timer bar and the "wrong word" shake. Respects "reduce motion" |
-| Fonts | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [Zilla Slab](https://fonts.google.com/specimen/Zilla+Slab), via `next/font` | Atkinson for text and letters, so a capital "I" and a lowercase "l" never look alike. Zilla Slab for big headings |
+| Fonts | [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [Shippori Mincho](https://fonts.google.com/specimen/Shippori+Mincho), via `next/font` | Atkinson for text and letters, so a capital "I" and a lowercase "l" never look alike. Shippori Mincho (a serif) for headings and big numbers |
 | Multiplayer | [PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver) on Cloudflare Durable Objects, [partysocket](https://github.com/cloudflare/partykit/tree/main/packages/partysocket) in the browser | One small server per room code, over WebSockets. partysocket reconnects by itself when a connection drops |
 | QR codes | [qrcode.react](https://github.com/zpao/qrcode.react) | The "scan to join" code in the lobby |
 | Word lists | ENABLE, SCOWL and two hand-picked lists | Plain text files, see [The dictionary](#the-dictionary) |
@@ -188,7 +193,7 @@ There's no database and no accounts. Everything the game needs is either static 
 - **Fonts: self-hosted.** `next/font` downloads the fonts at build time and serves them from our own site, so there are no requests to Google.
 - **Room server: in memory, per room.** Each room's state lives only in its Durable Object's memory while people are in it. Nothing is written to disk; a room disappears once everyone has left. The dictionary is bundled into the server and built once per room server (`party/words.ts`).
 - **On the player's device:**
-  - `localStorage` keeps the high score boards and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
+  - `localStorage` keeps the high score boards, your stats and your nickname, so they survive closing the browser. The keys start with `letter-bridge:`, the game's old name, so nobody's scores were lost in the rename.
   - `sessionStorage` keeps a secret per-tab token that proves a seat is yours when you reconnect to a room.
 
 ## License

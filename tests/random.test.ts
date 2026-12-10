@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { DIFFICULTY_WAVE, MIN_PAIRS_BEFORE_REPEAT, REPEAT_PAIR_CHANCE } from "@/lib/game/config";
 import { samePair } from "@/lib/game/letterPicker";
 import { type DifficultyTier, TIERS } from "@/lib/game/pairDifficulty";
-import { createRng, newSeed, pairForRound, type PairSource, repeatRounds } from "@/lib/game/random";
+import { createRng, newSeed, pairAfterSkip, pairForRound, type PairSource, repeatRounds } from "@/lib/game/random";
 import type { LetterPair } from "@/lib/game/types";
 import { readLocalWordData } from "@/lib/node/readLocalWordData";
 
@@ -142,6 +142,34 @@ describe("pairForRound: the same pair twice in a row (REPEAT_PAIR_CHANCE)", () =
     for (let r = 1; r < repeats.length; r++) {
       if (repeats[r - 1]) expect(repeats[r]).toBe(false);
     }
+  });
+});
+
+describe("pairAfterSkip", () => {
+  const words = readLocalWordData();
+
+  it("usually moves on one round, to that round's pair", () => {
+    const seed = "skip-plain";
+    const repeats = repeatRounds(seed, 50);
+    const round = repeats.findIndex((r, i) => i > 0 && !repeats[i + 1]); // next round isn't a repeat
+    const current = pairForRound(words, seed, round);
+    expect(pairAfterSkip(words, seed, round, current)).toEqual({
+      nextPair: pairForRound(words, seed, round + 1),
+      advance: 1,
+    });
+  });
+
+  it("jumps over a deliberate repeat, so a skip never brings back the pair you skipped", () => {
+    const seed = "skip-repeat";
+    const repeats = repeatRounds(seed, 500);
+    const repeatAt = repeats.indexOf(true);
+    expect(repeatAt).toBeGreaterThan(0); // this seed has a repeat in its first 500 rounds
+    const round = repeatAt - 1; // skipping here would land on the same pair again
+    const current = pairForRound(words, seed, round);
+    const { nextPair, advance } = pairAfterSkip(words, seed, round, current);
+    expect(advance).toBe(2);
+    expect(nextPair).toEqual(pairForRound(words, seed, round + 2));
+    expect(samePair(nextPair, current)).toBe(false);
   });
 });
 

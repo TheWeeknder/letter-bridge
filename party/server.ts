@@ -135,6 +135,9 @@ export class LetterRoom extends Server {
       case "answer":
         this.apply({ type: "answer", playerId, round: message.round, input: message.input, now }, connection);
         return;
+      case "skip":
+        this.apply({ type: "skip", playerId, round: message.round, now }, connection);
+        return;
       case "timeout":
         this.apply({ type: "timeout", playerId, round: message.round }, connection);
         return;

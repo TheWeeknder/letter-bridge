@@ -2,7 +2,7 @@
 // can be "played" with plain function calls, no browser or timer needed.
 import { describe, expect, it } from "vitest";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { SPRINT_SECONDS } from "@/lib/game/config";
+import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS } from "@/lib/game/config";
 import type { GameAction, GameState, LetterPair } from "@/lib/game/types";
 
 const AE: LetterPair = { start: "a", end: "e" };
@@ -239,17 +239,33 @@ describe("the countdown: per word in Streak, one clock in Sprint", () => {
     expect(next.roundId).toBe(sprint.roundId + 1); // fresh answer box for the new pair
   });
 
-  it("Sprint: SKIP gives new letters for free and keeps the clock running", () => {
+  it("Sprint: SKIP gives new letters and keeps the same clock running", () => {
     const warned = gameReducer(sprint, { type: "WARN", warning: { reason: "NOT_A_WORD", word: "aeioue" } });
     const skipped = gameReducer(warned, { type: "SKIP", nextPair: BK });
     expect(skipped).toMatchObject({ phase: "playing", pair: BK, streak: 0, usedWords: [], warning: null });
     expect(skipped.timerId).toBe(sprint.timerId); // same clock, not restarted
-    expect(skipped.timerSeconds).toBe(sprint.timerSeconds); // and no time taken off
+    expect(skipped.timerSeconds).toBe(sprint.timerSeconds); // its length stays; the penalty is separate
     expect(skipped.roundId).toBe(sprint.roundId + 1);
     const twice = gameReducer(skipped, { type: "SKIP", nextPair: TS });
     const scored = gameReducer(twice, { type: "SUBMIT_CORRECT", word: "toes", nextPair: AE });
     // The game-over screen's "Skipped N pairs" is pairsShown − words found.
     expect(scored.pairsShown - scored.usedWords.length).toBe(2);
+  });
+
+  it("Sprint: every SKIP takes SKIP_PENALTY_SECONDS off the clock; a right answer doesn't", () => {
+    expect(sprint.timePenalty).toBe(0);
+    const once = gameReducer(sprint, { type: "SKIP", nextPair: BK });
+    expect(once.timePenalty).toBe(SKIP_PENALTY_SECONDS);
+    const twice = gameReducer(once, { type: "SKIP", nextPair: TS });
+    expect(twice.timePenalty).toBe(2 * SKIP_PENALTY_SECONDS);
+    const scored = gameReducer(twice, { type: "SUBMIT_CORRECT", word: "toes", nextPair: AE });
+    expect(scored.timePenalty).toBe(2 * SKIP_PENALTY_SECONDS);
+  });
+
+  it("a new game starts with no penalty", () => {
+    const skipped = gameReducer(sprint, { type: "SKIP", nextPair: BK });
+    const over = gameReducer(skipped, { type: "FAIL", reason: "TIMEOUT" });
+    expect(gameReducer(over, { type: "START", mode: "sprint", seed: "s2", pair: AE }).timePenalty).toBe(0);
   });
 
   it("Sprint: a wrong word only warns (same pair, same clock)", () => {
@@ -282,6 +298,7 @@ describe("Zen (no clock, skip and exit)", () => {
   it("SKIP gives new letters with no points, and a fresh stopwatch", () => {
     const skipped = gameReducer(zen, { type: "SKIP", nextPair: BK });
     expect(skipped).toMatchObject({ pair: BK, streak: 0, usedWords: [], wordTimes: [], pairsShown: 1, warning: null });
+    expect(skipped.timePenalty).toBe(0); // no clock, so skipping is free
     expect(skipped.timerId).toBe(zen.timerId + 1);
     expect(skipped.roundId).toBe(zen.roundId + 1);
   });

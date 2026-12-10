@@ -11,7 +11,7 @@
 // =============================================================================
 
 import { useTheme } from "@/hooks/useTheme";
-import { FOCUS_RING } from "./ui";
+import { ICON_BUTTON } from "./ui";
 
 const ICON_PROPS = {
   width: 22,
@@ -34,7 +34,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={`Switch to ${next} mode`}
-      className={`flex size-11 items-center justify-center rounded-full transition-colors duration-150 ease-snap hover:bg-surface-muted ${FOCUS_RING}`}
+      className={ICON_BUTTON}
     >
       {/* Sun: shown in dark mode (tap to go light). */}
       <svg {...ICON_PROPS} style={{ display: "var(--icon-sun-display)" }}>

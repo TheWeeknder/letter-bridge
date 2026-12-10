@@ -2,8 +2,8 @@
 // =============================================================================
 // TimeLimitPicker — choose how many seconds you get per word.
 // One key per value in TIME_LIMITS (config.ts), so changing that list
-// changes the keys without touching this file. The keys look like on-screen
-// keyboard keys (CHOICE_KEY in ui.tsx) and turn emerald once picked.
+// changes the keys without touching this file. The keys are small stamped
+// buttons (CHOICE_KEY in ui.tsx): paper coloured, emerald once picked.
 // With `startsOnTap` (solo, where tapping starts the game) they're solid
 // emerald from the start instead (CHOICE_KEY_STATE.action).
 // =============================================================================
@@ -21,7 +21,7 @@ export interface TimeLimitPickerProps {
 export function TimeLimitPicker({ onPick, selected, fill = false, startsOnTap = false }: TimeLimitPickerProps) {
   const idle = startsOnTap ? CHOICE_KEY_STATE.action : CHOICE_KEY_STATE.idle;
   return (
-    <div className={fill ? "grid w-full grid-cols-3 gap-1.5" : "flex gap-1.5"} role="group" aria-label="Seconds per word">
+    <div className={fill ? "grid w-full grid-cols-3 gap-2.5" : "flex gap-2.5"} role="group" aria-label="Seconds per word">
       {TIME_LIMITS.map((seconds) => (
         <button
           type="button"

@@ -7,7 +7,8 @@
 // Atkinson Hyperlegible Next was designed by the Braille Institute so that
 // look-alike characters (I / l / 1, O / 0) are always distinct: its "I" has
 // serifs (bars top and bottom) and its "l" has a curved tail.
-// Big headings can use Zilla Slab (`font-display`) instead; see DESIGN.md.
+// Headings and big numbers use Shippori Mincho (`font-display`), a calm
+// serif; see DESIGN.md.
 //
 // LIGHT/DARK: colours follow the device unless the player picked one with the
 // switch in the top bar. That choice is saved in localStorage, which the
@@ -15,10 +16,17 @@
 // (data-theme) before the first paint: no flash of the wrong colours.
 // suppressHydrationWarning is there because that script changes <html> before
 // React hydrates. See lib/browser/theme.ts.
+//
+// ANALYTICS: Cloudflare Web Analytics counts visits (pages, countries,
+// devices, loading speed) without cookies, so no consent banner is needed.
+// Its small script only loads when NEXT_PUBLIC_CF_BEACON_TOKEN is set (in
+// Vercel, Production only), so local dev and preview builds send nothing.
+// It loads after the page is usable, so it never slows the game down.
 // =============================================================================
 
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Zilla_Slab } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Shippori_Mincho } from "next/font/google";
+import Script from "next/script";
 import { VisualViewportSync } from "@/components/VisualViewportSync";
 import { APP_DESCRIPTION, APP_NAME, BACKGROUND_DARK, BACKGROUND_LIGHT } from "@/lib/brand";
 import { THEME_STORAGE_KEY } from "@/lib/browser/theme";
@@ -32,12 +40,13 @@ const hyperlegible = Atkinson_Hyperlegible_Next({
   subsets: ["latin"],
 });
 
-// A chunky slab serif for big headings only (Tailwind class `font-display`,
+// A serif for headings and big numbers only (Tailwind class `font-display`,
 // see DESIGN.md). Body text and game letters stay in Atkinson.
-const zillaSlab = Zilla_Slab({
-  variable: "--font-zilla-slab",
+// 500 is the normal heading weight; 700 is for `font-bold` (big numbers).
+const shipporiMincho = Shippori_Mincho({
+  variable: "--font-shippori-mincho",
   subsets: ["latin"],
-  weight: "700",
+  weight: ["500", "700"],
 });
 
 // Text for the browser tab, search results and link previews.
@@ -65,9 +74,13 @@ export const viewport: Viewport = {
 // anything else (or blocked storage) leaves the device's setting in charge.
 const THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
+// Cloudflare Web Analytics site token (see the header comment). Baked in at
+// build time; empty means analytics is off.
+const CF_BEACON_TOKEN = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${hyperlegible.variable} ${zillaSlab.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${hyperlegible.variable} ${shipporiMincho.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
@@ -77,6 +90,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="font-sans">
         <VisualViewportSync />
         {children}
+        {CF_BEACON_TOKEN && (
+          <Script
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );

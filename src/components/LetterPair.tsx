@@ -11,18 +11,19 @@
 //   2. Each letter has a small label underneath ("starts with" / "ends with"),
 //      so even without the font you always know which is which.
 //
-// COLOUR: while you play, each tile has a thick grey border that smoothly
-// turns emerald once the word in the answer box already matches that end
-// (it starts with the start letter / ends with the end letter; the rule is
-// matchedEnds in lib/game/display.ts), and its caption ("starts with")
-// turns emerald with it. Delete the letter and both fade back.
+// LOOK: each tile is a piece of bright paper with an ink outline and a stamp
+// shadow (see DESIGN.md). While you play, a tile FILLS emerald, with a tiny
+// springy pop, once the word in the answer box already matches that end (it
+// starts with the start letter / ends with the end letter; the rule is
+// matchedEnds in lib/game/display.ts), and its caption ("starts with") turns
+// emerald with it. Delete the letter and both fade back.
 // Both ends use the same emerald on purpose, like the W and d of the "Weld"
 // wordmark: position, case and captions already tell them apart, and a
 // second colour (amber, red) would look like a warning.
 //
 // LetterTile is exported too: the landing page uses smaller tiles for its
 // "A … e" example, and the lobby shows the room code in plain tiles.
-// Tiles are square on purpose (see DESIGN.md).
+// Tiles are square (just softened corners) on purpose (see DESIGN.md).
 // =============================================================================
 
 import { displayEnd, displayStart } from "@/lib/game/display";
@@ -33,36 +34,45 @@ export interface LetterPairProps {
   matched?: { start: boolean; end: boolean }; // which tiles the typed word already matches (turn emerald)
 }
 
-/** The two tile sizes: "hero" while playing, "small" for examples. */
+/** The two tile sizes (and how big their stamp shadow is): "hero" while playing, "small" for examples. */
 const TILE_SIZES = {
-  hero: "size-hero-tile text-7xl compact:size-tile compact:text-5xl",
-  small: "size-tile text-tile",
+  hero: "size-hero-tile text-7xl shadow-stamp-lg compact:size-tile compact:text-5xl compact:shadow-stamp",
+  small: "size-tile text-tile shadow-stamp",
 } as const;
 
 /**
- * One letter in a square tile. The letter's case is kept as given. Borders:
- *   accent         always emerald, 3px (the landing page's "A … e" example)
- *   matched (bool) a playing tile: 3px grey, emerald once matched
- *   neither        a plain 2px grey border (the lobby's room code)
+ * One letter in a square paper tile with an ink outline. The letter's case is
+ * kept as given. Fills:
+ *   accent         always emerald (the landing page's "A … e" example)
+ *   matched (bool) a playing tile: paper, emerald (with a small pop) once matched
+ *   neither        plain paper (the lobby's room code)
+ * `className` adds extra classes, e.g. a slight tilt on the landing page.
  */
 export function LetterTile({
   letter,
   size = "hero",
   accent = false,
   matched,
+  className = "",
 }: {
   letter: string;
   size?: keyof typeof TILE_SIZES;
   accent?: boolean;
   matched?: boolean;
+  className?: string;
 }) {
-  let border = "border-2 border-tile-border";
-  if (accent) border = "border-3 border-accent";
-  else if (matched !== undefined) border = matched ? "border-3 border-accent" : "border-3 border-tile-border";
+  const filled = accent || matched === true;
   return (
-    // transition-colors: the border fades between grey and emerald instead of jumping.
+    // The fill fades and the tile pops slightly bigger (ease-snap overshoots
+    // a little, like a spring). No pop for players who asked for less motion.
     <span
-      className={`flex items-center justify-center ${border} leading-none font-bold transition-colors duration-300 ease-out ${TILE_SIZES[size]}`}
+      className={
+        "flex items-center justify-center rounded-key border-2 border-foreground leading-none font-bold " +
+        "transition-[background-color,color,scale] duration-200 ease-snap " +
+        (filled ? "bg-accent text-on-accent " : "bg-paper ") +
+        (matched ? "motion-safe:scale-105 " : "") +
+        `${TILE_SIZES[size]} ${className}`
+      }
     >
       {letter}
     </span>

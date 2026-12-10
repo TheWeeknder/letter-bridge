@@ -26,13 +26,13 @@ export function ModeChoice({ onRelaxed, onTimed }: ModeChoiceProps) {
   const key = `${CHOICE_KEY} w-full ${CHOICE_KEY_STATE.action}`;
   return (
     <div className="mt-5 flex w-full flex-col items-center gap-4">
-      <ModeCard title="Normal" hint="No timer. Take your time; mistakes only warn." icon={<ModeIcon name="infinity" />}>
+      <ModeCard title="Normal" hint="" >
         <button type="button" onClick={onRelaxed} className={key}>
           Play
         </button>
       </ModeCard>
 
-      <ModeCard title="Timed" hint="Survival or Sprint: race the clock." icon={<ModeIcon name="stopwatch" />}>
+      <ModeCard title="Timed" hint="">
         <button type="button" onClick={onTimed} className={`${key} gap-2`}>
           Choose
           {/* A drawn arrow: this opens another screen rather than starting a game. */}

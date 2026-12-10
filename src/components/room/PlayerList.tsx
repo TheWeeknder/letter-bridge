@@ -1,14 +1,15 @@
 "use client";
 // =============================================================================
-// PlayerList — everyone in the room, in one quiet card (same style as the
-// high score board): name, "you", who the host is, and who's reconnecting.
+// PlayerList — everyone in the room, in one list card (same style as the
+// high score board): name, "you", who the host is (an emerald sticker), and
+// who's reconnecting.
 // The host also gets a "Remove" button for other players (e.g. someone who
 // wandered off and is holding a seat).
 // =============================================================================
 
 import { MAX_PLAYERS } from "@/lib/multiplayer/config";
 import type { RoomState } from "@/lib/multiplayer/room";
-import { LIST_CARD, SectionHeading } from "../ui";
+import { LIST_CARD, STICKER, SectionHeading } from "../ui";
 
 export interface PlayerListProps {
   room: RoomState;
@@ -37,7 +38,7 @@ export function PlayerList({ room, myId, onKick }: PlayerListProps) {
                 {!player.connected && <span className="text-xs font-normal"> reconnecting…</span>}
               </span>
               {player.id === room.hostId && (
-                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-text">
+                <span className={`${STICKER} -rotate-3 text-xs`}>
                   Host
                 </span>
               )}

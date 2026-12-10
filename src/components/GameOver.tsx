@@ -5,7 +5,7 @@
 // go back home (to pick a different mode or play with friends).
 //
 // The big number is the POINTS (one per letter of every accepted word).
-// Under it, one bordered card split into cells: your streak (or word count
+// Under it, one stamped card split into cells: your streak (or word count
 // in Sprint), your longest word (if you found one) and your best. A new best
 // turns that cell emerald.
 // Streak: "Game over" + why (wrong word or time's up).
@@ -16,9 +16,12 @@
 // - The reason sentence SHAKES side to side for wrong answers, like a head
 //   shaking "no". Timeouts don't shake: you didn't type anything wrong.
 // - "New best!" / "New high score! #3" pops in when the game made the board.
+//   "New high score! #3" is a little emerald sticker, slapped on slightly
+//   crooked (it lands with a small twist).
 // =============================================================================
 
 import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { type HighScoreEntry, entryPoints } from "@/lib/game/highScores";
 import { type GameMode, isSprint, modeLabel } from "@/lib/game/modes";
 import { longestWord, scoreFor } from "@/lib/game/scoring";
@@ -26,7 +29,7 @@ import type { GameOverReason, LetterPair } from "@/lib/game/types";
 import { explainGameOver } from "@/lib/game/validator";
 import { HighScoreBoard } from "./HighScoreBoard";
 import { SHAKE_DURATION, SHAKE_X } from "./shake";
-import { Button, ScreenHeader, StatCard, StatCell } from "./ui";
+import { Button, QUIET_BUTTON, STICKER, ScreenHeader, StatCard, StatCell } from "./ui";
 
 export interface GameOverProps {
   words: string[]; // the words accepted this game (the points come from these)
@@ -87,14 +90,14 @@ export function GameOver({
       {/* 2. The score: the one big thing on this screen, then the stat card. */}
       <div className="flex w-full flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-1">
-          <div className="text-7xl leading-none font-bold tabular-nums">{points}</div>
+          <div className="font-display text-8xl leading-none font-bold tabular-nums">{points}</div>
           <div className="text-lg font-semibold">points</div>
         </div>
 
         <div className="flex w-full max-w-xs flex-col items-center gap-3">
           <StatCard columns={longest ? 3 : 2}>
             <StatCell label={sprint ? "Words" : "Streak"} value={words.length} />
-            {longest && <StatCell label="Longest" value={longest} />}
+            {longest && <StatCell label="Longest" value={longest} word />}
             {rank === 1 ? (
               // A new best: the Best cell turns emerald and pops in.
               <motion.div
@@ -120,9 +123,9 @@ export function GameOver({
           {/* Made the board, but not first: say so under the card. */}
           {rank !== null && rank > 1 && (
             <motion.div
-              className="font-bold text-accent-text"
-              initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
+              className={`${STICKER} px-3 py-1 shadow-stamp`}
+              initial={reduceMotion ? { rotate: -3 } : { scale: 0, opacity: 0, rotate: 8 }}
+              animate={{ scale: 1, opacity: 1, rotate: -3 }}
               transition={SPRING}
             >
               New high score! #{rank}
@@ -155,6 +158,9 @@ export function GameOver({
         <Button variant="secondary" onClick={onHome}>
           Home
         </Button>
+        <Link href="/stats" className={`${QUIET_BUTTON} justify-center self-center`}>
+          See your stats
+        </Link>
       </div>
     </section>
   );

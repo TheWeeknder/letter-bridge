@@ -6,10 +6,12 @@
 // HOW IT STAYS FAST AND FAIR:
 // - Your game runs locally with the same useGame hook as solo, so letters,
 //   the timer and right/wrong feedback are instant (no waiting on the network).
-// - Every answer and timeout is ALSO sent to the room server, which judges it
-//   again with the same rules and dictionary. The server's verdict is final:
-//   if it knocks you out (e.g. your answer arrived too late), your screen
-//   follows.
+// - Every answer, skip and timeout is ALSO sent to the room server, which
+//   judges it again with the same rules and dictionary. The server's verdict
+//   is final: if it knocks you out (e.g. your answer arrived too late), your
+//   screen follows.
+// - SPRINT has a Skip button: new letters, but SKIP_PENALTY_SECONDS off your
+//   own clock (the server takes them off too, so a reload keeps the penalty).
 // - Everyone's game uses the room's seed, so you all get the same pairs.
 // - The 3 · 2 · 1: the room server sets startedAt a few seconds after the
 //   host presses Start. We convert it to this device's clock (serverOffset)
@@ -47,6 +49,7 @@ export interface MultiplayerGameProps {
   serverOffset: number; // server clock minus this device's clock (ms), see useRoom
   sendAnswer: (round: number, input: string) => void;
   sendTimeout: (round: number) => void;
+  sendSkip: (round: number) => void; // Sprint: I skipped round `round`
   onPlayAgain: () => void; // host only: next game now, same mode
   onBackToLobby: () => void; // host only: everyone back to the waiting room
   onLeave: () => void; // free my seat before going home
@@ -59,6 +62,7 @@ export function MultiplayerGame({
   serverOffset,
   sendAnswer,
   sendTimeout,
+  sendSkip,
   onPlayAgain,
   onBackToLobby,
   onLeave,
@@ -80,8 +84,9 @@ export function MultiplayerGame({
   });
 
   const game = useGame(data, {
-    // Pick up exactly where the server says we are: our streak, words, pair
-    // and the time left on the clock. For a new game that's round 0.
+    // Pick up exactly where the server says we are: our streak, words, pair,
+    // place in the sequence, skips and the time left on the clock. For a new
+    // game that's round 0.
     autoStart:
       room.seed && room.mode
         ? {
@@ -89,7 +94,14 @@ export function MultiplayerGame({
             mode: room.mode,
             resume:
               me && me.status === "playing" && me.pair
-                ? { streak: me.streak, usedWords: me.usedWords, pair: me.pair, secondsLeft }
+                ? {
+                    streak: me.streak,
+                    usedWords: me.usedWords,
+                    pair: me.pair,
+                    round: me.round,
+                    skips: me.skips,
+                    secondsLeft,
+                  }
                 : undefined,
             // The server's start moment, on this device's clock.
             startsAt: room.startedAt !== null ? room.startedAt - serverOffset : undefined,
@@ -97,6 +109,7 @@ export function MultiplayerGame({
         : undefined,
     onAnswer: sendAnswer,
     onTimeout: sendTimeout,
+    onSkip: sendSkip,
   });
   const { state, forceOver } = game;
 
@@ -115,6 +128,7 @@ export function MultiplayerGame({
         secondsLeft={game.secondsLeft}
         countdownEndsAt={game.startsAt}
         onSubmit={game.submit}
+        onSkip={sprint ? game.skip : undefined}
         top={<OpponentsStrip room={room} myId={myId} />}
       />
     );
@@ -184,7 +198,7 @@ export function MultiplayerGame({
         strong
       />
       <div className="flex flex-col items-center gap-1">
-        <div className="text-7xl leading-none font-bold tabular-nums">{myPoints}</div>
+        <div className="font-display text-8xl leading-none font-bold tabular-nums">{myPoints}</div>
         <div className="text-sm font-semibold">Your points</div>
         {room.mode && <div className="text-sm font-semibold">{wordCountLabel(room.mode, myWords.length)}</div>}
       </div>

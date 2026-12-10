@@ -1,7 +1,7 @@
 "use client";
 // =============================================================================
 // OpponentsStrip — the other players' live points, shown above your letters
-// while you play, as small outlined chips. In Streak, someone who's out is
+// while you play, as small stamped chips (ink outline, tiny shadow). In Streak, someone who's out is
 // greyed out with a ✕ (in Sprint nobody is knocked out, so the count simply
 // stays). Someone whose connection dropped is faded until they're back.
 //
@@ -27,7 +27,7 @@ export function OpponentsStrip({ room, myId }: { room: RoomState; myId: string }
           <li
             key={p.id}
             className={
-              "flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm compact:gap-1.5 compact:px-2.5 compact:py-0.5 compact:text-xs " +
+              "flex items-center gap-2 rounded-full border-2 border-foreground bg-panel px-3 py-1 text-sm shadow-stamp-sm compact:gap-1.5 compact:px-2.5 compact:py-0.5 compact:text-xs " +
               (out ? "text-muted" : "")
             }
             aria-label={`${p.name}: ${scoreFor(p.usedWords)} points${out ? ", out" : ""}${p.connected ? "" : ", reconnecting"}`}

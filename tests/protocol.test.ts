@@ -22,6 +22,7 @@ describe("parseClientMessage", () => {
       input: "able",
     });
     expect(parseClientMessage(encodeMessage({ type: "timeout", round: 0 }))).toEqual({ type: "timeout", round: 0 });
+    expect(parseClientMessage(encodeMessage({ type: "skip", round: 4 }))).toEqual({ type: "skip", round: 4 });
     expect(parseClientMessage(encodeMessage({ type: "playAgain" }))).toEqual({ type: "playAgain" });
     expect(parseClientMessage(encodeMessage({ type: "backToLobby" }))).toEqual({ type: "backToLobby" });
     expect(parseClientMessage(encodeMessage({ type: "leave" }))).toEqual({ type: "leave" });
@@ -47,6 +48,9 @@ describe("parseClientMessage", () => {
       '{"type":"answer","round":1}',
       `{"type":"answer","round":1,"input":"${"x".repeat(101)}"}`,
       '{"type":"timeout","round":"1"}',
+      '{"type":"skip"}',
+      '{"type":"skip","round":-2}',
+      '{"type":"skip","round":"3"}',
       '{"type":"kick"}',
       '{"type":"kick","playerId":5}',
       new ArrayBuffer(4),

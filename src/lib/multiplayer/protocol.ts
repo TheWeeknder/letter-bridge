@@ -24,7 +24,8 @@ export type ClientMessage =
   | { type: "leave" } // leaving on purpose: free my seat now
   | { type: "kick"; playerId: string } // host only: remove a player
   | { type: "start"; mode: TimedMode } // host only: begin the game in this mode (timed modes only, never Zen)
-  | { type: "answer"; round: number; input: string } // an answer for round `round` (= your streak)
+  | { type: "answer"; round: number; input: string } // an answer for round `round` (your place in the pair sequence)
+  | { type: "skip"; round: number } // Sprint: skip the pair of round `round` (costs time)
   | { type: "timeout"; round: number } // your timer ran out on round `round`
   | { type: "playAgain" } // host only: start the next game now, same mode
   | { type: "backToLobby" }; // host only: everyone back to the waiting room
@@ -68,6 +69,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       return isRound(data.round) && typeof data.input === "string" && data.input.length <= 100
         ? { type: "answer", round: data.round, input: data.input }
         : null;
+    case "skip":
+      return isRound(data.round) ? { type: "skip", round: data.round } : null;
     case "timeout":
       return isRound(data.round) ? { type: "timeout", round: data.round } : null;
     case "playAgain":

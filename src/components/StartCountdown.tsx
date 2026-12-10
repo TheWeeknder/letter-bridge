@@ -13,9 +13,13 @@
 // we work out the whole seconds left (3, 2, 1). The game itself is started by
 // useGame at the same moment; this component only draws the number.
 //
-// ANIMATION (motion/react): the old number shrinks away quickly, then the new
-// one pops in big and settles with a spring. Players who turned on "reduce
-// motion" get a plain swap instead.
+// LOOK: each number sits in a big round emerald badge with an ink outline and
+// a stamp shadow (the same sticker style as the buttons and cards).
+//
+// ANIMATION (motion/react): the old badge shrinks away quickly, then the new
+// one pops in big, twisted a little, and settles with a spring, like a
+// rubber stamp pressed onto paper. Players who turned on "reduce motion" get
+// a plain swap instead.
 // =============================================================================
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -60,15 +64,17 @@ export function StartCountdown({ endsAt }: StartCountdownProps) {
         aria-live="assertive"
         aria-label={`Starting in ${number}`}
       >
-        {/* AnimatePresence lets the old number animate OUT before it's
-            removed. mode="wait": the old one shrinks away quickly (0.15s),
-            THEN the new one pops in, so two numbers never overlap. */}
+        {/* Each number sits in a round emerald badge (ink outline, stamp
+            shadow) that springs in with a little twist, like a stamp being
+            pressed down. AnimatePresence lets the old badge animate OUT
+            before it's removed. mode="wait": the old one shrinks away quickly
+            (0.15s), THEN the new one pops in, so two never overlap. */}
         <AnimatePresence initial={false} mode="wait">
           <motion.span
             key={number}
-            className="font-display text-countdown text-accent-text tabular-nums"
-            initial={reduceMotion ? false : { scale: 1.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
+            className="flex size-countdown items-center justify-center rounded-full border-2 border-foreground bg-accent shadow-stamp-lg"
+            initial={reduceMotion ? false : { scale: 1.6, opacity: 0, rotate: -14 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
             exit={
               reduceMotion
                 ? { opacity: 0, transition: { duration: 0 } }
@@ -77,7 +83,8 @@ export function StartCountdown({ endsAt }: StartCountdownProps) {
             transition={{ type: "spring", stiffness: 420, damping: 22 }}
             aria-hidden
           >
-            {number}
+            {/* -mt-1: the serif's digits sit a touch low, so nudge them to the visual centre. */}
+            <span className="-mt-1 font-display text-countdown font-bold text-on-accent tabular-nums">{number}</span>
           </motion.span>
         </AnimatePresence>
       </div>

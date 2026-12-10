@@ -15,23 +15,24 @@
 //   - ZEN (no clock): instead of the countdown, a stopwatch (useStopwatch)
 //     counts up for each pair; the time for every accepted word is recorded.
 //     skip() swaps the pair without points; exit() ends the session.
+//   - SPRINT has skip() too, but each one takes SKIP_PENALTY_SECONDS off the
+//     clock (the reducer adds it to timePenalty; useCountdown moves the end).
 // Components only call start(), submit(), restart(), skip(), exit() and read `state`.
 //
 // MULTIPLAYER uses the same hook with a few options (see UseGameOptions):
 // the game starts from the room's seed, counting down to the moment the
-// room server picked (so everyone starts together), every answer and timeout
-// is also reported to the room server, and the server can end the game
-// (forceOver) if it disagrees, because the server's verdict is final.
+// room server picked (so everyone starts together), every answer, skip and
+// timeout is also reported to the room server, and the server can end the
+// game (forceOver) if it disagrees, because the server's verdict is final.
 // =============================================================================
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { getExampleWords } from "@/lib/game/examples";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { samePair } from "@/lib/game/letterPicker";
 import { type GameMode, isSprint, isZen, warnsInstead } from "@/lib/game/modes";
 import { normalizeWord } from "@/lib/game/normalize";
-import { newSeed, pairForRound } from "@/lib/game/random";
+import { newSeed, pairAfterSkip, pairForRound } from "@/lib/game/random";
 import type { GameOverReason, GameState, LetterPair, WordData } from "@/lib/game/types";
 import { validateAnswer } from "@/lib/game/validator";
 import { useCountdown } from "./useCountdown";
@@ -47,7 +48,7 @@ export interface UseGameResult {
   restart: () => void; // back to the mode screen
   forceOver: (reason: GameOverReason, input: string | null) => void; // end the game (the server said so)
   reset: () => void; // forget the game entirely (back to a fresh setup screen)
-  skip: () => void; // Zen / Sprint: new letters, no points
+  skip: () => void; // Zen / Sprint: new letters, no points (Sprint: costs SKIP_PENALTY_SECONDS)
   exit: () => void; // Zen: end the session (shows the summary)
   exampleWords: string[]; // filled in on the game-over screen
 }
@@ -56,24 +57,37 @@ export interface UseGameOptions {
   /**
    * Start playing straight away with this mode and seed (multiplayer).
    * `resume` continues a game already in progress (e.g. after a page reload),
-   * from the streak, words and pair the room server remembered. In Sprint,
-   * `secondsLeft` is what's left of the shared clock.
+   * from the streak, words, pair, place in the sequence (`round`) and skips
+   * the room server remembered. In Sprint, `secondsLeft` is what's left of
+   * the shared clock (earlier skip penalties already taken off).
    */
   autoStart?: {
     mode: GameMode;
     seed: string;
-    resume?: { streak: number; usedWords: string[]; pair: LetterPair; secondsLeft?: number };
+    resume?: {
+      streak: number;
+      usedWords: string[];
+      pair: LetterPair;
+      round: number;
+      skips: number;
+      secondsLeft?: number;
+    };
     /** When play begins (this device's Date.now() ms). Still ahead = show the 3 · 2 · 1 first. */
     startsAt?: number;
   };
-  /** Called for every answer that counts: right OR game-ending (not warnings). `round` = the streak it was for. */
+  /**
+   * Called for every answer that counts: right OR game-ending (not warnings).
+   * `round` = the place in the pair sequence it was for (state.round).
+   */
   onAnswer?: (round: number, input: string) => void;
   /** Called when time runs out on round `round`. */
   onTimeout?: (round: number) => void;
+  /** Called when the player skips round `round` (Sprint). */
+  onSkip?: (round: number) => void;
 }
 
 export function useGame(data: WordData | null, options: UseGameOptions = {}): UseGameResult {
-  const { autoStart, onAnswer, onTimeout } = options;
+  const { autoStart, onAnswer, onTimeout, onSkip } = options;
 
   // When play begins after the 3 · 2 · 1 (Date.now() ms). Set by start(),
   // or by the room (autoStart.startsAt) in multiplayer.
@@ -95,10 +109,12 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
       ? {
           ...counting,
           streak: resume.streak,
-          pairsShown: resume.streak, // rooms have no skips, so pairs shown = streak
-          round: resume.streak, // ...and the place in the sequence = streak too
+          pairsShown: resume.streak + resume.skips, // every pair answered or skipped
+          round: resume.round, // the place in the sequence, as the server has it
           usedWords: resume.usedWords,
           pair: resume.pair,
+          // secondsLeft already has earlier skips taken off, so the penalty
+          // for THIS countdown starts again from 0 (timePenalty from START).
           timerSeconds: resume.secondsLeft ?? counting.timerSeconds,
         }
       : counting;
@@ -121,13 +137,14 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
 
   // --- The timer: runs only while playing, restarts when timerId changes ----
   // (every new pair in Streak mode; only at the start of the game in Sprint).
-  // Zen has no countdown at all.
+  // Zen has no countdown at all. Sprint skips move the end earlier (timePenalty).
   const { secondsLeft, isTimeUp } = useCountdown({
     seconds: state.timerSeconds,
     roundId: state.timerId,
     running: state.phase === "playing" && !zen,
+    penaltySeconds: state.timePenalty,
     onExpire: () => {
-      onTimeout?.(state.streak);
+      onTimeout?.(state.round);
       dispatch({ type: "FAIL", reason: "TIMEOUT" });
     },
   });
@@ -157,7 +174,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     // The deadline might have passed since the last screen refresh.
     // Checking here means a late answer can never sneak through.
     if (isTimeUp()) {
-      onTimeout?.(state.streak);
+      onTimeout?.(state.round);
       dispatch({ type: "FAIL", reason: "TIMEOUT", input });
       return;
     }
@@ -174,12 +191,12 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
 
     // Tell the room server about every answer that counts (a no-op in solo).
     // Warnings aren't sent: they change nothing, here or on the server.
-    if (!justWarn) onAnswer?.(state.streak, input);
+    if (!justWarn) onAnswer?.(state.round, input);
 
     if (result.ok) {
       // The next pair is round + 1 in the seed's sequence (randomness stays out
-      // of the reducer). Without skips that's streak + 1, same as the room
-      // server. Now and then it's the same pair again (REPEAT_PAIR_CHANCE).
+      // of the reducer), the same one the room server picks. Now and then it's
+      // the same pair again (REPEAT_PAIR_CHANCE).
       const nextPair = pairForRound(data, state.seed, state.round + 1);
       // Zen also records how long this word took.
       dispatch({ type: "SUBMIT_CORRECT", word: result.word, nextPair, ms: zen ? elapsedMs() : undefined });
@@ -193,19 +210,19 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     }
   }
 
-  /** Zen / Sprint: give up on this pair and get the next one (no points). */
+  /**
+   * Zen / Sprint: give up on this pair and get the next one (no points).
+   * In Sprint it costs SKIP_PENALTY_SECONDS (the reducer takes them off).
+   */
   function skip() {
     const canSkip = zen || (state.mode !== null && isSprint(state.mode));
     if (!data || !canSkip || state.phase !== "playing" || !state.pair || state.seed === null) return;
-    // A skip should never bring back the pair you just skipped. If the next
-    // round is a deliberate repeat, jump one round further (a repeat is never
-    // followed by another repeat, so that pair is a new one).
-    let advance = 1;
-    let nextPair = pairForRound(data, state.seed, state.round + 1);
-    if (samePair(nextPair, state.pair)) {
-      advance = 2;
-      nextPair = pairForRound(data, state.seed, state.round + 2);
-    }
+    // The clock already ran out (the screen just hasn't caught up): no skip.
+    if (isTimeUp()) return;
+    // Never back to the pair you just skipped (see pairAfterSkip).
+    const { nextPair, advance } = pairAfterSkip(data, state.seed, state.round, state.pair);
+    // Tell the room server (a no-op in solo); it makes the same move.
+    onSkip?.(state.round);
     dispatch({ type: "SKIP", nextPair, advance });
   }
 

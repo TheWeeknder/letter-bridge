@@ -21,5 +21,5 @@ export const APP_DESCRIPTION =
 export const BRAND_COLOR = "#10b981";
 
 /** Page backgrounds, matching --background in globals.css. */
-export const BACKGROUND_LIGHT = "#ffffff";
-export const BACKGROUND_DARK = "#121213";
+export const BACKGROUND_LIGHT = "#f1ede6"; // warm cream
+export const BACKGROUND_DARK = "#1b1a18"; // warm charcoal

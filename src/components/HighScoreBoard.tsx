@@ -2,12 +2,12 @@
 // =============================================================================
 // HighScoreBoard — the top scores for one mode, shown on game over.
 //
-// One quiet bordered card (LIST_CARD in ui.tsx) with a row per score: the
+// One list card (LIST_CARD in ui.tsx: ink outline, stamp shadow) with a row per score: the
 // place, the points (one per letter of every word) and the words used. The
 // board is sorted by points, so one long word can beat several short ones.
 // The words are cut to one line; each row is a native <details>, so
 // tapping it (on a phone) or clicking it opens the full list. The row for the
-// game just played gets an emerald bar on its left edge.
+// game just played is tinted emerald, with an emerald bar on its left edge.
 // =============================================================================
 
 import { type HighScoreEntry, entryPoints } from "@/lib/game/highScores";
@@ -34,7 +34,7 @@ export function HighScoreBoard({ board, mode, highlightIndex }: HighScoreBoardPr
             <li
               key={i}
               // Only colour the LEFT border: the top border is the row divider.
-              className={"border-l-4 " + (highlighted ? "border-l-accent" : "border-l-transparent")}
+              className={"border-l-4 " + (highlighted ? "border-l-accent bg-accent/15" : "border-l-transparent")}
               aria-current={highlighted ? "true" : undefined}
             >
               <details className="group px-3 py-2">

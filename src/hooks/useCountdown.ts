@@ -19,9 +19,14 @@
 //
 // WHY `roundId`: whenever it changes the timer restarts with a fresh deadline.
 // That's how every new letter pair gets its own full countdown.
+//
+// PENALTIES (Sprint's Skip): `penaltySeconds` is how much time has been taken
+// off this countdown so far. It moves the deadline EARLIER without restarting
+// the timer: deadline = start + seconds − penalty. When it goes up, the
+// seconds shown drop straight away, so the number and the bar jump together.
 // =============================================================================
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { computeDeadline, isPastDeadline, secondsLeftUntil } from "@/lib/game/timer";
 
 export interface UseCountdownOptions {
@@ -29,6 +34,7 @@ export interface UseCountdownOptions {
   roundId: number; // change this to restart the timer
   running: boolean; // false = stopped (e.g. on the game-over screen)
   onExpire: () => void; // called once when time runs out
+  penaltySeconds?: number; // time taken off this countdown so far (Sprint skips); default 0
 }
 
 export interface UseCountdownResult {
@@ -47,6 +53,7 @@ export function useCountdown({
   roundId,
   running,
   onExpire,
+  penaltySeconds = 0,
 }: UseCountdownOptions): UseCountdownResult {
   const [secondsLeft, setSecondsLeft] = useState(seconds);
 
@@ -61,9 +68,35 @@ export function useCountdown({
     setSecondsLeft(seconds);
   }
 
-  // The current deadline. A ref (not state) because changing it shouldn't
-  // re-render anything; it's just a number we look up.
-  const deadlineRef = useRef<number | null>(null);
+  // MORE time taken off (a Sprint skip): drop the seconds shown right now,
+  // in this same render, instead of waiting for the next screen refresh.
+  // Same "adjust state when a prop changes" trick as above.
+  const [penaltyShown, setPenaltyShown] = useState(penaltySeconds);
+  if (penaltyShown !== penaltySeconds) {
+    setPenaltyShown(penaltySeconds);
+    if (penaltySeconds > penaltyShown) {
+      setSecondsLeft((left) => Math.max(0, left - (penaltySeconds - penaltyShown)));
+    }
+  }
+
+  // The deadline WITHOUT penalties (when this countdown would end if nobody
+  // skipped). A ref (not state) because changing it shouldn't re-render
+  // anything; it's just a number we look up.
+  const baseDeadlineRef = useRef<number | null>(null);
+
+  // The penalty, as a ref, so the running timer always sees the latest value
+  // without restarting. Updated right after each render that changes it.
+  const penaltyRef = useRef(penaltySeconds);
+  useLayoutEffect(() => {
+    penaltyRef.current = penaltySeconds;
+  }, [penaltySeconds]);
+
+  // The real deadline right now: the base one, moved earlier by the penalty.
+  // useCallback: the same function every render (it only reads refs).
+  const currentDeadline = useCallback(
+    () => (baseDeadlineRef.current === null ? null : baseDeadlineRef.current - penaltyRef.current * 1000),
+    [],
+  );
 
   // useEffectEvent wraps onExpire so the effect below always calls the LATEST
   // version of it, without restarting the timer every time the parent
@@ -72,18 +105,22 @@ export function useCountdown({
 
   useEffect(() => {
     if (!running) {
-      deadlineRef.current = null; // stopped: no deadline
+      baseDeadlineRef.current = null; // stopped: no deadline
       return;
     }
 
     // --- 1. Fresh deadline for this round ---
-    const deadline = computeDeadline(performance.now(), seconds);
-    deadlineRef.current = deadline;
+    // A fresh countdown always runs `seconds` from now. Adding the current
+    // penalty here cancels it out, so only skips from NOW ON move the end.
+    baseDeadlineRef.current = computeDeadline(performance.now(), seconds) + penaltyRef.current * 1000;
     let frameId = 0;
 
     // --- 2. Runs on every screen refresh ---
+    // The deadline is looked up fresh every time, so a skip penalty that
+    // arrives mid-countdown moves it without restarting anything.
     const tick = () => {
       const now = performance.now();
+      const deadline = currentDeadline() ?? now;
       setSecondsLeft(secondsLeftUntil(deadline, now));
 
       if (isPastDeadline(deadline, now)) {
@@ -98,13 +135,13 @@ export function useCountdown({
     // disappears. Cancelling the pending frame stops the old loop, so two
     // timers can never run at once.
     return () => cancelAnimationFrame(frameId);
-  }, [seconds, roundId, running]);
+  }, [seconds, roundId, running, currentDeadline]);
 
-  // useCallback keeps the same function between renders (it only reads a ref).
-  const isTimeUp = useCallback(
-    () => deadlineRef.current !== null && isPastDeadline(deadlineRef.current, performance.now()),
-    [],
-  );
+  // useCallback keeps the same function between renders (it only reads refs).
+  const isTimeUp = useCallback(() => {
+    const deadline = currentDeadline();
+    return deadline !== null && isPastDeadline(deadline, performance.now());
+  }, [currentDeadline]);
 
   return { secondsLeft, isTimeUp };
 }

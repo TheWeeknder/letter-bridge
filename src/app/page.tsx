@@ -5,7 +5,7 @@
 //   Play with friends  -> /friends  (create a room or join one with a code)
 //
 // The layout follows Wordle's start screen: the picture (our "A … e" tiles),
-// a big slab title, then a larger, full-strength description under it.
+// a big serif title, then a larger, full-strength description under it.
 //
 // Nothing here needs the browser, so this page is plain HTML that loads
 // instantly. The word lists only start downloading once you pick a mode.
@@ -19,11 +19,13 @@ export default function Home() {
   return (
     <AppShell>
       <section className="flex w-full flex-col items-center gap-10 text-center">
-        {/* The "A … e" idea at a glance, with the same tiles as the game screen. */}
-        <div className="flex items-center gap-3" aria-hidden>
-          <LetterTile letter="A" size="small" accent />
+        {/* The "A … e" idea at a glance, with the same tiles as the game screen:
+            two emerald stamps, tilted a little in opposite directions, like
+            stickers slapped on by hand. */}
+        <div className="flex items-center gap-4" aria-hidden>
+          <LetterTile letter="A" size="small" accent className="-rotate-6" />
           <span className="text-2xl font-bold">…</span>
-          <LetterTile letter="e" size="small" accent />
+          <LetterTile letter="e" size="small" accent className="rotate-3" />
         </div>
 
         {/* Not ScreenHeader: this description is bigger and brighter than its
