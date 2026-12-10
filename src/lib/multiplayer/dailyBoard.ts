@@ -310,9 +310,14 @@ const toPublic = ({ playerId, name, points, ratings }: BoardEntry): PublicEntry 
 /**
  * The board for one browser (`token` = its secret, if it has one). Rank = 1 +
  * how many players scored MORE, so equal points share a rank.
+ *
+ * `filler` = the day's filler players (dailyFiller.ts). The ones whose finish
+ * time has passed are ranked, counted and included in % perfect like
+ * everyone else; your own entry and run always come from the real board.
  */
-export function boardView(state: BoardState, token: string | null, now: number): BoardView {
-  const ranked = [...state.entries].sort(byRank);
+export function boardView(state: BoardState, token: string | null, now: number, filler: BoardEntry[] = []): BoardView {
+  const arrived = filler.filter((e) => e.finishedAt <= now);
+  const ranked = [...state.entries, ...arrived].sort(byRank);
   const run = token ? state.runs[token] : undefined;
   const mine = run?.submitted ? ranked.find((e) => e.playerId === run.playerId) : undefined;
   const players = ranked.length;
@@ -323,7 +328,10 @@ export function boardView(state: BoardState, token: string | null, now: number):
     top: ranked.slice(0, DAILY_BOARD_TOP).map(toPublic),
     you: mine ? { rank: 1 + ranked.filter((e) => e.points > mine.points).length, entry: toPublic(mine) } : null,
     run: !run ? "none" : run.submitted ? "submitted" : now > runDeadline(run.startedAt) ? "expired" : "started",
-    perfectShare: state.perfect.map((count) => (players === 0 ? 0 : Math.round((count / players) * 100))),
+    perfectShare: state.perfect.map((count, i) => {
+      const total = count + arrived.filter((e) => e.ratings[i] === "perfect").length;
+      return players === 0 ? 0 : Math.round((total / players) * 100);
+    }),
   };
 }
 

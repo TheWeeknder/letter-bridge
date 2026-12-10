@@ -13,6 +13,8 @@
 // This file is deliberately thin (like server.ts for rooms). It only handles
 // the requests, the storage, the real clock and CORS. Every decision ("does
 // this result count?") is in src/lib/multiplayer/dailyBoard.ts, unit-tested.
+// The day's filler players (dailyFiller.ts) are worked out once, never saved,
+// and added in each time the board is shown.
 //
 // CORS: the game is on a different site (Vercel) than this server, so every
 // answer says any site may read it. That's safe because nothing here uses
@@ -22,6 +24,7 @@
 import { Server } from "partyserver";
 import { DAILY_BOARD_KEEP_DAYS } from "../src/lib/multiplayer/config";
 import {
+  type BoardEntry,
   type BoardState,
   boardReducer,
   boardView,
@@ -30,6 +33,7 @@ import {
   parseBoardRequest,
   serializeBoard,
 } from "../src/lib/multiplayer/dailyBoard";
+import { fillerEntries } from "../src/lib/multiplayer/dailyFiller";
 import { getNames, getWords } from "./words";
 
 const STORAGE_KEY = "board";
@@ -79,6 +83,13 @@ export class DailyBoard extends Server {
   /** This day's board, loaded from storage on first use. */
   private board: BoardState | null = null;
 
+  /** This day's filler players, worked out on first use (from the date, so always the same). */
+  private filler: BoardEntry[] | null = null;
+  private fillerPlayers(): BoardEntry[] {
+    this.filler ??= fillerEntries(this.name, getWords(), getNames());
+    return this.filler;
+  }
+
   /** The board, loaded from storage the first time it's needed. */
   private async load(): Promise<BoardState> {
     if (!this.board) {
@@ -100,7 +111,7 @@ export class DailyBoard extends Server {
     if (request.method === "GET") {
       const raw = new URL(request.url).searchParams.get("token");
       const token = isValidToken(raw) ? raw : null;
-      return json({ ok: true, view: boardView(await this.load(), token, Date.now()), nameRejected: false });
+      return json({ ok: true, view: boardView(await this.load(), token, Date.now(), this.fillerPlayers()), nameRejected: false });
     }
     if (request.method !== "POST") return json({ ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -128,7 +139,7 @@ export class DailyBoard extends Server {
       this.board = result.state;
       await this.ctx.storage.put(STORAGE_KEY, serializeBoard(result.state));
     }
-    return json({ ok: true, view: boardView(result.state, parsed.token, now), nameRejected: result.nameRejected });
+    return json({ ok: true, view: boardView(result.state, parsed.token, now, this.fillerPlayers()), nameRejected: result.nameRejected });
   }
 
   /** DAILY_BOARD_KEEP_DAYS after its day: delete this board for good. */

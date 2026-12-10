@@ -72,3 +72,27 @@ export const DAILY_BOARD_MAX_STARTS_PER_IP = 20;
 
 /** A day's board is deleted this many days after its day (yesterday's stays readable). */
 export const DAILY_BOARD_KEEP_DAYS = 3;
+
+/**
+ * FILLER PLAYERS: made-up players on every day's board, so a new board never
+ * looks empty (see dailyFiller.ts). They're worked out from the date, never
+ * saved, so changing these numbers changes every board at once.
+ *   count    how many a day (picked between min and max). { min: 0, max: 0 } = OFF
+ *   weak     most of them aim at this share of each pair's target length
+ *   decent   1 or 2 of them (DAILY_BOARD_FILLER.decentPlayers) aim higher, but
+ *            still below a perfect run
+ *   early    the share that's on the board from the start of the day; the
+ *            rest "finish" one by one over the day
+ */
+export const DAILY_BOARD_FILLER = {
+  min: 8,
+  max: 12,
+  weak: { from: 0.45, to: 0.7 },
+  decent: { from: 0.65, to: 0.85 },
+  decentPlayers: { min: 1, max: 2 },
+  early: 1 / 3,
+  nailChance: { weak: 0.12, decent: 0.25 }, // per pair: they find a target-length word
+  skipChance: 0.25, // a weak player uses their skip
+  ranOutChance: 0.1, // a weak player runs out of time on the last pair
+  anonymousShare: 0.2, // this share have no nickname: shown as "Anonymous"
+};
