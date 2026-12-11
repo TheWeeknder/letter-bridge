@@ -4,7 +4,7 @@
 //
 //   HowItWorks    "How it works": solo, the Daily Weld (with the squares key)
 //                 and playing with friends, one short row each
-//   HomeFaq       "Questions": three tap-to-open answers
+//   HomeFaq       "Questions": four tap-to-open answers
 //   ClosingBlock  "A new Weld every day." + Play the Daily Weld, then
 //                 "Enjoying Weld? Send it to a friend." + Share Weld
 //
@@ -22,12 +22,26 @@
 
 import type { ReactNode } from "react";
 import { APP_NAME } from "@/lib/brand";
-import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
+import {
+  DAILY_CLOSE_FRACTION,
+  DAILY_MAX_AVERAGE,
+  DAILY_SECONDS,
+  DAILY_SKIPS,
+  DAILY_TARGET_BONUS,
+  DAILY_TIER_PLAN,
+} from "@/lib/game/config";
 import { RatingKey, RuleIcon } from "./RuleParts";
 import { ShareGameButton } from "./ShareGameButton";
 import { LIST_CARD, LinkButton, SectionHeading } from "./ui";
 
 const pairs = DAILY_TIER_PLAN.length;
+
+// The worked example in "How is a pair's average worked out?", with the same
+// sums as rateWord() in lib/game/daily.ts, so it stays right if config changes.
+// With today's settings: average 6 -> green from 7 letters, yellow from 5.
+const EXAMPLE_AVERAGE = 6;
+const exampleGreen = EXAMPLE_AVERAGE + DAILY_TARGET_BONUS;
+const exampleYellow = Math.ceil(exampleGreen * DAILY_CLOSE_FRACTION);
 const minutes = DAILY_SECONDS / 60;
 
 /** One row of "How it works": an icon, a bold lead, then the details. */
@@ -130,6 +144,12 @@ export function HomeFaq() {
           Any of over 240,000 English words with 3 or more letters, from the ENABLE and SCOWL word lists plus newer words
           and slang from Wiktionary. Names like Slovenia are fine to type, though they never set a daily pair&apos;s
           average (that comes from the 10,000 most common English words).
+        </Question>
+        <Question question="How is a pair's average worked out?">
+          We take every word that fits the pair from the 10,000 most common English words, and work out their average
+          length, rounded to a whole number (never more than {DAILY_MAX_AVERAGE}). Beat it, even by one letter, for a
+          green square. For example, if a pair&apos;s average is {EXAMPLE_AVERAGE}, a word of {exampleGreen} letters or
+          more is green, and {exampleYellow} to {exampleGreen - 1} letters is yellow.
         </Question>
         <Question question="Why does only my first daily run count?">
           Everyone gets the same {pairs} pairs, so your first try is the fair one to compare on the board and for your
