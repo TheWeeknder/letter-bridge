@@ -147,7 +147,7 @@ export function HomeFaq() {
 
 export function ClosingBlock() {
   return (
-    <section aria-labelledby="closing-title" className="flex w-full flex-col items-center gap-4 text-center">
+    <section aria-labelledby="closing-title" className="flex w-full flex-col items-center gap-4 text-center mb-5">
       <SectionHeading>
         <span id="closing-title">A new {APP_NAME} every day.</span>
       </SectionHeading>
