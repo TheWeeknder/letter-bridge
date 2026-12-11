@@ -27,7 +27,11 @@ import { SiteFooter } from "@/components/SiteFooter";
 export default function Home() {
   return (
     <AppShell footer={<SiteFooter />}>
-      <section className="flex w-full flex-col items-center gap-10 text-center">
+      {/* compact:pt-5: on phones the column's top padding shrinks to 12px
+          (the playing screen needs the room). The page is now taller than the
+          screen, so nothing centres it; these 20px give the tiles the same
+          32px from the header line they get on bigger screens. */}
+      <section className="flex w-full flex-col items-center gap-10 text-center compact:pt-5">
         {/* The "A … e" idea at a glance, with the same tiles as the game screen:
             two emerald stamps, tilted a little in opposite directions, like
             stickers slapped on by hand. */}

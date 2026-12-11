@@ -6,7 +6,10 @@
 //
 // On phones it opens the phone's own share sheet (navigator.share), so you
 // can send it straight to a chat. Elsewhere (or if the share sheet isn't
-// there) it copies the text and says "Copied!" for a moment.
+// there) it copies the text, and the button says "Copied!" (or "Couldn't
+// copy") for a moment. The button is all you see: no line under it, so it sits
+// the same 12px from the next button as any other pair of buttons. Screen
+// readers hear a fuller message from a hidden status line.
 //
 // The home page reuses it to share the game itself (ShareGameButton): then
 // `label` / `variant` change the button, and `text` is a function, so the
@@ -61,14 +64,15 @@ export function ShareButton({
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-1">
+    <>
       <Button className="w-full" variant={variant} onClick={share}>
-        {status === "copied" ? "Copied!" : label}
+        {status === "copied" ? "Copied!" : status === "failed" ? "Couldn't copy" : label}
       </Button>
-      {/* Announced to screen readers when it changes. */}
-      <span role="status" className={`min-h-5 text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>
-        {status === "failed" ? "Couldn't copy. Try again?" : status === "copied" ? "Paste it anywhere to share." : ""}
+      {/* Hidden, but announced to screen readers when it changes. */}
+      <span role="status" className="sr-only">
+        {status === "failed" ? "Couldn't copy. Try again?" : status === "copied" ? "Copied. Paste it anywhere to share." : ""}
       </span>
-    </div>
+    </>
+
   );
 }
