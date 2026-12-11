@@ -1,11 +1,11 @@
 // =============================================================================
 // AppShell — the frame around every screen: the top bar (the "Weld" wordmark,
-// a link home, a link to your stats and the light/dark switch, with an ink
-// line under it) and the current screen below.
+// a link home, links to the Daily Weld archive and your stats, and the
+// light/dark switch, with an ink line under it) and the current screen below.
 // TOP BAR: the wordmark on the left and the buttons on the right, inside the
 // same column as the screen (max-w-xl, px-6), so they line up with its edges
 // at every width. From tablet width up each button also shows a word
-// ("Stats", "Dark mode"); phones have no room, so they show only the icons. On phones the ink line under the bar runs edge to edge;
+// ("Archive", "Stats", "Dark mode"); phones have no room, so they show only the icons. On phones the ink line under the bar runs edge to edge;
 // from tablet width up (`md:`, 768px) it's only as wide as the column, like
 // the cards below it, so the bar doesn't stretch across a wide window.
 // Used by the landing page, solo (app/solo) and multiplayer (app/friends,
@@ -63,6 +63,29 @@ export function AppShell({ children, footer }: { children: ReactNode; footer?: R
                 side padding (+2px border), so -mr-3.5 lines the last word up
                 with the edge of the ink line instead. */}
             <div className="-mr-2.5 flex items-center md:-mr-3.5 md:gap-1">
+              <Link
+                href="/daily/archive"
+                aria-label="Daily Weld archive"
+                title="Daily Weld archive"
+                className={ICON_BUTTON}
+              >
+                {/* A calendar: past days to play again. */}
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+                  <path d="M3.5 10h17M8 3v4M16 3v4" />
+                </svg>
+                <span className={NAV_LABEL}>Archive</span>
+              </Link>
               <Link
                 href="/stats"
                 aria-label="Your stats"

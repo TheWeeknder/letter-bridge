@@ -16,13 +16,16 @@
 //   - `totals`: running totals over every day ever played, so the saved data
 //     stays tiny however long you play: days played, the day streak, perfect
 //     days (every pair 🟩), best score, and how many 🟩 each day got (chart)
+//   - `archive`: your best ARCHIVE score for each past puzzle you replayed on
+//     /daily/archive (points and squares only, so it stays tiny). Archive
+//     runs never touch `days` or `totals`: they don't count for the streak.
 //
 // Like stats.ts, nothing here reads the clock or storage: days come in as
 // "YYYY-MM-DD" strings and lib/browser/dailyStore.ts does the saving.
 // =============================================================================
 
 import { DAILY_HISTORY_DAYS } from "./config";
-import { type DailyRun, dailyPoints, perfectCount } from "./daily";
+import { type DailyRating, type DailyRun, dailyPoints, dailyRatings, perfectCount } from "./daily";
 import { type DayStreak, type DistributionRow, isDayKey, nextStreak } from "./stats";
 import type { LetterPair } from "./types";
 
@@ -50,10 +53,17 @@ export interface DailyTotals extends DayStreak {
   bestStreak: number;
 }
 
+/** Your best archive run of one past puzzle (see recordArchive). */
+export interface ArchiveBest {
+  points: number;
+  ratings: DailyRating[]; // one square per pair, for the archive list
+}
+
 /** Everything remembered about the Daily Weld. */
 export interface DailyBook {
   days: Record<string, DailyDay>; // by day, "YYYY-MM-DD"
   totals: DailyTotals;
+  archive: Record<string, ArchiveBest>; // by day: your best archive run (never counts)
 }
 
 /** No daily played yet. */
@@ -71,6 +81,7 @@ export function emptyDailyBook(): DailyBook {
       currentStreak: 0,
       bestStreak: 0,
     },
+    archive: {},
   };
 }
 
@@ -103,6 +114,7 @@ export function recordOfficial(book: DailyBook, day: string, { pairs, run, skipp
   const streak = nextStreak(t, day);
 
   return {
+    ...book,
     days: keepRecent({ ...book.days, [day]: { pairs, official: run, skipped, bestPractice: null } }),
     totals: {
       played: t.played + 1,
@@ -126,6 +138,18 @@ export function recordPractice(book: DailyBook, day: string, points: number): Da
   const saved = book.days[day];
   if (!saved || (saved.bestPractice !== null && saved.bestPractice >= points)) return book;
   return { ...book, days: { ...book.days, [day]: { ...saved, bestPractice: points } } };
+}
+
+/**
+ * The book with an ARCHIVE run of a past puzzle (a NEW object): it's kept
+ * only if it beats your best archive score for that day. It never touches
+ * `days` or `totals`, so archive games can't change the streak or the stats.
+ */
+export function recordArchive(book: DailyBook, day: string, run: DailyRun): DailyBook {
+  const points = dailyPoints(run);
+  const best = book.archive[day];
+  if (best && best.points >= points) return book;
+  return { ...book, archive: { ...book.archive, [day]: { points, ratings: dailyRatings(run) } } };
 }
 
 // --- Reading ------------------------------------------------------------------
@@ -153,7 +177,7 @@ export function serializeDailyBook(book: DailyBook): string {
   const days = Object.fromEntries(
     Object.entries(book.days).map(([day, d]) => [day, { ...d, pairs: d.pairs.map((p) => p.start + p.end) }]),
   );
-  return JSON.stringify({ days, totals: book.totals });
+  return JSON.stringify({ days, totals: book.totals, archive: book.archive });
 }
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
@@ -187,6 +211,15 @@ function parseDay(value: unknown): DailyDay | null {
     skipped: [...skipped],
     bestPractice,
   };
+}
+
+const RATINGS: readonly string[] = ["perfect", "close", "valid", "missed"];
+
+/** A saved archive best back as an ArchiveBest, or null if anything about it is off. */
+function parseArchiveBest(value: unknown): ArchiveBest | null {
+  if (!isRecord(value) || !isCount(value.points) || !Array.isArray(value.ratings)) return null;
+  if (!value.ratings.every((r) => typeof r === "string" && RATINGS.includes(r))) return null;
+  return { points: value.points, ratings: [...value.ratings] as DailyRating[] };
 }
 
 /** Saved totals back as DailyTotals, or null if anything about them is off. */
@@ -246,5 +279,12 @@ export function parseDailyBook(raw: string | null): DailyBook {
     }
   }
   book.days = keepRecent(book.days);
+  // Saves from before the archive have none: that's just "nothing replayed yet".
+  if (isRecord(saved.archive)) {
+    for (const [day, value] of Object.entries(saved.archive)) {
+      const parsed = isDayKey(day) ? parseArchiveBest(value) : null;
+      if (parsed) book.archive[day] = parsed;
+    }
+  }
   return book;
 }

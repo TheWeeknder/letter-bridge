@@ -12,6 +12,8 @@
 //                   on this device when you come back): Share, Practice, the
 //                   countdown to tomorrow's puzzle, your words, and
 //                   yesterday's best words. "How it works" reopens the rules.
+//   (from puzzle #2 on, both screens also link to the ARCHIVE of past
+//   puzzles: /daily/archive, see DailyArchive.)
 //   practice     -> that practice run's result. It never changes the
 //                   official result or the streak; only the day's best
 //                   practice score is remembered.
@@ -35,6 +37,7 @@
 // =============================================================================
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useDaily } from "@/hooks/useDaily";
 import { useDailyBoard } from "@/hooks/useDailyBoard";
 import { useDailyBook } from "@/hooks/useDailyBook";
@@ -124,6 +127,12 @@ export function DailyGame() {
   const saved = book.days[puzzle.day]; // today's official result, once there is one
   const title = `Daily Weld #${puzzle.number}`;
   const yesterdayWelds = yesterday && <YesterdayWelds puzzle={yesterday} yours={book.days[yesterday.day]} />;
+  // The archive only has something in it from puzzle #2 on.
+  const archiveLink = puzzle.number > 1 && (
+    <Link href="/daily/archive" className={QUIET_BUTTON}>
+      Past puzzles
+    </Link>
+  );
 
   // --- The 3 · 2 · 1, then playing ---------------------------------------------
   if (state.phase === "countdown" || state.phase === "playing") {
@@ -207,6 +216,7 @@ export function DailyGame() {
               <button type="button" className={QUIET_BUTTON} onClick={() => setHowItWorksOpen(true)}>
                 How it works
               </button>
+              {archiveLink}
               <DailyBoard
                 status={board.status}
                 view={board.view}
@@ -243,6 +253,7 @@ export function DailyGame() {
         <Button className="w-full" onClick={() => setRulesOpen(true)}>
           Play daily challenge
         </Button>
+        {archiveLink}
         <BackLink />
       </div>
       {yesterdayWelds}
