@@ -6,12 +6,13 @@
 // It shows the mode you'll GET: a moon while the app is light, a sun while it
 // is dark. Which icon is visible is decided by CSS variables from globals.css
 // (--icon-sun-display / --icon-moon-display), not by React state, so the right
-// icon is there on the very first paint with no flash. Only the spoken label
-// comes from state.
+// icon is there on the very first paint with no flash. From tablet width up a
+// word sits beside the icon ("Dark mode" / "Light mode"), switched the same
+// way. Only the spoken label comes from state.
 // =============================================================================
 
 import { useTheme } from "@/hooks/useTheme";
-import { ICON_BUTTON } from "./ui";
+import { ICON_BUTTON, NAV_LABEL } from "./ui";
 
 const ICON_PROPS = {
   width: 22,
@@ -45,6 +46,13 @@ export function ThemeToggle() {
       <svg {...ICON_PROPS} style={{ display: "var(--icon-moon-display)" }}>
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
       </svg>
+      {/* The word beside it (tablet width and up), naming the mode you'll get.
+          Both words are there, and the same CSS variables as the icons pick
+          one, so the right word shows on the first paint too. */}
+      <span className={NAV_LABEL}>
+        <span style={{ display: "var(--icon-sun-display)" }}>Light mode</span>
+        <span style={{ display: "var(--icon-moon-display)" }}>Dark mode</span>
+      </span>
     </button>
   );
 }

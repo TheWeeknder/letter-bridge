@@ -181,11 +181,18 @@ export const OUTLINE_BUTTON =
   "transition-colors duration-150 ease-snap hover:bg-surface-muted active:bg-surface-muted " +
   FOCUS_RING;
 
-/** A round 44px icon button (the top bar's stats and light/dark buttons): an ink ring on hover. */
+/**
+ * The top bar's stats and light/dark buttons: an ink ring on hover. On phones
+ * a round 44px icon button; from tablet width up (`md:`) a pill with a word
+ * beside the icon (put the word in a NAV_LABEL span).
+ */
 export const ICON_BUTTON =
-  "flex size-11 items-center justify-center rounded-full border-2 border-transparent " +
+  "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border-2 border-transparent md:px-3 " +
   "transition-colors duration-150 ease-snap hover:border-foreground " +
   FOCUS_RING;
+
+/** The word beside a top-bar icon: hidden on phones (no room), shown from `md:` up. Same weight as button labels. */
+export const NAV_LABEL = "hidden text-base font-bold md:inline";
 
 /**
  * The stat card under a big score (game over, Zen summary): one stamped card

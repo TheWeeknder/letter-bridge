@@ -4,7 +4,8 @@
 // line under it) and the current screen below.
 // TOP BAR: the wordmark on the left and the buttons on the right, inside the
 // same column as the screen (max-w-xl, px-6), so they line up with its edges
-// at every width. On phones the ink line under the bar runs edge to edge;
+// at every width. From tablet width up each button also shows a word
+// ("Stats", "Dark mode"); phones have no room, so they show only the icons. On phones the ink line under the bar runs edge to edge;
 // from tablet width up (`md:`, 768px) it's only as wide as the column, like
 // the cards below it, so the bar doesn't stretch across a wide window.
 // Used by the landing page, solo (app/solo) and multiplayer (app/friends,
@@ -27,7 +28,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { APP_NAME } from "@/lib/brand";
 import { ThemeToggle } from "./ThemeToggle";
-import { ICON_BUTTON } from "./ui";
+import { ICON_BUTTON, NAV_LABEL } from "./ui";
 import { WeldWordmark } from "./WeldLogo";
 
 export function AppShell({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
@@ -57,8 +58,11 @@ export function AppShell({ children, footer }: { children: ReactNode; footer?: R
                 <WeldWordmark label={APP_NAME} className="h-6 compact:h-5" />
               </Link>
             </h1>
-            {/* -mr-2.5: the last icon (not its 44px tap area) lines up with the column edge. */}
-            <div className="-mr-2.5 flex items-center">
+            {/* -mr-2.5: the last icon (not its 44px tap area) lines up with the
+                column edge. From md: up the buttons carry a word and get 12px
+                side padding (+2px border), so -mr-3.5 lines the last word up
+                with the edge of the ink line instead. */}
+            <div className="-mr-2.5 flex items-center md:-mr-3.5 md:gap-1">
               <Link
                 href="/stats"
                 aria-label="Your stats"
@@ -81,6 +85,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer?: R
                   <path d="M4 20V11h5V4h6v9h5v7z" />
                   <path d="M9 11v9M15 13v7" />
                 </svg>
+                <span className={NAV_LABEL}>Stats</span>
               </Link>
               <ThemeToggle />
             </div>
