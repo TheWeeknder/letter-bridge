@@ -7,6 +7,10 @@
 // On phones it opens the phone's own share sheet (navigator.share), so you
 // can send it straight to a chat. Elsewhere (or if the share sheet isn't
 // there) it copies the text and says "Copied!" for a moment.
+//
+// The home page reuses it to share the game itself (ShareGameButton): then
+// `label` / `variant` change the button, and `text` is a function, so the
+// site's address is only read when the button is pressed (in the browser).
 // =============================================================================
 
 import { useRef, useState } from "react";
@@ -14,7 +18,15 @@ import { Button } from "./ui";
 
 type Status = "idle" | "copied" | "failed";
 
-export function ShareButton({ text }: { text: string }) {
+export function ShareButton({
+  text,
+  label = "Share result",
+  variant = "primary",
+}: {
+  text: string | (() => string); // a function: worked out when pressed
+  label?: string;
+  variant?: "primary" | "secondary";
+}) {
   const [status, setStatus] = useState<Status>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -26,12 +38,13 @@ export function ShareButton({ text }: { text: string }) {
   }
 
   async function share() {
+    const message = typeof text === "function" ? text() : text;
     // A touch screen with a share sheet: use it. (Desktop browsers can have
     // one too, but copying is what people expect there.)
     const phone = window.matchMedia("(pointer: coarse)").matches;
     if (phone && typeof navigator.share === "function") {
       try {
-        await navigator.share({ text });
+        await navigator.share({ text: message });
         return;
       } catch (error) {
         // The player closed the share sheet: that's fine, do nothing.
@@ -40,7 +53,7 @@ export function ShareButton({ text }: { text: string }) {
       }
     }
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(message);
       flash("copied");
     } catch {
       flash("failed");
@@ -49,8 +62,8 @@ export function ShareButton({ text }: { text: string }) {
 
   return (
     <div className="flex w-full flex-col items-center gap-1">
-      <Button className="w-full" onClick={share}>
-        {status === "copied" ? "Copied!" : "Share result"}
+      <Button className="w-full" variant={variant} onClick={share}>
+        {status === "copied" ? "Copied!" : label}
       </Button>
       {/* Announced to screen readers when it changes. */}
       <span role="status" className={`min-h-5 text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>

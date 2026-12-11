@@ -16,6 +16,10 @@
 // list, the waiting room on a short window), only the screen area scrolls;
 // the top bar stays put. The scroll area is full width (its scrollbar sits
 // at the window's edge); the screen itself sits in a centred column inside.
+//
+// FOOTER (optional, only the home page passes one): drawn below the column,
+// inside the scroll area, full width, so it scrolls with the page and sits
+// at the bottom even when the page is short.
 // =============================================================================
 
 import Link from "next/link";
@@ -24,7 +28,7 @@ import { APP_NAME_ENDS } from "@/lib/brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { ICON_BUTTON } from "./ui";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
     // Exactly the visible height (100dvh until the hook has measured it).
     <div className="flex h-[var(--vvh,100dvh)] flex-col overflow-hidden">
@@ -87,6 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center-safe gap-8 px-6 pt-8 pb-4 compact:pt-3">
           {children}
         </div>
+        {footer}
       </main>
     </div>
   );

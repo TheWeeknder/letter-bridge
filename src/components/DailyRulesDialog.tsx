@@ -19,13 +19,14 @@
 //
 // With `onStart` it shows Start (begins the 3 · 2 · 1) and Not now. Without
 // it (the "How it works" link after you've played) it just has "Got it".
-// The numbers come from config.ts, so the text never goes out of date.
+// The numbers come from config.ts, so the text never goes out of date. The
+// icons and the squares key come from RuleParts, shared with the home page's
+// "How it works", so the two always explain the squares the same way.
 // =============================================================================
 
-import type { ReactNode } from "react";
 import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
 import { Dialog } from "./Dialog";
-import { RatingSquare } from "./RatingSquare";
+import { RatingKey, RuleIcon } from "./RuleParts";
 import { Button, QUIET_BUTTON, STICKER } from "./ui";
 
 export interface DailyRulesDialogProps {
@@ -33,26 +34,6 @@ export interface DailyRulesDialogProps {
   number: number; // the puzzle number, for the title
   onClose: () => void;
   onStart?: () => void; // left out = just reading the rules again ("Got it")
-}
-
-/** A small drawn icon at the start of a rule (an emoji would look different on every phone). */
-function RuleIcon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="mt-0.5 shrink-0 text-accent-text"
-      aria-hidden
-    >
-      {children}
-    </svg>
-  );
 }
 
 const minutes = DAILY_SECONDS / 60;
@@ -91,17 +72,7 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
               averages when you&apos;re done.
             </span>
             {/* The squares, drawn the same as on the results screen. */}
-            <span className="flex flex-col gap-1 text-muted">
-              <span className="flex items-center gap-2">
-                <RatingSquare rating="perfect" /> beat the average
-              </span>
-              <span className="flex items-center gap-2">
-                <RatingSquare rating="close" /> nearly there
-              </span>
-              <span className="flex items-center gap-2">
-                <RatingSquare rating="valid" /> any other word
-              </span>
-            </span>
+            <RatingKey />
           </span>
         </li>
         <li className="flex gap-3">

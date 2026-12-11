@@ -10,7 +10,7 @@ Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" =
 
 ## How to play
 
-The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and two buttons: **Play solo** and **Play with friends**.
+The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and two buttons: **Play solo** and **Play competitive** (live rooms with friends). Scrolling down shows a short **How it works**, three tap-to-open **Questions**, a closing "A new Weld every day" with **Play the Daily Weld** and **Share Weld** (sends a friend the link), and a footer with links and the word-list credits.
 
 1. Choose **Play solo**, then pick **Relaxed** (no timer) or **Timed**, which opens the two timed modes, **Survival** and **Sprint** (see below).
 2. A quick **3 · 2 · 1** countdown gives you a moment to get ready (in multiplayer everyone's ends at the same moment). The letters and the clock appear when it's over.

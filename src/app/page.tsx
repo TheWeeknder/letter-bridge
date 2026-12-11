@@ -2,11 +2,15 @@
 // page.tsx — the landing page ("/"): what the game is, and the ways in.
 //
 //   Daily Weld card    -> /daily    (today's puzzle, the same for everyone)
-//   Play solo          -> /solo     (pick a mode: Streak or Sprint, and go)
-//   Play with friends  -> /friends  (create a room or join one with a code)
+//   Play solo          -> /solo     (pick a mode: Relaxed, Survival or Sprint)
+//   Play competitive   -> /friends  (create a room or join one with a code)
 //
-// The layout follows Wordle's start screen: the picture (our "A … e" tiles),
-// a big serif title, then a larger, full-strength description under it.
+// The top follows Wordle's start screen: the picture (our "A … e" tiles), a
+// big serif title, then a larger, full-strength description under it. It
+// fits the screen without scrolling. Below it, for first-time visitors who
+// scroll (HomeSections): "How it works", "Questions", and a closing "A new
+// Weld every day" with Play and Share buttons; then the footer (SiteFooter):
+// what Weld is, links, word-list credits.
 //
 // Almost nothing here needs the browser, so this page is plain HTML that
 // loads instantly. The one exception is the buttons (HomeNav): the Daily Weld
@@ -15,12 +19,14 @@
 // =============================================================================
 
 import { AppShell } from "@/components/AppShell";
+import { ClosingBlock, HomeFaq, HowItWorks } from "@/components/HomeSections";
 import { HomeNav } from "@/components/HomeNav";
 import { LetterTile } from "@/components/LetterPair";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export default function Home() {
   return (
-    <AppShell>
+    <AppShell footer={<SiteFooter />}>
       <section className="flex w-full flex-col items-center gap-10 text-center">
         {/* The "A … e" idea at a glance, with the same tiles as the game screen:
             two emerald stamps, tilted a little in opposite directions, like
@@ -45,6 +51,14 @@ export default function Home() {
 
         <HomeNav />
       </section>
+
+      {/* Below the fold: only seen when you scroll. A bit more space above
+          it, so it reads as a new part of the page. */}
+      <div className="mt-8 flex w-full flex-col gap-10">
+        <HowItWorks />
+        <HomeFaq />
+        <ClosingBlock />
+      </div>
     </AppShell>
   );
 }
