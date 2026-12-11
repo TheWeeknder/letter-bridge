@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 256" width="800" height="256">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#1f1c1a"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#1f1c1a"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#10b981"/>
+
+<g transform="translate(290 32) scale(0.75)"><g fill="none" stroke="#1f1c1a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="262" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+</g>
+</svg>

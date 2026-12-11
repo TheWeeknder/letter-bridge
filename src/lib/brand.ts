@@ -20,9 +20,6 @@ export const APP_DESCRIPTION =
 /** Where people can write to you (shown on the privacy page, /privacy). */
 export const CONTACT_EMAIL = "jpmiranda103@gmail.com";
 
-/** The game's green (Tailwind's emerald-500), used for icons and buttons. */
-export const BRAND_COLOR = "#10b981";
-
 /** Page backgrounds, matching --background in globals.css. */
 export const BACKGROUND_LIGHT = "#f1ede6"; // warm cream
 export const BACKGROUND_DARK = "#1b1a18"; // warm charcoal

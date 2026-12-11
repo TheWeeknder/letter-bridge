@@ -1,0 +1,42 @@
+{
+  "brand": "Weld",
+  "tagline": "One word, welded from two letters",
+  "brief": "A daily word game: type a word that starts with one letter and ends with another before the timer runs out. Warm paper, ink outlines and stamp shadows; emerald is the one accent colour. The logo should feel crafted, playful but calm, and work as a browser-tab icon.",
+  "adjectives": ["warm", "crafted", "playful", "calm"],
+  "criteria": "Success: says 'word game' and 'welded' at a glance, matches the site's paper-and-ink look, readable at 32 px, works in one colour and in dark mode.",
+  "industry": "consumer-app",
+  "nav": ["Play", "Daily Weld", "Stats"],
+  "brand_color": "#10b981",
+  "tile_color": "#1f1c1a",
+  "greyscale": false,
+  "final": true,
+  "designer": "Weld",
+  "round": 4,
+  "concepts": [
+    {
+      "name": "Seam",
+      "symbol": "logo/weld-symbol-colour.svg",
+      "lockup": "logo/weld-horizontal-colour.svg",
+      "stacked": "logo/weld-stacked-colour.svg",
+      "avatar": "logo/weld-icon-colour.svg",
+      "symbol_on_tile": "logo/weld-symbol-dark.svg",
+      "stacked_on_tile": "logo/weld-stacked-dark.svg",
+      "symbol_on_dark": "logo/weld-symbol-dark.svg",
+      "lockup_on_dark": "logo/weld-horizontal-dark.svg",
+      "stacked_on_dark": "logo/weld-stacked-dark.svg",
+      "idea": "The start letter and the end letter, as two tiles, welded together by a bead of weld ripples.",
+      "rationale": [
+        "Tells the game in one picture: a given W and d, joined into one word",
+        "Emerald W and d with a plain middle, exactly like the site's title",
+        "Paper tiles, 2px-style ink outlines and stamp shadows from the app's own look",
+        "A square icon cut (W top-left, d bottom-right) keeps it readable in a browser tab"
+      ]
+    }
+  ],
+  "recommendation": "Seam: it is the game itself, drawn as one welded object.",
+  "next_steps": [
+    "Use the web icon set (favicon, app icons, manifest) in the site",
+    "Optionally switch the top-bar title to Fraunces Black to match the logo",
+    "Trademark search before registering the name or mark"
+  ]
+}

@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Weld — logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Round 1 · greyscale</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+<rect x="27" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="155" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="18" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<rect x="146" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<circle cx="128" cy="100" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="116" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="132" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="148" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+<rect x="27" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="155" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="18" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<rect x="146" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<circle cx="128" cy="100" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="116" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="132" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="148" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+
+<g transform="translate(290 32) scale(0.75)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="262" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+</g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+<rect x="27" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="155" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="18" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<rect x="146" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<circle cx="128" cy="100" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="116" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="132" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="148" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+<rect x="27" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="155" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="18" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<rect x="146" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<circle cx="128" cy="100" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="116" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="132" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="148" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+<rect x="27" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="155" y="89" width="88" height="88" rx="12" fill="#000000"/>
+<rect x="18" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<rect x="146" y="80" width="88" height="88" rx="12" fill="#ffffff" stroke="#000000" stroke-width="11"/>
+<circle cx="128" cy="100" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="116" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="132" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+<circle cx="128" cy="148" r="25" fill="#8a8a8a" stroke="#000000" stroke-width="8"/>
+
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Seam</text><text x="90.0" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Two letter tiles joined by a bead of weld</text><text x="90.0" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">ripples: the start letter and the end</text><text x="90.0" y="866" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">letter, fused.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#000000"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#000000"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#8a8a8a"/>
+
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#000000"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#000000"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#8a8a8a"/>
+
+<g transform="translate(290 32) scale(0.75)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="262" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+</g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#000000"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#000000"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#8a8a8a"/>
+
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#000000"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#000000"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#8a8a8a"/>
+
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+<polygon points="11.41,58.00 48.59,58.00 92.00,156.02 135.41,58.00 172.59,58.00 110.59,198.00 73.41,198.00" fill="#000000"/>
+<polygon points="83.41,58.00 120.59,58.00 164.00,156.02 207.41,58.00 244.59,58.00 182.59,198.00 145.41,198.00" fill="#000000"/>
+<polygon points="109.41,116.71 128.00,74.73 146.59,116.71 128.00,158.69" fill="#8a8a8a"/>
+
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Fused W</text><text x="592.6666666666667" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="592.6666666666667" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">A W built from two V&#x27;s; where they overlap</text><text x="592.6666666666667" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">is the weld.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+<g transform="translate(0 18)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(6 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="300" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+<circle cx="306" cy="130" r="17" fill="#8a8a8a"/>
+</g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 256" x="1095.33" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+<g transform="translate(0 18)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(6 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="300" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+<circle cx="306" cy="130" r="17" fill="#8a8a8a"/>
+</g>
+</svg>
+</g><text x="1127.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 256" x="1185.33" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+<g transform="translate(0 18)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(6 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="300" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+<circle cx="306" cy="130" r="17" fill="#8a8a8a"/>
+</g>
+</svg>
+</g><text x="1201.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476 256" x="1243.33" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+<g transform="translate(0 18)"><g fill="none" stroke="#000000" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" transform="translate(6 0)">
+<polyline points="20,82 45.72,178 67.16,98 88.60,178 114.32,82"/>
+<path d="M 262 130 A 50 50 0 1 0 251.40 160.78"/>
+<line x1="162" y1="130" x2="300" y2="130"/>
+<line x1="300" y1="40" x2="300" y2="180"/>
+<circle cx="395" cy="130" r="50"/>
+<line x1="445" y1="40" x2="445" y2="180"/>
+</g>
+<circle cx="306" cy="130" r="17" fill="#8a8a8a"/>
+</g>
+</svg>
+</g><text x="1251.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Welded wordmark</text><text x="1095.3333333333335" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">The e&#x27;s crossbar runs straight into the l:</text><text x="1095.3333333333335" y="696" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">two letters welded into one piece.</text></svg>
