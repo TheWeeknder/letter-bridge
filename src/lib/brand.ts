@@ -17,6 +17,9 @@ export const APP_NAME_ENDS = { first: "W", middle: "el", last: "d" } as const;
 export const APP_DESCRIPTION =
   "Type a word that starts and ends with the given letters before time runs out.";
 
+/** Where people can write to you (shown on the privacy page, /privacy). */
+export const CONTACT_EMAIL = "jpmiranda103@gmail.com";
+
 /** The game's green (Tailwind's emerald-500), used for icons and buttons. */
 export const BRAND_COLOR = "#10b981";
 

@@ -2,7 +2,7 @@
 // SiteFooter — the strip at the very bottom of the home page.
 //
 //   Weld is a free word game: …  No account or download needed.
-//   How it works · Questions · Daily Weld · Stats
+//   How it works · Questions · Daily Weld · Stats · Privacy
 //   Word lists: ENABLE (public domain), SCOWL © Kevin Atkinson, Wiktionary …
 //   Made by JP
 //
@@ -29,6 +29,7 @@ const LINKS: { href: string; label: string }[] = [
   { href: "#faq", label: "Questions" },
   { href: "/daily", label: `Daily ${APP_NAME}` },
   { href: "/stats", label: "Stats" },
+  { href: "/privacy", label: "Privacy" },
 ];
 
 /** A link out to a license page, opened in a new tab. */
