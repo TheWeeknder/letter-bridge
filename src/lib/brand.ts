@@ -8,12 +8,6 @@
 
 export const APP_NAME = "Weld";
 
-/**
- * The name's first and last letters, highlighted in the wordmark (AppShell):
- * like the game's start and end letters, they're "welded" into one word.
- */
-export const APP_NAME_ENDS = { first: "W", middle: "el", last: "d" } as const;
-
 export const APP_DESCRIPTION =
   "Type a word that starts and ends with the given letters before time runs out.";
 

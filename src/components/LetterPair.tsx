@@ -21,8 +21,8 @@
 // wordmark: position, case and captions already tell them apart, and a
 // second colour (amber, red) would look like a warning.
 //
-// LetterTile is exported too: the landing page uses smaller tiles for its
-// "A … e" example, and the lobby shows the room code in plain tiles.
+// LetterTile is exported too: the lobby shows the room code in plain tiles,
+// and the Daily Weld lists show each pair in mini tiles.
 // Tiles are square (just softened corners) on purpose (see DESIGN.md).
 // =============================================================================
 
@@ -47,25 +47,22 @@ const TILE_SIZES = {
 /**
  * One letter in a square paper tile with an ink outline. The letter's case is
  * kept as given. Fills:
- *   accent         always emerald (the landing page's "A … e" example)
  *   matched (bool) a playing tile: paper, emerald (with a small pop) once matched
- *   neither        plain paper (the lobby's room code)
- * `className` adds extra classes, e.g. a slight tilt on the landing page.
+ *   otherwise      plain paper (the lobby's room code, the daily lists)
+ * `className` adds extra classes.
  */
 export function LetterTile({
   letter,
   size = "hero",
-  accent = false,
   matched,
   className = "",
 }: {
   letter: string;
   size?: keyof typeof TILE_SIZES;
-  accent?: boolean;
   matched?: boolean;
   className?: string;
 }) {
-  const filled = accent || matched === true;
+  const filled = matched === true;
   return (
     // The fill fades and the tile pops slightly bigger (ease-snap overshoots
     // a little, like a spring). No pop for players who asked for less motion.

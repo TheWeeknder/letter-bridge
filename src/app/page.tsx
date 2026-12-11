@@ -5,7 +5,7 @@
 //   Play solo          -> /solo     (pick a mode: Relaxed, Survival or Sprint)
 //   Play competitive   -> /friends  (create a room or join one with a code)
 //
-// The top follows Wordle's start screen: the picture (our "A … e" tiles), a
+// The top follows Wordle's start screen: the picture (the logo's symbol), a
 // big serif title, then a larger, full-strength description under it. It
 // fits the screen without scrolling. Below it, for first-time visitors who
 // scroll (HomeSections): "How it works", "Questions", and a closing "A new
@@ -21,8 +21,8 @@
 import { AppShell } from "@/components/AppShell";
 import { ClosingBlock, HomeFaq, HowItWorks } from "@/components/HomeSections";
 import { HomeNav } from "@/components/HomeNav";
-import { LetterTile } from "@/components/LetterPair";
 import { SiteFooter } from "@/components/SiteFooter";
+import { WeldSymbol } from "@/components/WeldLogo";
 
 export default function Home() {
   return (
@@ -32,14 +32,9 @@ export default function Home() {
           screen, so nothing centres it; these 20px give the tiles the same
           32px from the header line they get on bigger screens. */}
       <section className="flex w-full flex-col items-center gap-10 text-center compact:pt-5">
-        {/* The "A … e" idea at a glance, with the same tiles as the game screen:
-            two emerald stamps, tilted a little in opposite directions, like
-            stickers slapped on by hand. */}
-        <div className="flex items-center gap-4" aria-hidden>
-          <LetterTile letter="A" size="small" accent className="-rotate-6" />
-          <span className="text-2xl font-bold">…</span>
-          <LetterTile letter="e" size="small" accent className="rotate-3" />
-        </div>
+        {/* The logo's symbol: the start letter W and the end letter d on two
+            tiles, welded together by a bead of rings. The game at a glance. */}
+        <WeldSymbol className="w-48" />
 
         {/* Not ScreenHeader: this description is bigger and brighter than its
             grey subtitle. text-balance keeps the lines an even length. */}
