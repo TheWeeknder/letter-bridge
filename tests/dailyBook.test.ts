@@ -1,7 +1,8 @@
 // Tests for remembering the Daily Weld: only the first run of a day counts,
 // practice only raises the day's best practice score, the day streak, perfect
 // days, the "perfect welds per day" chart, keeping just the recent days in
-// full, and loading saved data safely (broken data never fakes a result).
+// full, the best archive score per past puzzle (never counted), and loading
+// saved data safely (broken data never fakes a result).
 import { describe, expect, it } from "vitest";
 import { DAILY_HISTORY_DAYS } from "@/lib/game/config";
 import {
@@ -11,6 +12,7 @@ import {
   parseDailyBook,
   perfectRows,
   recordOfficial,
+  recordArchive,
   recordPractice,
   serializeDailyBook,
 } from "@/lib/game/dailyBook";
@@ -149,5 +151,46 @@ describe("saving and loading", () => {
     const saved = JSON.parse(serializeDailyBook(book));
     saved.totals.played = -1;
     expect(parseDailyBook(JSON.stringify(saved)).totals).toEqual(emptyDailyBook().totals);
+  });
+});
+
+describe("recordArchive", () => {
+  const archived = recordArchive(emptyDailyBook(), "2026-12-10", perfectRun.run);
+
+  it("keeps the points and squares of an archive run", () => {
+    expect(archived.archive["2026-12-10"]).toEqual({ points: 8, ratings: ["perfect", "perfect"] });
+  });
+
+  it("never counts: the days, streak and totals stay as they were", () => {
+    const played = recordOfficial(emptyDailyBook(), "2026-12-11", weakRun);
+    const after = recordArchive(played, "2026-12-10", perfectRun.run);
+    expect(after.days).toEqual(played.days);
+    expect(after.totals).toEqual(played.totals);
+  });
+
+  it("only keeps your best archive run of each puzzle", () => {
+    expect(recordArchive(archived, "2026-12-10", weakRun.run)).toBe(archived);
+    const weakFirst = recordArchive(emptyDailyBook(), "2026-12-10", weakRun.run);
+    expect(recordArchive(weakFirst, "2026-12-10", perfectRun.run).archive["2026-12-10"].points).toBe(8);
+  });
+
+  it("an official run later keeps the archive bests", () => {
+    expect(recordOfficial(archived, "2026-12-11", weakRun).archive).toEqual(archived.archive);
+  });
+
+  it("survives saving and loading; broken entries are left out", () => {
+    expect(parseDailyBook(serializeDailyBook(archived))).toEqual(archived);
+    const saved = JSON.parse(serializeDailyBook(archived));
+    saved.archive["2026-12-11"] = { points: 3, ratings: ["bad"] };
+    saved.archive["not-a-day"] = saved.archive["2026-12-10"];
+    expect(Object.keys(parseDailyBook(JSON.stringify(saved)).archive)).toEqual(["2026-12-10"]);
+  });
+
+  it("saves from before the archive load with nothing replayed", () => {
+    const saved = JSON.parse(serializeDailyBook(recordOfficial(emptyDailyBook(), "2026-12-10", perfectRun)));
+    delete saved.archive;
+    const loaded = parseDailyBook(JSON.stringify(saved));
+    expect(loaded.archive).toEqual({});
+    expect(loaded.days["2026-12-10"]).toBeDefined();
   });
 });

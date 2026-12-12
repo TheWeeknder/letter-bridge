@@ -19,6 +19,8 @@
 //
 // With `onStart` it shows Start (begins the 3 · 2 · 1) and Not now. Without
 // it (the "How it works" link after you've played) it just has "Got it".
+// With `archive` (a past puzzle on /daily/archive/N) the sticker says
+// "Archive" and the last rule says archive games never count.
 // The numbers come from config.ts, so the text never goes out of date. The
 // icons and the squares key come from RuleParts, shared with the home page's
 // "How it works", so the two always explain the squares the same way.
@@ -34,19 +36,20 @@ export interface DailyRulesDialogProps {
   number: number; // the puzzle number, for the title
   onClose: () => void;
   onStart?: () => void; // left out = just reading the rules again ("Got it")
+  archive?: boolean; // a past puzzle from the archive (never counts)
 }
 
 const minutes = DAILY_SECONDS / 60;
 const pairs = DAILY_TIER_PLAN.length;
 
-export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesDialogProps) {
+export function DailyRulesDialog({ open, number, onClose, onStart, archive = false }: DailyRulesDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy="daily-rules-title">
       <header className="flex items-center justify-between gap-3">
         <h2 id="daily-rules-title" className="font-display text-section">
           Daily Weld #{number}
         </h2>
-        <span className={`${STICKER} rotate-3 text-sm`}>Today</span>
+        <span className={`${STICKER} rotate-3 text-sm`}>{archive ? "Archive" : "Today"}</span>
       </header>
 
       <ul className="flex flex-col gap-3.5 text-left text-sm">
@@ -92,10 +95,17 @@ export function DailyRulesDialog({ open, number, onClose, onStart }: DailyRulesD
           <RuleIcon>
             <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
           </RuleIcon>
-          <span>
-            <strong>Only your first run counts</strong> for the board, your streak and your share card. Practise as
-            much as you like after.
-          </span>
+          {archive ? (
+            <span>
+              <strong>Archive games don&apos;t count</strong> for the board or your streak. Your best score for this
+              puzzle is kept on this device.
+            </span>
+          ) : (
+            <span>
+              <strong>Only your first run counts</strong> for the board, your streak and your share card. Practise as
+              much as you like after.
+            </span>
+          )}
         </li>
       </ul>
 

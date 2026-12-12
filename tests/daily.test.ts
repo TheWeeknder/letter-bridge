@@ -18,7 +18,11 @@ import {
   DAILY_TIER_PLAN,
 } from "@/lib/game/config";
 import {
+  archiveDays,
+  archivePuzzleDay,
   bestWord,
+  dayForPuzzle,
+  dayLabel,
   dailyPairs,
   dailyPoints,
   dailyPuzzle,
@@ -52,6 +56,38 @@ describe("puzzle number", () => {
   it("starts at #1 on the first day", () => {
     expect(puzzleNumber(DAILY_FIRST_DAY)).toBe(1);
     expect(puzzleNumber("2026-12-11")).toBe(puzzleNumber(DAILY_FIRST_DAY) + 1);
+  });
+
+  it("dayForPuzzle is the reverse of puzzleNumber, across months and years", () => {
+    expect(dayForPuzzle(1)).toBe(DAILY_FIRST_DAY);
+    for (const day of ["2026-12-11", "2026-12-31", "2027-01-01", "2028-02-29", "2028-03-01"]) {
+      expect(dayForPuzzle(puzzleNumber(day))).toBe(day);
+    }
+  });
+});
+
+describe("the archive", () => {
+  it("lists every puzzle from today back to #1, newest first", () => {
+    expect(archiveDays(DAILY_FIRST_DAY)).toEqual([DAILY_FIRST_DAY]);
+    expect(archiveDays("2026-12-12")).toEqual(["2026-12-12", "2026-12-11", "2026-12-10"]);
+    expect(archiveDays("2026-12-09")).toEqual([]); // before #1
+  });
+
+  it("only opens past puzzles: not today's, not the future, not nonsense", () => {
+    const today = "2026-12-12"; // puzzle #3
+    expect(archivePuzzleDay(1, today)).toBe("2026-12-10");
+    expect(archivePuzzleDay(2, today)).toBe("2026-12-11");
+    expect(archivePuzzleDay(3, today)).toBeNull(); // today: played on /daily
+    expect(archivePuzzleDay(4, today)).toBeNull(); // the future
+    expect(archivePuzzleDay(0, today)).toBeNull();
+    expect(archivePuzzleDay(-1, today)).toBeNull();
+    expect(archivePuzzleDay(1.5, today)).toBeNull();
+    expect(archivePuzzleDay(Number.NaN, today)).toBeNull();
+  });
+
+  it("labels a day by its date, adding the year only for another year", () => {
+    expect(dayLabel("2026-12-10", "2026-12-11")).toBe("Thursday, December 10");
+    expect(dayLabel("2026-12-31", "2027-01-02")).toBe("Thursday, December 31, 2026");
   });
 });
 
