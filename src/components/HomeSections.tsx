@@ -2,8 +2,9 @@
 // HomeSections — the home page below the Play buttons, for first-time
 // visitors who scroll before they play:
 //
-//   HowItWorks    "How it works": solo, the Daily Weld (with the squares key)
-//                 and playing with friends, one short row each
+//   WaysToPlay    "Ways to play": the four ways in, one short row each:
+//                 Solo (Normal, no clock), Timed (Survival and Sprint),
+//                 the Daily Weld (with the squares key) and With friends
 //   HomeFaq       "Questions": four tap-to-open answers
 //   ClosingBlock  "A new Weld every day." + Play the Daily Weld, then
 //                 "Enjoying Weld? Send it to a friend." + Share Weld
@@ -30,6 +31,7 @@ import {
   DAILY_TARGET_BONUS,
   DAILY_TIER_PLAN,
 } from "@/lib/game/config";
+import { sprintDuration } from "@/lib/game/modes";
 import { RatingKey, RuleIcon } from "./RuleParts";
 import { ShareGameButton } from "./ShareGameButton";
 import { LIST_CARD, LinkButton, SectionHeading } from "./ui";
@@ -44,8 +46,8 @@ const exampleGreen = EXAMPLE_AVERAGE + DAILY_TARGET_BONUS;
 const exampleYellow = Math.ceil(exampleGreen * DAILY_CLOSE_FRACTION);
 const minutes = DAILY_SECONDS / 60;
 
-/** One row of "How it works": an icon, a bold lead, then the details. */
-function HowRow({ icon, lead, children }: { icon: ReactNode; lead: string; children: ReactNode }) {
+/** One row of "Ways to play": an icon, a bold lead, then the details. */
+function ModeRow({ icon, lead, children }: { icon: ReactNode; lead: string; children: ReactNode }) {
   return (
     <li className="flex gap-3 px-4 py-4 text-sm">
       <RuleIcon>{icon}</RuleIcon>
@@ -56,17 +58,29 @@ function HowRow({ icon, lead, children }: { icon: ReactNode; lead: string; child
   );
 }
 
-export function HowItWorks() {
+export function WaysToPlay() {
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-title" className="flex w-full flex-col gap-3">
-      <h3 id="how-it-works-title" className="font-display text-section">
-        How it works
+    <section id="ways-to-play" aria-labelledby="ways-to-play-title" className="flex w-full flex-col gap-3">
+      <h3 id="ways-to-play-title" className="font-display text-section">
+        Ways to play
       </h3>
       <ul className={LIST_CARD}>
-        <HowRow lead="Solo." icon={<path d="M8 5v14l11-7z" />}>
-          Relaxed, with no clock, or Timed: Survival (a fresh timer for every word) and Sprint (one clock, as many
-          words as you can). Your best scores are saved on this device.
-        </HowRow>
+        <ModeRow lead="Solo." icon={<path d="M8 5v14l11-7z" />}>
+          Normal mode has no clock: take your time, and skip any pair you&apos;re stuck on.
+        </ModeRow>
+        <ModeRow
+          lead="Timed."
+          icon={
+            <>
+              {/* A stopwatch: these modes race the clock. */}
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2 2M9 2h6" />
+            </>
+          }
+        >
+          Survival: a fresh timer for every word, and one wrong word ends it. Sprint: one clock, {sprintDuration()}{" "}
+          long, for as many words as you can. Play solo or with friends; your best scores are saved on this device.
+        </ModeRow>
         <li className="flex gap-3 px-4 py-4 text-sm">
           {/* A calendar: one puzzle a day. */}
           <RuleIcon>
@@ -82,7 +96,7 @@ export function HowItWorks() {
             <RatingKey />
           </span>
         </li>
-        <HowRow
+        <ModeRow
           lead="With friends."
           icon={
             <>
@@ -92,7 +106,7 @@ export function HowItWorks() {
           }
         >
           Make a room, send your friends its code, and race the same letters live.
-        </HowRow>
+        </ModeRow>
       </ul>
     </section>
   );
@@ -156,7 +170,7 @@ export function HomeFaq() {
           streak. After that, Practice replays the same pairs as often as you like.
         </Question>
         <Question question="What's the difference between solo and competitive?">
-          Solo is you against the clock (or no clock at all, in Relaxed), with your best scores saved on this device.
+          Solo is you against the clock (or no clock at all, in Normal), with your best scores saved on this device.
           Competitive is a live room with friends: everyone gets the same letters at the same time, and your scores
           are compared at the end.
         </Question>

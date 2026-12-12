@@ -162,7 +162,7 @@ Two more pieces live in their own files:
 | Piece | What it is |
 |---|---|
 | `Dialog` (`Dialog.tsx`) | A small pop-up card: the native `<dialog>` with `showModal()`, styled as `CARD`, `max-w-xs` (16px from the edges on a phone), `p-5` inside, over a `bg-black/60` backdrop. Controlled (`open` / `onClose`); Esc and a tap on the backdrop close it. Its own file because it needs hooks, and `ui.tsx` is also used by server-rendered pages |
-| `RuleIcon` / `RatingKey` (`RuleParts.tsx`) | A rule's small emerald drawn icon, and the squares key (🟩 beat the average · 🟨 nearly there · ⬜ any other word). Shared by `DailyRulesDialog` and the home page's "How it works", so they never explain the squares differently |
+| `RuleIcon` / `RatingKey` (`RuleParts.tsx`) | A rule's small emerald drawn icon, and the squares key (🟩 beat the average · 🟨 nearly there · ⬜ any other word). Shared by `DailyRulesDialog` and the home page's "Ways to play", so they never explain the squares differently |
 | `RatingSquare` / `RatingRow` (`RatingSquare.tsx`) | The Daily Weld's rating squares, drawn instead of emoji (emoji differ per phone, and ⬛ would flip meaning in dark mode): perfect `bg-accent`, close `bg-near`, valid `bg-paper`, all with `INK_EDGE`; missed is an empty sunken `bg-surface-muted` with a `border-line` edge. `RatingRow` reads them out as words. The emoji are only used in the share text |
 
 ### Game pieces
@@ -186,7 +186,7 @@ Two more pieces live in their own files:
 ### Daily Weld (`/daily`)
 - **Home card** (`DailyCard`, inside `HomeNav`): a `CARD` above Play solo, serif title "Daily Weld #42". Not played: a tilted `STICKER` "Today", one line of copy and an emerald "Play daily challenge". Played: points, a small `RatingRow` with your board place ("#42 of 1,203", `text-sm text-muted`, right-aligned; left out when you're not on the board or it can't be reached), "Next Weld in 05:12:09" and a secondary "See today's result". **One emerald button at the top of the home page:** the daily's before you've played today, Play solo's after. (The closing block far below has its own emerald "Play the Daily Weld"; the two are never on screen together.)
 - **Home, below the fold** (`HomeSections`, `SiteFooter`): only seen when you scroll; the top still fits the screen. In order:
-  - **"How it works":** a `SectionHeading`-style serif heading over a `LIST_CARD` with three rows (Solo, The Daily Weld with the `RatingKey`, With friends). Each row has a `RuleIcon` and a bold lead, in `text-sm`.
+  - **"Ways to play":** a `SectionHeading`-style serif heading over a `LIST_CARD` with four rows (Solo, Timed, The Daily Weld with the `RatingKey`, With friends). Each row has a `RuleIcon` and a bold lead, in `text-sm`.
   - **"Questions":** a `LIST_CARD` of native `<details>` rows. The summary is `font-semibold`, tinted `bg-surface-muted` on hover, with an emerald "+" that turns 45° into "×" when open; the answer is `text-sm`.
   - **The closing block,** centred: a serif "A new Weld every day.", one `text-muted` line, an emerald "Play the Daily Weld", then "Enjoying Weld? Send it to a friend." and a secondary "Share Weld" (`ShareGameButton`).
   - **The footer** (`AppShell`'s `footer` slot): full width with a 2px ink line on top, mirroring the top bar. It has a short description, links separated by "·" (bold, underline on hover; the last is Privacy), word-list credits in `text-xs text-muted`, and "Made by JP".

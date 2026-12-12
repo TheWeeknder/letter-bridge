@@ -1,7 +1,7 @@
 // =============================================================================
 // RuleParts — small pieces shared by every place that explains the rules:
 // the Daily Weld rules pop-up (DailyRulesDialog) and the home page's
-// "How it works" (HomeSections).
+// "Ways to play" (HomeSections).
 //
 //   RuleIcon   a small drawn icon at the start of a rule (an emoji would
 //              look different on every phone)
