@@ -96,7 +96,7 @@ export function GameOver({
 
         <div className="flex w-full max-w-xs flex-col items-center gap-3">
           <StatCard columns={longest ? 3 : 2}>
-            <StatCell label={sprint ? "Words" : "Streak"} value={words.length} />
+            <StatCell label="Words" value={words.length} />
             {longest && <StatCell label="Longest" value={longest} word />}
             {rank === 1 ? (
               // A new best: the Best cell turns emerald and pops in.

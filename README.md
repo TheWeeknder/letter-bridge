@@ -6,7 +6,7 @@ A fast word game. You get a **start letter** and an **end letter**, and you have
    A   …   e        ->   "astute" ✓   "able" ✓   "aeioue" ✗ (not a word)
 ```
 
-Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" = 11) and brings a new pair of letters, so longer words are worth more. There are two modes: **Streak** (a timer per word, one mistake ends it) and **Sprint** (1 minute, as many words as you can). Every day there's also the **Daily Weld**: the same 7 pairs for everyone, one word each, chasing the longest word for every pair. The game works in any modern browser and can be installed on a phone like an app.
+Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" = 11) and brings a new pair of letters, so longer words are worth more. There are two modes: **Survival** (a timer per word, and 2 lives) and **Sprint** (1 minute, as many words as you can). Every day there's also the **Daily Weld**: the same 7 pairs for everyone, one word each, chasing the longest word for every pair. The game works in any modern browser and can be installed on a phone like an app.
 
 ## How to play
 
@@ -18,11 +18,13 @@ The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and 
 
 On phones the game sits near the top of the screen while you play, so the letters and the timer stay visible above the phone's keyboard.
 
-**Survival (Streak): seconds per word (10, 5 or 3).** Every word gets a fresh timer. Keep going as long as you can. The game ends when:
+**Survival (Streak): seconds per word (10, 5 or 3), and 2 lives** (the hearts at the top). Every word gets a fresh timer. Keep going as long as you can. You lose a life when:
 - the word isn't in the dictionary or has the wrong first or last letter, or
 - the timer runs out.
 
-If you type a word that's **too short** (under 3 letters) or one you **already used** in this streak, the game doesn't end. The box shakes and you can try again, but the clock keeps running.
+Losing a life gives you new letters with a fresh timer, and the box says what went wrong ("Time's up! Last life."). Your words and points so far are kept. Losing the last life ends the game. (Survival bests from before lives were cleared, since they aren't comparable.)
+
+If you type a word that's **too short** (under 3 letters) or one you **already used** in this game, you don't lose a life. The box shakes and you can try again, but the clock keeps running.
 
 **Sprint: 1 minute.** One clock for the whole game: find as many words as you can before it runs out. (Sprints used to last 30 seconds; Sprint bests from then were cleared, since they aren't comparable.) Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time. Stuck? In solo, **Skip** gives you new letters; the "Time's up!" screen shows how many pairs you skipped.
 

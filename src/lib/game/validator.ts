@@ -13,12 +13,12 @@
 //   3. WRONG_START  first letter doesn't match
 //   4. WRONG_END    last letter doesn't match
 //   5. NOT_A_WORD   not in the dictionary
-//   6. ALREADY_USED accepted earlier in this streak
+//   6. ALREADY_USED accepted earlier in this game
 // Order matters when an answer breaks several rules at once: "xyz" for A…e
 // is reported as WRONG_START, the most helpful thing to fix first.
 // The validator only REPORTS the reason. What happens next depends on the
 // mode (see warnsInstead in modes.ts): in Streak, TOO_SHORT and ALREADY_USED
-// let the player try again while anything else ends the game; in Sprint
+// let the player try again while anything else costs a life; in Sprint
 // every mistake just warns.
 // Timeouts are NOT handled here. The validator only judges typed answers;
 // the clock is handled by useCountdown and useGame.
@@ -30,6 +30,7 @@ import { normalizeWord } from "./normalize";
 import type {
   GameOverReason,
   LetterPair,
+  LifeLost,
   RejectionReason,
   ValidationResult,
   Warning,
@@ -42,14 +43,14 @@ export const REJECTION_MESSAGES: Record<RejectionReason, string> = {
   WRONG_START: "That word doesn't start with the right letter.",
   WRONG_END: "That word doesn't end with the right letter.",
   NOT_A_WORD: "That isn't in the dictionary.",
-  ALREADY_USED: "You already used that word in this streak.",
+  ALREADY_USED: "You already used that word in this game.",
 };
 
 export interface ValidateAnswerInput {
   input: string; // exactly what the player typed, e.g. "  Astute "
   pair: LetterPair; // the current letters, e.g. { start: "a", end: "e" }
   validation: Set<string>; // the big dictionary (already normalized)
-  usedWords: string[]; // words already accepted in this streak (normalized)
+  usedWords: string[]; // words already accepted in this game (normalized)
 }
 
 /** Check the answer against every rule, in a fixed order. */
@@ -116,8 +117,19 @@ export function explainGameOver(
     case "NOT_A_WORD":
       return `'${word}' isn't in the dictionary.`;
     case "ALREADY_USED":
-      return `You already used '${word}' in this streak.`;
+      return `You already used '${word}' in this game.`;
   }
+}
+
+/**
+ * Survival: the message under the answer box after losing a life. What went
+ * wrong (on the letters you were on), then what's left:
+ *   "Time's up! Last life."
+ *   "'aeioue' isn't in the dictionary. 2 lives left."
+ */
+export function explainLifeLost({ reason, input, pair }: LifeLost, livesLeft: number): string {
+  const left = livesLeft === 1 ? "Last life." : `${livesLeft} lives left.`;
+  return `${explainGameOver(reason, input, pair)} ${left}`;
 }
 
 /**

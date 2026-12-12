@@ -112,6 +112,16 @@ export type TimeLimit = (typeof TIME_LIMITS)[number];
 export const SPRINT_SECONDS = 60;
 
 /**
+ * Survival: how many lives a game starts with (solo and multiplayer).
+ * Running out of time or typing a wrong word costs one life and gives you
+ * new letters with a fresh timer; losing the last one ends the game. 1 =
+ * the old "one mistake and you're out". Changing it also starts fresh
+ * Survival high score boards (see highScores.ts), since scores set with a
+ * different number of lives can't be compared.
+ */
+export const SURVIVAL_LIVES = 2;
+
+/**
  * Skipping a pair in Sprint isn't free: it takes this many seconds off the
  * clock (solo and multiplayer). Skipping with less time left than this ends
  * the sprint. Classic (Zen) skips cost nothing: it has no clock.

@@ -1,9 +1,10 @@
-// Tests for validateAnswer() and explainGameOver().
+// Tests for validateAnswer(), explainGameOver() and explainLifeLost().
 // Most tests use a tiny hand-made dictionary so the expected answer is obvious;
 // the last block re-checks the examples from the game rules on the REAL list.
 import { describe, expect, it } from "vitest";
 import {
   explainGameOver,
+  explainLifeLost,
   explainWarning,
   REJECTION_MESSAGES,
   validateAnswer,
@@ -104,9 +105,16 @@ describe("REJECTION_MESSAGES / explainGameOver", () => {
     expect(explainGameOver("WRONG_START", "bite", AE)).toBe("'bite' doesn't start with A.");
     expect(explainGameOver("WRONG_END", "ants", AE)).toBe("'ants' doesn't end with e.");
     expect(explainGameOver("TOO_SHORT", "ae", AE)).toMatch(/'ae' is too short/);
-    expect(explainGameOver("ALREADY_USED", "astute", AE)).toBe("You already used 'astute' in this streak.");
+    expect(explainGameOver("ALREADY_USED", "astute", AE)).toBe("You already used 'astute' in this game.");
     expect(explainGameOver("EMPTY", "", AE)).toBe(REJECTION_MESSAGES.EMPTY);
     expect(explainGameOver("TIMEOUT", null, AE)).toBe("Time's up!");
+  });
+
+  it("says why a Survival life was lost, and how many are left", () => {
+    expect(explainLifeLost({ reason: "TIMEOUT", input: null, pair: AE }, 1)).toBe("Time's up! Last life.");
+    expect(explainLifeLost({ reason: "NOT_A_WORD", input: "Aeioue", pair: AE }, 2)).toBe(
+      "'aeioue' isn't in the dictionary. 2 lives left.",
+    );
   });
 
   it("builds the try-again warnings", () => {

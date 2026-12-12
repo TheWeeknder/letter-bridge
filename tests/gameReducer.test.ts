@@ -2,7 +2,7 @@
 // can be "played" with plain function calls, no browser or timer needed.
 import { describe, expect, it } from "vitest";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS } from "@/lib/game/config";
+import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS, SURVIVAL_LIVES } from "@/lib/game/config";
 import type { GameAction, GameState, LetterPair } from "@/lib/game/types";
 
 const AE: LetterPair = { start: "a", end: "e" };
@@ -97,6 +97,77 @@ describe("SUBMIT_CORRECT", () => {
   it("is ignored outside of playing", () => {
     const action: GameAction = { type: "SUBMIT_CORRECT", word: "x", nextPair: TS };
     expect(gameReducer(initialGameState, action)).toBe(initialGameState);
+  });
+});
+
+describe("MISS (Survival's lives)", () => {
+  const oneCorrect = gameReducer(started, { type: "SUBMIT_CORRECT", word: "astute", nextPair: TS });
+  const missed = gameReducer(oneCorrect, { type: "MISS", reason: "TIMEOUT", nextPair: BK });
+
+  it("a Survival game starts with every life; Sprint and Zen have none", () => {
+    expect(started.lives).toBe(SURVIVAL_LIVES);
+    expect(started).toMatchObject({ lifeLost: null, livesLost: 0 });
+    expect(play(initialGameState, { type: "START", mode: "sprint", seed: "s", pair: AE }).lives).toBe(0);
+    expect(play(initialGameState, { type: "START", mode: "zen", seed: "s", pair: AE }).lives).toBe(0);
+  });
+
+  it("costs a life and moves on to new letters with a fresh timer, keeping the words", () => {
+    expect(missed).toMatchObject({
+      phase: "playing",
+      lives: SURVIVAL_LIVES - 1,
+      livesLost: 1,
+      pair: BK,
+      round: oneCorrect.round + 1,
+      pairsShown: oneCorrect.pairsShown + 1,
+      roundId: oneCorrect.roundId + 1,
+      timerId: oneCorrect.timerId + 1, // the countdown restarts
+      timerSeconds: 5,
+      streak: 1,
+      usedWords: ["astute"],
+    });
+  });
+
+  it("remembers why, what was typed and the old letters, for the message under the box", () => {
+    const wrong = gameReducer(oneCorrect, { type: "MISS", reason: "NOT_A_WORD", input: "txs", nextPair: BK });
+    expect(wrong.lifeLost).toEqual({ reason: "NOT_A_WORD", input: "txs", pair: TS });
+    expect(missed.lifeLost).toEqual({ reason: "TIMEOUT", input: null, pair: TS });
+  });
+
+  it("the message goes away with the next answer or warning", () => {
+    expect(gameReducer(missed, { type: "SUBMIT_CORRECT", word: "bark", nextPair: AE }).lifeLost).toBeNull();
+    const warned = gameReducer(missed, { type: "WARN", warning: { reason: "TOO_SHORT", word: "bk" } });
+    expect(warned.lifeLost).toBeNull();
+  });
+
+  it("moves `advance` rounds on, like SKIP (never back to the same letters)", () => {
+    const jumped = gameReducer(oneCorrect, { type: "MISS", reason: "TIMEOUT", nextPair: BK, advance: 2 });
+    expect(jumped.round).toBe(oneCorrect.round + 2);
+    expect(jumped.pairsShown).toBe(oneCorrect.pairsShown + 1);
+  });
+
+  it("on the last life it's game over, with the reason and what was typed", () => {
+    let state = oneCorrect;
+    for (let i = 1; i < SURVIVAL_LIVES; i++) state = gameReducer(state, { type: "MISS", reason: "TIMEOUT", nextPair: BK });
+    const over = gameReducer(state, { type: "MISS", reason: "WRONG_END", input: "bad", nextPair: AE });
+    expect(over).toMatchObject({ phase: "over", lives: 0, gameOverReason: "WRONG_END", lastInput: "bad" });
+    expect(over.pair).toBe(state.pair); // the game-over screen shows the letters you lost on
+    expect(over.usedWords).toEqual(["astute"]);
+  });
+
+  it("does nothing in Sprint or Zen, during the countdown or after the game", () => {
+    const sprint = play(initialGameState, { type: "START", mode: "sprint", seed: "s", pair: AE }, { type: "GO" });
+    expect(gameReducer(sprint, { type: "MISS", reason: "TIMEOUT", nextPair: BK })).toBe(sprint);
+    const zen = play(initialGameState, { type: "START", mode: "zen", seed: "s", pair: AE }, { type: "GO" });
+    expect(gameReducer(zen, { type: "MISS", reason: "TIMEOUT", nextPair: BK })).toBe(zen);
+    expect(gameReducer(counting, { type: "MISS", reason: "TIMEOUT", nextPair: BK })).toBe(counting);
+    const over = gameReducer(started, { type: "FAIL", reason: "TIMEOUT" });
+    expect(gameReducer(over, { type: "MISS", reason: "TIMEOUT", nextPair: BK })).toBe(over);
+  });
+
+  it("a new game starts with every life again", () => {
+    const over = gameReducer(missed, { type: "FAIL", reason: "TIMEOUT" });
+    const again = gameReducer(over, { type: "START", mode: 5, seed: "s2", pair: AE });
+    expect(again).toMatchObject({ lives: SURVIVAL_LIVES, livesLost: 0, lifeLost: null });
   });
 });
 

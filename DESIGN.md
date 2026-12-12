@@ -173,6 +173,7 @@ Two more pieces live in their own files:
 | `CountdownBar` | A `h-4` paper track with `INK_EDGE` and `shadow-stamp-sm`; emerald fill, red in the last 30% |
 | `StartCountdown` | The "3 · 2 · 1": each number in a round emerald badge (`size-countdown`, `INK_EDGE`, `shadow-stamp-lg`) that springs in from 1.6× with a −14° twist (a plain swap with reduce motion). Nothing else on screen; the answer box waits hidden and locked |
 | `ScoreCounter` | Serif points (`text-5xl`), a floating emerald "+N" after each word |
+| `Lives` | Survival's hearts, top right of the playing screen (small in the opponents strip): full = solid `text-foreground`, lost = `text-muted` outline that pops (scale 1.5 → 1) as it empties. Never red. Losing a life also shakes the answer box and says why under it ("Time's up! Last life.") |
 | Opponent chips | `rounded-full bg-panel shadow-stamp-sm` + `INK_EDGE` |
 | Classic stopwatch | Time on this word in `text-2xl font-bold` (Atkinson, steady digits) with a `text-accent-text` stopwatch icon |
 | High score board | `LIST_CARD`; the new row gets `bg-accent/15` and a `border-l-4 border-l-accent` bar |

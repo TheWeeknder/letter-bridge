@@ -200,7 +200,7 @@ export function MultiplayerGame({
       <div className="flex flex-col items-center gap-1">
         <div className="font-display text-8xl leading-none font-bold tabular-nums">{myPoints}</div>
         <div className="text-sm font-semibold">Your points</div>
-        {room.mode && <div className="text-sm font-semibold">{wordCountLabel(room.mode, myWords.length)}</div>}
+        {room.mode && <div className="text-sm font-semibold">{wordCountLabel(myWords.length)}</div>}
       </div>
       <Standings room={room} myId={myId} title="Live standings" />
       {game.exampleWords.length > 0 && (

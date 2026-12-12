@@ -3,7 +3,7 @@
 // ModePicker — choose a TIMED mode: one CARD per mode (ModeCard: icon, name,
 // a one-line hint, its keys and, in solo, your best under each key):
 //
-//   Survival  seconds per word    [10s] [5s] [3s]   one wrong word ends it
+//   Survival  seconds per word    [10s] [5s] [3s]   2 lives
 //   Sprint    1 minute            [1 min sprint]    as many words as you can
 //
 // Used in two places, with the SAME cards so the timed choices always look
@@ -21,7 +21,7 @@
 // play it.)
 // =============================================================================
 
-import { TIME_LIMITS } from "@/lib/game/config";
+import { SURVIVAL_LIVES, TIME_LIMITS } from "@/lib/game/config";
 import { type GameMode, isSprint, isZen, modeLabel, sprintDuration } from "@/lib/game/modes";
 import { TimeLimitPicker } from "./TimeLimitPicker";
 import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, ModeIcon } from "./ui";
@@ -82,7 +82,7 @@ export function ModePicker({ onPick, selected = null, bests, startsOnTap = false
     <div className="mt-5 flex w-full flex-col items-center gap-4">
       <ModeCard
         title="Survival"
-        hint="Seconds per word. One wrong word ends it."
+        hint={`Seconds per word. ${SURVIVAL_LIVES} lives.`}
         best={streakBests}
       >
         <TimeLimitPicker

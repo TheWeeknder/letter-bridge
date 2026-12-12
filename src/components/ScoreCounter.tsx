@@ -23,7 +23,7 @@ import { motion, useReducedMotion } from "motion/react";
 export interface ScoreCounterProps {
   points: number;
   words: number; // how many words have been accepted
-  wordsText: string; // e.g. "4 words" (Sprint) or "Streak 4" (see wordCountLabel)
+  wordsText: string; // e.g. "4 words" (see wordCountLabel)
   lastWordPoints?: number; // points for the word just accepted (shows the "+N")
   best?: number; // best saved points for this mode (left out = no "Best")
 }

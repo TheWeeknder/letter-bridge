@@ -2,7 +2,7 @@
 // A game's score is its POINTS (one per letter of every word), worked out
 // from the saved words; the stored `streak` is just the word count.
 import { describe, expect, it } from "vitest";
-import { HIGH_SCORE_LIMIT } from "@/lib/game/config";
+import { HIGH_SCORE_LIMIT, SURVIVAL_LIVES } from "@/lib/game/config";
 import {
   type HighScoreEntry,
   bestFor,
@@ -36,6 +36,9 @@ describe("Zen has no board", () => {
   });
 });
 
+/** The key a Survival board is saved under, e.g. "5s-2lives" (see storageKey). */
+const key = (limit: number) => `${limit}s-${SURVIVAL_LIVES}lives`;
+
 describe("parseHighScores", () => {
   it("returns empty boards for missing or broken data", () => {
     for (const raw of [null, "", "not json", "42", "null", "[]", '"text"']) {
@@ -45,14 +48,14 @@ describe("parseHighScores", () => {
 
   it("reads saved boards back", () => {
     const boards = { ...emptyBoards(), 5: [e(7), e(3)] };
-    expect(parseHighScores(JSON.stringify(boards))).toEqual(boards);
+    expect(parseHighScores(serializeHighScores(boards))).toEqual(boards);
   });
 
   it("drops bad entries and ignores unknown time limits", () => {
     const raw = JSON.stringify({
-      5: [e(4), { streak: 0, words: [] }, { streak: 2.5, words: [] }, { streak: 3 }, { streak: 6, words: [1] }, null],
-      99: [e(50)],
-      10: "nope",
+      [key(5)]: [e(4), { streak: 0, words: [] }, { streak: 2.5, words: [] }, { streak: 3 }, { streak: 6, words: [1] }, null],
+      [key(99)]: [e(50)],
+      [key(10)]: "nope",
     });
     const boards = parseHighScores(raw);
     expect(boards[5]).toEqual([e(4)]);
@@ -67,14 +70,22 @@ describe("parseHighScores", () => {
     expect(bestFor(parsed, "sprint")).toBe(18);
   });
 
-  it("still loads scores saved before sprints existed", () => {
+  it("drops Survival scores saved before lives (they were set with one life)", () => {
     const parsed = parseHighScores(JSON.stringify({ 10: [e(9)], 5: [e(4)], 3: [] }));
-    expect(parsed[10]).toEqual([e(9)]);
-    expect(parsed.sprint).toEqual([]);
+    expect(parsed[10]).toEqual([]);
+    expect(parsed[5]).toEqual([]);
+  });
+
+  it("saves Survival boards under their seconds and lives", () => {
+    const raw = serializeHighScores({ ...emptyBoards(), 10: [e(9)] });
+    expect(Object.keys(JSON.parse(raw))).toContain(key(10));
+    expect(Object.keys(JSON.parse(raw))).not.toContain("10");
   });
 
   it("drops sprint scores saved with a different clock (old 30s sprints)", () => {
-    const parsed = parseHighScores(JSON.stringify({ 10: [e(9)], sprint: [e(18)], "sprint-30s": [e(12)] }));
+    const parsed = parseHighScores(
+      JSON.stringify({ [key(10)]: [e(9)], sprint: [e(18)], "sprint-30s": [e(12)] }),
+    );
     expect(parsed[10]).toEqual([e(9)]); // Survival boards are untouched
     expect(parsed.sprint).toEqual([]);
   });
@@ -85,7 +96,7 @@ describe("parseHighScores", () => {
   });
 
   it("sorts and caps saved boards by points", () => {
-    const raw = JSON.stringify({ 3: [e(1), e(9), e(4), e(7), e(2), e(8), e(3)] });
+    const raw = JSON.stringify({ [key(3)]: [e(1), e(9), e(4), e(7), e(2), e(8), e(3)] });
     expect(points(parseHighScores(raw)[3])).toEqual([9, 8, 7, 4, 3]);
   });
 

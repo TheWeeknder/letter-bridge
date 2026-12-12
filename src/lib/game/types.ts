@@ -65,6 +65,13 @@ export interface Warning {
 /** Why a game ended: a rejected answer, the clock ran out, or (Zen) the player pressed Exit. */
 export type GameOverReason = RejectionReason | "TIMEOUT" | "EXIT";
 
+/** Survival: the life you just lost. Why, what you typed, and the pair it was on. */
+export interface LifeLost {
+  reason: GameOverReason; // "TIMEOUT" or a wrong word ("NOT_A_WORD", "WRONG_START", "WRONG_END")
+  input: string | null; // what was typed (null for a timeout)
+  pair: LetterPair; // the letters you were on (already replaced by new ones)
+}
+
 /**
  * The phases of the game. "countdown" = the 3 · 2 · 1 before a game: the pair
  * is already chosen but hidden, and the clock hasn't started yet.
@@ -104,6 +111,15 @@ export interface GameState {
   // Some mistakes don't end the game; the player just tries again (see modes.ts).
   warning: Warning | null; // the latest warning this round (shown under the box)
   warningCount: number; // goes up on every warning, so the input shakes EVERY time
+  // Survival: lives left (starts at SURVIVAL_LIVES; 0 in Sprint and Zen, which have none).
+  lives: number;
+  // Survival: the life lost most recently, shown under the box until the next
+  // answer or warning; null when there's nothing to show.
+  lifeLost: LifeLost | null;
+  // Survival: lives lost this game. Goes up on every lost life, so the box
+  // shakes every time (like warningCount); also keeps those pairs out of
+  // the "skipped" count (see skippedPairs in stats.ts).
+  livesLost: number;
 }
 
 /** Everything that can happen in the game. */
@@ -113,6 +129,10 @@ export type GameAction =
   | { type: "SUBMIT_CORRECT"; word: string; nextPair: LetterPair; ms?: number } // ms: Zen's time for this word
   | { type: "WARN"; warning: Warning }
   | { type: "FAIL"; reason: GameOverReason; input?: string }
+  // Survival: time ran out or a wrong word. Costs a life and moves on to
+  // nextPair with a fresh timer; on the last life it's game over (like FAIL).
+  // advance works as in SKIP (the new pair never repeats the old one).
+  | { type: "MISS"; reason: GameOverReason; input?: string; nextPair: LetterPair; advance?: number }
   // Zen / Sprint: new letters, no points (Sprint: costs SKIP_PENALTY_SECONDS).
   // advance = how many rounds of the sequence to move on (default 1; 2 when
   // skipping over a repeat, see pairAfterSkip in random.ts).

@@ -11,7 +11,7 @@
 // valid?") are plain functions, so tests can check them without a browser.
 // =============================================================================
 
-import { HIGH_SCORE_LIMIT, SPRINT_SECONDS } from "./config";
+import { HIGH_SCORE_LIMIT, SPRINT_SECONDS, SURVIVAL_LIVES } from "./config";
 import { TIMED_MODES, type TimedMode } from "./modes";
 import { scoreFor } from "./scoring";
 
@@ -35,13 +35,16 @@ export type HighScoreBoards = Record<TimedMode, HighScoreEntry[]>;
 export const HIGH_SCORES_STORAGE_KEY = "letter-bridge:high-scores";
 
 /**
- * The key a board is saved under. Streak boards use their seconds ("10").
- * The Sprint board's key includes the clock length ("sprint-60s"): when
- * SPRINT_SECONDS changes, old sprint scores (set with a different clock, so
- * not comparable) are simply no longer read, and the next save drops them.
+ * The key a board is saved under. Each key says the rules its scores were
+ * set with, so scores that can't be compared never mix:
+ *   Survival  seconds and lives ("10s-2lives"): set with SURVIVAL_LIVES.
+ *   Sprint    the clock length ("sprint-60s"): set with SPRINT_SECONDS.
+ * When one of those numbers changes, the old boards are simply no longer
+ * read, and the next save drops them. (Survival boards from before lives
+ * were saved as just "10", "5", "3".)
  */
 function storageKey(mode: TimedMode): string {
-  return mode === "sprint" ? `sprint-${SPRINT_SECONDS}s` : String(mode);
+  return mode === "sprint" ? `sprint-${SPRINT_SECONDS}s` : `${mode}s-${SURVIVAL_LIVES}lives`;
 }
 
 /** The boards as the JSON text to save (see storageKey for the keys). */

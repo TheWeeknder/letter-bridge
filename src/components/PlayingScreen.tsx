@@ -37,16 +37,17 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useState } from "react";
-import { SKIP_PENALTY_SECONDS } from "@/lib/game/config";
+import { SKIP_PENALTY_SECONDS, SURVIVAL_LIVES } from "@/lib/game/config";
 import { matchedEnds } from "@/lib/game/display";
-import { isZen, modeSeconds, wordCountLabel } from "@/lib/game/modes";
+import { hasLives, isZen, modeSeconds, wordCountLabel } from "@/lib/game/modes";
 import { scoreFor, wordPoints } from "@/lib/game/scoring";
 import { formatElapsed } from "@/lib/game/timer";
 import type { GameState } from "@/lib/game/types";
-import { explainWarning } from "@/lib/game/validator";
+import { explainLifeLost, explainWarning } from "@/lib/game/validator";
 import { AnswerInput } from "./AnswerInput";
 import { CountdownBar } from "./CountdownBar";
 import { LetterPair } from "./LetterPair";
+import { Lives } from "./Lives";
 import { ScoreCounter } from "./ScoreCounter";
 import { StartCountdown } from "./StartCountdown";
 import { ModeIcon, OUTLINE_BUTTON, QUIET_BUTTON } from "./ui";
@@ -92,6 +93,15 @@ export function PlayingScreen({
   const pair = state.pair;
   const counting = state.phase === "countdown";
   const lastWord = state.usedWords.at(-1);
+  const lives = hasLives(state.mode); // Survival: show the hearts
+
+  // Under the answer box: the latest warning, or (Survival) why you just lost
+  // a life. The box shakes for both (each count only ever goes up).
+  const message = state.warning
+    ? explainWarning(state.warning, pair)
+    : state.lifeLost
+      ? explainLifeLost(state.lifeLost, state.lives)
+      : null;
 
   // How the game appears after the countdown: a quick fade and settle.
   const appear = reduceMotion ? false : { opacity: 0, scale: 0.97 };
@@ -109,8 +119,9 @@ export function PlayingScreen({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
         >
-          {/* Exit on the left (Zen), Skip on the right (Zen and Sprint). */}
-          {(onExit || onSkip) && (
+          {/* Exit on the left (Zen); on the right Skip (Zen and Sprint) or
+              the hearts (Survival). */}
+          {(onExit || onSkip || lives) && (
             <div className="-mb-4 flex w-full items-center justify-between compact:-mb-1">
               {onExit ? (
                 <button type="button" onClick={onExit} className={`${QUIET_BUTTON} -ml-4`}>
@@ -126,6 +137,7 @@ export function PlayingScreen({
                   <ButtonIcon d="M5 12h14M12 5l7 7-7 7" />
                 </button>
               )}
+              {lives && <Lives left={state.lives} total={SURVIVAL_LIVES} />}
             </div>
           )}
           <div className="flex flex-col items-center gap-3 compact:gap-2">
@@ -133,7 +145,7 @@ export function PlayingScreen({
             <ScoreCounter
               points={scoreFor(state.usedWords)}
               words={state.usedWords.length}
-              wordsText={wordCountLabel(state.mode, state.usedWords.length)}
+              wordsText={wordCountLabel(state.usedWords.length)}
               lastWordPoints={lastWord ? wordPoints(lastWord) : undefined}
               best={best}
             />
@@ -191,8 +203,8 @@ export function PlayingScreen({
       >
         <AnswerInput
           onSubmit={onSubmit}
-          warning={state.warning ? explainWarning(state.warning, pair) : null}
-          shakeKey={state.warningCount}
+          warning={message}
+          shakeKey={state.warningCount + state.livesLost}
           locked={counting}
           onTextChange={setTyped}
         />

@@ -1,15 +1,17 @@
 // Tests for the game modes (Streak, Sprint and Zen) and the rules that differ.
 import { describe, expect, it } from "vitest";
-import { SPRINT_SECONDS, TIME_LIMITS } from "@/lib/game/config";
+import { SPRINT_SECONDS, SURVIVAL_LIVES, TIME_LIMITS } from "@/lib/game/config";
 import {
   GAME_MODES,
   TIMED_MODES,
+  hasLives,
   isGameMode,
   isSprint,
   isTimedMode,
   isZen,
   modeLabel,
   modeSeconds,
+  startingLives,
   warnsInstead,
   wordCountLabel,
 } from "@/lib/game/modes";
@@ -74,10 +76,22 @@ describe("warnsInstead", () => {
 });
 
 describe("wordCountLabel", () => {
-  it("says Streak N in Streak, and N word(s) in Sprint", () => {
-    expect(wordCountLabel(10, 4)).toBe("Streak 4");
-    expect(wordCountLabel("sprint", 4)).toBe("4 words");
-    expect(wordCountLabel("sprint", 1)).toBe("1 word");
-    expect(wordCountLabel("zen", 3)).toBe("3 words");
+  it("says N word(s) in every mode", () => {
+    expect(wordCountLabel(4)).toBe("4 words");
+    expect(wordCountLabel(1)).toBe("1 word");
+    expect(wordCountLabel(0)).toBe("0 words");
+  });
+});
+
+describe("lives", () => {
+  it("only Survival has lives, and it starts with SURVIVAL_LIVES", () => {
+    for (const limit of [10, 5, 3] as const) {
+      expect(hasLives(limit)).toBe(true);
+      expect(startingLives(limit)).toBe(SURVIVAL_LIVES);
+    }
+    expect(hasLives("sprint")).toBe(false);
+    expect(hasLives("zen")).toBe(false);
+    expect(startingLives("sprint")).toBe(0);
+    expect(startingLives("zen")).toBe(0);
   });
 });

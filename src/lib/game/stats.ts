@@ -114,12 +114,16 @@ export function previousDay(day: string): string {
 
 /**
  * How many pairs were skipped in a finished game. pairsShown counts the pairs
- * shown BEFORE the current one, and each was either answered or skipped. So
- * this is always 0 in Survival (no Skip), and the pair still on screen when
- * the game ended never counts as a skip.
+ * shown BEFORE the current one, and each was answered, skipped or (Survival)
+ * cost a life. So this is always 0 in Survival (no Skip; a lost life isn't a
+ * skip), and the pair still on screen when the game ended never counts.
  */
-export function skippedPairs(state: { pairsShown: number; usedWords: readonly string[] }): number {
-  return Math.max(0, state.pairsShown - state.usedWords.length);
+export function skippedPairs(state: {
+  pairsShown: number;
+  usedWords: readonly string[];
+  livesLost?: number;
+}): number {
+  return Math.max(0, state.pairsShown - state.usedWords.length - (state.livesLost ?? 0));
 }
 
 /** The part of a summary that tracks a day streak (the Daily Weld uses it too). */

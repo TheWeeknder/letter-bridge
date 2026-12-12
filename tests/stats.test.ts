@@ -61,6 +61,10 @@ describe("skippedPairs", () => {
   it("is 0 when every shown pair was answered (Survival)", () => {
     expect(skippedPairs({ pairsShown: 2, usedWords: ["able", "acne"] })).toBe(0);
   });
+
+  it("doesn't count pairs that cost a Survival life as skipped", () => {
+    expect(skippedPairs({ pairsShown: 3, usedWords: ["able", "acne"], livesLost: 1 })).toBe(0);
+  });
 });
 
 describe("recordGame", () => {

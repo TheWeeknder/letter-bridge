@@ -1,8 +1,10 @@
 // =============================================================================
 // modes.ts — the ways to play, and the few rules that differ between them.
 //
-//   Streak (10, 5 or 3)  a fresh timer for EVERY word. A wrong word or running
-//                        out of time ends the game. (Shown as "Survival".)
+//   Streak (10, 5 or 3)  a fresh timer for EVERY word, and SURVIVAL_LIVES lives.
+//                        A wrong word or running out of time costs a life
+//                        (new letters, fresh timer); losing the last one ends
+//                        the game. (Shown as "Survival".)
 //   Sprint ("sprint")    ONE clock for the whole game (SPRINT_SECONDS). A wrong
 //                        word only warns you; you stay on the same letters
 //                        until you find one.
@@ -19,7 +21,7 @@
 // here means a rule like "what counts as a warning?" is written exactly once.
 // =============================================================================
 
-import { SPRINT_SECONDS, TIME_LIMITS, type TimeLimit } from "./config";
+import { SPRINT_SECONDS, SURVIVAL_LIVES, TIME_LIMITS, type TimeLimit } from "./config";
 import type { RejectionReason } from "./types";
 
 /** A mode with a clock: Streak (seconds per word) or Sprint. */
@@ -42,6 +44,16 @@ export function isSprint(mode: GameMode): mode is "sprint" {
 /** Is this the no-clock Zen mode? */
 export function isZen(mode: GameMode): mode is "zen" {
   return mode === "zen";
+}
+
+/** Does this mode have lives? Only Streak (Survival): Sprint and Zen never lose any. */
+export function hasLives(mode: GameMode): mode is TimeLimit {
+  return !isSprint(mode) && !isZen(mode);
+}
+
+/** How many lives a game in this mode starts with (0 = the mode has none). */
+export function startingLives(mode: GameMode): number {
+  return hasLives(mode) ? SURVIVAL_LIVES : 0;
 }
 
 /** Is `value` a real mode (any of them)? */
@@ -84,13 +96,12 @@ export function modeLabel(mode: GameMode): string {
 }
 
 /**
- * How the number of accepted words is described next to the points:
- * "Streak 4" in Streak (they were in a row), "4 words" / "1 word" in Sprint
- * and Zen.
+ * How the number of accepted words is described next to the points: "4 words"
+ * or "1 word", in every mode. (Survival used to say "Streak 4", but with lives
+ * the words aren't always in a row any more.)
  */
-export function wordCountLabel(mode: GameMode, words: number): string {
-  if (isSprint(mode) || isZen(mode)) return `${words} ${words === 1 ? "word" : "words"}`;
-  return `Streak ${words}`;
+export function wordCountLabel(words: number): string {
+  return `${words} ${words === 1 ? "word" : "words"}`;
 }
 
 /**
@@ -99,7 +110,7 @@ export function wordCountLabel(mode: GameMode, words: number): string {
  * - Sprint and Zen: every mistake just warns. Only the clock ends a sprint;
  *   only Exit ends a Zen game.
  * - Streak: only honest slips warn (too short, already used); a wrong word
- *   ends the game.
+ *   costs a life (see the MISS action in gameReducer.ts).
  * An empty answer never gets this far (the answer box ignores it).
  */
 export function warnsInstead(mode: GameMode, reason: RejectionReason): boolean {

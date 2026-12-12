@@ -12,6 +12,7 @@
 // passed in inside the action.
 //
 // Phases:  setup --START--> countdown --GO--> playing --FAIL--> over --START--> countdown
+//                                         (Survival: MISS on the last life, too)
 //                                               ^   |  (Zen: EXIT) |
 //                                               +---+            +--RESTART--> setup
 //                                                  (RESET from anywhere -> setup)
@@ -24,6 +25,11 @@
 // = how many pairs were skipped (the "Time's up!" screen shows it). Survival
 // has no Skip. The stopwatch that times each word runs
 // in the hook; the time for an accepted word comes in with SUBMIT_CORRECT.
+//
+// SURVIVAL has lives (SURVIVAL_LIVES). Running out of time or a wrong word
+// is a MISS: one life less, new letters, a fresh timer, and the word count
+// carries on. A MISS on the last life ends the game, just like FAIL. The
+// hook picks the new pair (pairAfterSkip), as it does for SKIP.
 //
 // COUNTDOWN: START doesn't begin play straight away. The "3 · 2 · 1" comes
 // first (START_COUNTDOWN_SECONDS); the pair is picked but hidden and nothing
@@ -42,7 +48,7 @@
 // =============================================================================
 
 import { SKIP_PENALTY_SECONDS } from "./config";
-import { isSprint, isZen, modeSeconds } from "./modes";
+import { hasLives, isSprint, isZen, modeSeconds, startingLives } from "./modes";
 import type { GameAction, GameState } from "./types";
 
 /** The state before any game has started. */
@@ -65,6 +71,9 @@ export const initialGameState: GameState = {
   lastInput: null,
   warning: null,
   warningCount: 0,
+  lives: 0,
+  lifeLost: null,
+  livesLost: 0,
 };
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -92,6 +101,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         gameOverReason: null,
         lastInput: null,
         warning: null,
+        lives: startingLives(action.mode), // Survival: SURVIVAL_LIVES; others: 0 (no lives)
+        lifeLost: null,
+        livesLost: 0,
       };
     }
 
@@ -124,6 +136,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         timerId: freshTimer ? state.timerId + 1 : state.timerId,
         timerSeconds: isSprint(mode) || isZen(mode) ? state.timerSeconds : modeSeconds(mode),
         warning: null, // new pair: the old warning no longer applies
+        lifeLost: null, // ...and neither does the "you lost a life" message
       };
     }
 
@@ -164,10 +177,44 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         warning: action.warning,
         warningCount: state.warningCount + 1,
+        lifeLost: null, // the newest message wins
       };
     }
 
-    // --- Wrong answer (Streak) or time ran out: game over ---------------------
+    // --- Survival: time ran out or a wrong word ---------------------------
+    // More than one life left: lose one, and carry on with new letters and a
+    // fresh timer. The words found so far (and the points) are kept.
+    // Last life: game over, exactly like FAIL (lives drop to 0).
+    case "MISS": {
+      if (state.phase !== "playing" || state.mode === null || !state.pair) return state;
+      if (!hasLives(state.mode)) return state; // Sprint and Zen have no lives
+      if (state.lives <= 1) {
+        return {
+          ...state,
+          phase: "over",
+          lives: 0,
+          livesLost: state.livesLost + 1,
+          gameOverReason: action.reason,
+          lastInput: action.input ?? null,
+        };
+      }
+      return {
+        ...state,
+        lives: state.lives - 1,
+        livesLost: state.livesLost + 1,
+        lifeLost: { reason: action.reason, input: action.input ?? null, pair: state.pair },
+        pair: action.nextPair,
+        pairsShown: state.pairsShown + 1,
+        round: state.round + (action.advance ?? 1),
+        roundId: state.roundId + 1,
+        timerId: state.timerId + 1, // a fresh timer for the new letters
+        timerSeconds: modeSeconds(state.mode),
+        warning: null,
+      };
+    }
+
+    // --- Game over: Sprint's clock ran out, or the room server says you're out ---
+    // (Survival's own mistakes go through MISS, which ends the game on the last life.)
     case "FAIL": {
       if (state.phase !== "playing") return state;
       return {

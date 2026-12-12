@@ -30,6 +30,7 @@ import {
   DAILY_SKIPS,
   DAILY_TARGET_BONUS,
   DAILY_TIER_PLAN,
+  SURVIVAL_LIVES,
 } from "@/lib/game/config";
 import { sprintDuration } from "@/lib/game/modes";
 import { RatingKey, RuleIcon } from "./RuleParts";
@@ -78,7 +79,7 @@ export function WaysToPlay() {
             </>
           }
         >
-          Survival: a fresh timer for every word, and one wrong word ends it. Sprint: one clock, {sprintDuration()}{" "}
+          Survival: a fresh timer for every word, and {SURVIVAL_LIVES} lives. Sprint: one clock, {sprintDuration()}{" "}
           long, for as many words as you can. Play alone or with friends; your best scores are saved on this device.
         </ModeRow>
         <li className="flex gap-3 px-4 py-4 text-sm">

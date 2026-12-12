@@ -30,7 +30,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { START_COUNTDOWN_SECONDS } from "@/lib/game/config";
 import { getExampleWords } from "@/lib/game/examples";
 import { gameReducer, initialGameState } from "@/lib/game/gameReducer";
-import { type GameMode, isSprint, isZen, warnsInstead } from "@/lib/game/modes";
+import { type GameMode, hasLives, isSprint, isZen, warnsInstead } from "@/lib/game/modes";
 import { normalizeWord } from "@/lib/game/normalize";
 import { newSeed, pairAfterSkip, pairForRound } from "@/lib/game/random";
 import type { GameOverReason, GameState, LetterPair, WordData } from "@/lib/game/types";
@@ -71,12 +71,13 @@ export interface UseGameOptions {
       round: number;
       skips: number;
       secondsLeft?: number;
+      lives?: number; // Survival: lives left (left out = a full set)
     };
     /** When play begins (this device's Date.now() ms). Still ahead = show the 3 · 2 · 1 first. */
     startsAt?: number;
   };
   /**
-   * Called for every answer that counts: right OR game-ending (not warnings).
+   * Called for every answer that counts: right OR wrong (not warnings).
    * `round` = the place in the pair sequence it was for (state.round).
    */
   onAnswer?: (round: number, input: string) => void;
@@ -116,6 +117,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
           // secondsLeft already has earlier skips taken off, so the penalty
           // for THIS countdown starts again from 0 (timePenalty from START).
           timerSeconds: resume.secondsLeft ?? counting.timerSeconds,
+          lives: resume.lives ?? counting.lives,
         }
       : counting;
     // The room's start moment already passed (e.g. a reload mid-game)? Then
@@ -145,7 +147,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     penaltySeconds: state.timePenalty,
     onExpire: () => {
       onTimeout?.(state.round);
-      dispatch({ type: "FAIL", reason: "TIMEOUT" });
+      endRound("TIMEOUT");
     },
   });
 
@@ -168,6 +170,21 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     dispatch({ type: "START", mode, seed, pair: pairForRound(data, seed, 0) });
   }
 
+  /**
+   * Time ran out, or a wrong word that doesn't just warn. Survival: a MISS
+   * (one life less and new letters; the reducer ends the game on the last
+   * life). Every other mode: game over.
+   */
+  function endRound(reason: GameOverReason, input?: string) {
+    if (data && state.mode !== null && hasLives(state.mode) && state.seed !== null && state.pair) {
+      // The same move the room server makes: never back to the same letters.
+      const { nextPair, advance } = pairAfterSkip(data, state.seed, state.round, state.pair);
+      dispatch({ type: "MISS", reason, input, nextPair, advance });
+    } else {
+      dispatch({ type: "FAIL", reason, input });
+    }
+  }
+
   function submit(input: string) {
     if (!data || state.phase !== "playing" || !state.pair || state.seed === null || state.mode === null) return;
 
@@ -175,7 +192,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
     // Checking here means a late answer can never sneak through.
     if (isTimeUp()) {
       onTimeout?.(state.round);
-      dispatch({ type: "FAIL", reason: "TIMEOUT", input });
+      endRound("TIMEOUT", input);
       return;
     }
 
@@ -206,7 +223,7 @@ export function useGame(data: WordData | null, options: UseGameOptions = {}): Us
       // Sprint it's every mistake.
       dispatch({ type: "WARN", warning: { reason: result.reason, word: normalizeWord(input) } });
     } else {
-      dispatch({ type: "FAIL", reason: result.reason, input });
+      endRound(result.reason, input); // Survival: costs a life
     }
   }
 
