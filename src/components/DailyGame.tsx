@@ -271,7 +271,11 @@ export function DailyGame() {
         open={rulesOpen}
         number={puzzle.number}
         onClose={() => setRulesOpen(false)}
-        onStart={() => {
+        // No name saved yet (a first-timer): the pop-up asks for one, so the
+        // result goes on the board with it. It's sent when the run ends.
+        askName={nickname === null}
+        onStart={(name) => {
+          if (name) setNickname(name); // remembered for next time (and for rooms)
           setRulesOpen(false);
           boardStartRef.current = startRun(puzzle.day); // runs alongside the 3 · 2 · 1
           start(false);

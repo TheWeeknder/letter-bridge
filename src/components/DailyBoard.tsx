@@ -5,13 +5,17 @@
 //
 //   Today's board                         1,203 players
 //   You're #42 of 1,203
+//   [ nickname ] [ Add ]                       <- only if you have no name yet
 //   ┌──────────────────────────────────────────────┐
 //   │ 1  Juniper        ■■■■■■■              58 │
 //   │ 2  Anonymous      ■■■■■■□              54 │
 //   │ …                                          │
 //   │ 42 Ann (you)      ■■□■■□■              31 │   <- highlighted
 //   └──────────────────────────────────────────────┘
-//   [ nickname ] [ Add ]                       <- only if you have no name yet
+//
+// The name box sits right under your place, ABOVE the list, so it's seen
+// without scrolling past the top 10. (New players are also asked for a name
+// in the rules pop-up before their first run, see DailyRulesDialog.)
 //
 // Not on the board? A quiet line says why (offline when the run started, the
 // first start ran out of time, played on another device). If the server
@@ -133,6 +137,7 @@ export function DailyBoard({ status, view, submitProblem, nickname, onRename }: 
               ? `You're #${you.rank.toLocaleString()} of ${view.players.toLocaleString()}`
               : notOnBoardText(view, submitProblem)}
           </p>
+          {you && you.entry.name === null && <NameForm nickname={nickname} onRename={onRename} />}
           {view.top.length > 0 && (
             <ol className={LIST_CARD}>
               {view.top.map((entry) => {
@@ -150,7 +155,6 @@ export function DailyBoard({ status, view, submitProblem, nickname, onRename }: 
               )}
             </ol>
           )}
-          {you && you.entry.name === null && <NameForm nickname={nickname} onRename={onRename} />}
         </>
       )}
     </section>

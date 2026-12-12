@@ -12,6 +12,8 @@
 //       🟩 beat the average · 🟨 nearly there · ⬜ any other word
 //   ★ Beat the average. Each pair has a hidden one.
 //   ◷ 2 minutes for all 7, plus 1 skip.
+//   Your name on the board (optional)       <- only with askName
+//   [ Nickname            ]
 //   [ Start ]   Not now
 //
 // WHY so short: it's read just before the clock starts, so only what you
@@ -20,6 +22,11 @@
 //
 // With `onStart` it shows Start (begins the 3 · 2 · 1) and Not now. Without
 // it (the "How it works" link after you've played) it just has "Got it".
+// With `askName` (a player with no saved nickname, before today's run) it
+// also asks for a name for the global board, so a first-timer's result goes
+// on it with their name instead of "Anonymous". Blank is fine. The name is
+// checked with the board's own filter (isAllowedName) before the run starts,
+// so a refused name is caught here, not after the run.
 // With `archive` (a past puzzle on /daily/archive/N) the sticker says
 // "Archive" and a fifth rule says archive games never count (not obvious
 // on a past puzzle, so it's the one extra line).
@@ -28,23 +35,102 @@
 // "Ways to play", so the two always explain the squares the same way.
 // =============================================================================
 
+import { type FormEvent, useState } from "react";
 import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
+import { NICKNAME_MAX_LENGTH } from "@/lib/multiplayer/config";
+import { isAllowedName } from "@/lib/multiplayer/dailyBoard";
+import { cleanNickname } from "@/lib/multiplayer/room";
 import { Dialog } from "./Dialog";
 import { RatingKey, RuleIcon } from "./RuleParts";
-import { Button, QUIET_BUTTON, STICKER } from "./ui";
+import { Button, INPUT_BASE, INPUT_BORDER, QUIET_BUTTON, STICKER } from "./ui";
 
 export interface DailyRulesDialogProps {
   open: boolean;
   number: number; // the puzzle number, for the title
   onClose: () => void;
-  onStart?: () => void; // left out = just reading the rules again ("Got it")
+  // Start pressed. `name`: what was typed in the name field (cleaned and
+  // allowed), or null if it was left blank or not shown.
+  onStart?: (name: string | null) => void; // left out = just reading the rules again ("Got it")
   archive?: boolean; // a past puzzle from the archive (never counts)
+  askName?: boolean; // also ask for a name for today's board (no nickname saved yet)
 }
 
 const minutes = DAILY_SECONDS / 60;
 const pairs = DAILY_TIER_PLAN.length;
 
-export function DailyRulesDialog({ open, number, onClose, onStart, archive = false }: DailyRulesDialogProps) {
+/** Start and Not now, with (askName) the optional name field above them. */
+function StartForm({
+  askName,
+  onStart,
+  onClose,
+}: {
+  askName: boolean;
+  onStart: (name: string | null) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [rejected, setRejected] = useState(false);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault(); // stay on this page
+    const clean = askName ? cleanNickname(name) : "";
+    // The board would refuse it: say so now, while it's easy to change.
+    if (clean && !isAllowedName(clean)) {
+      setRejected(true);
+      return;
+    }
+    onStart(clean || null);
+  }
+
+  return (
+    // A form, so Enter in the name field starts too.
+    <form onSubmit={handleSubmit} className="flex flex-col items-center gap-2">
+      {askName && (
+        <div className="mb-2 flex w-full flex-col gap-2 text-left">
+          <label htmlFor="rules-name" className="text-sm font-semibold">
+            Your name on the board <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input
+            id="rules-name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setRejected(false);
+            }}
+            maxLength={NICKNAME_MAX_LENGTH}
+            placeholder="Nickname"
+            autoComplete="nickname"
+            aria-invalid={rejected || undefined}
+            aria-describedby={rejected ? "rules-name-problem" : undefined}
+            className={`${INPUT_BASE} ${rejected ? INPUT_BORDER.invalid : INPUT_BORDER.normal} text-left`}
+          />
+          {rejected && (
+            <p id="rules-name-problem" role="status" className="text-sm text-danger">
+              That name isn&apos;t allowed on the board. Try another.
+            </p>
+          )}
+        </div>
+      )}
+      {/* autoFocus: Enter or Space starts straight away (and on phones the
+          keyboard only comes up if you tap the name field). */}
+      <Button type="submit" className="w-full" autoFocus>
+        Start
+      </Button>
+      <button type="button" className={QUIET_BUTTON} onClick={onClose}>
+        Not now
+      </button>
+    </form>
+  );
+}
+
+export function DailyRulesDialog({
+  open,
+  number,
+  onClose,
+  onStart,
+  archive = false,
+  askName = false,
+}: DailyRulesDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy="daily-rules-title">
       <header className="flex items-center justify-between gap-3">
@@ -113,15 +199,7 @@ export function DailyRulesDialog({ open, number, onClose, onStart, archive = fal
       </ul>
 
       {onStart ? (
-        <div className="flex flex-col items-center gap-2">
-          {/* autoFocus: Enter or Space starts straight away. */}
-          <Button className="w-full" onClick={onStart} autoFocus>
-            Start
-          </Button>
-          <button type="button" className={QUIET_BUTTON} onClick={onClose}>
-            Not now
-          </button>
-        </div>
+        <StartForm askName={askName && !archive} onStart={onStart} onClose={onClose} />
       ) : (
         <Button className="w-full" onClick={onClose} autoFocus>
           Got it
