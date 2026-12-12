@@ -76,10 +76,10 @@ One board per day, kept on the room server (the same Cloudflare server as multip
 
 ### Playing with friends
 
-Choose **Play with friends**, then **Create a room**, and share the room with up to 5 friends. The easiest way is the **QR code** at the top of the waiting room: they scan it with their phone camera and pick a nickname. Under **Other ways to join** are the 5-letter code (friends choose **Play with friends** and type it under **Have a code?**) and **Copy invite link**. The first player in the room is the host: they choose the mode (Streak 10s/5s/3s or the 1-minute Sprint) and press **Start game**.
+Choose **Play with friends**, then **Create a room**, and share the room with up to 5 friends. The easiest way is the **QR code** at the top of the waiting room: they scan it with their phone camera and pick a nickname. Under **Other ways to join** are the 5-letter code (friends choose **Play with friends** and type it under **Have a code?**) and **Copy invite link**. The first player in the room is the host: they choose the mode (Survival 10s/5s/3s or the 1-minute Sprint) and press **Start game**.
 
 Everyone then gets the **same letter pairs in the same order** and plays their own game, with the others' scores shown live above the letters.
-- **Streak:** each player has their own timer. A wrong word or running out of time knocks you out; too-short or repeated words are only warnings. When everyone is out, the **most points wins** (on equal points, whoever lasted longer).
+- **Survival (Streak):** each player has their own timer and 2 lives (everyone's hearts show above the letters). A wrong word or running out of time costs a life and gives you new letters; losing the last one knocks you out. Too-short or repeated words are only warnings. When everyone is out, the **most points wins** (on equal points, whoever lasted longer).
 - **Sprint:** one 1-minute clock for everyone, and mistakes only warn. When time is up, **the most points wins**. Equal points share the place ("It's a tie!"). Because longer words score more, finding the same number of words is rarely a tie.
 
 The host can then press **Play again** to go straight into the next 3 · 2 · 1 with the same mode, or **Back to waiting room** to change the mode or let more friends join. Anyone can **Leave room** to go home.

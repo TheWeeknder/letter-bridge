@@ -66,7 +66,15 @@ export function WaysToPlay() {
         Ways to play
       </h3>
       <ul className={LIST_CARD}>
-        <ModeRow lead="Classic." icon={<path d="M8 5v14l11-7z" />}>
+        <ModeRow
+          lead="Classic."
+          icon={
+            // A play button, as tall as the other icons (3 to 21) and set a
+            // little left of centre, so it LOOKS centred (a triangle's weight
+            // sits on its flat side).
+            <path d="M6 3v18l14-9z" />
+          }
+        >
           No clock: take your time, and skip any pair you&apos;re stuck on.
         </ModeRow>
         <ModeRow

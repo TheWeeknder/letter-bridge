@@ -2,7 +2,7 @@
 // function, so a whole multiplayer game can be "played" with plain function
 // calls. The server clock is passed in as `now`, so timing is testable too.
 import { describe, expect, it } from "vitest";
-import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS, START_COUNTDOWN_SECONDS } from "@/lib/game/config";
+import { SKIP_PENALTY_SECONDS, SPRINT_SECONDS, START_COUNTDOWN_SECONDS, SURVIVAL_LIVES } from "@/lib/game/config";
 import type { TimedMode } from "@/lib/game/modes";
 import { pairAfterSkip } from "@/lib/game/random";
 import { MAX_PLAYERS, RECONNECT_GRACE_MS, TIMEOUT_GRACE_MS } from "@/lib/multiplayer/config";
@@ -81,8 +81,18 @@ function skip(state: RoomState, id: string, now: number): RoomEvent {
   return { type: "skip", playerId: id, round: player(state, id).round, now };
 }
 
+/**
+ * Everyone still playing goes down to their last life, so the next miss
+ * knocks them out. Most tests here are about knock-outs; "Survival lives"
+ * below tests the lives themselves.
+ */
+function lastLife(state: RoomState): RoomState {
+  return { ...state, players: state.players.map((p) => (p.status === "playing" ? { ...p, lives: 1 } : p)) };
+}
+
 const twoPlayers = apply(createRoom(), join("a", "Ann"), join("b", "Bo"));
-const playing = apply(twoPlayers, start("a"));
+const withLives = apply(twoPlayers, start("a")); // a fresh Survival game: every life
+const playing = lastLife(withLives);
 
 describe("join", () => {
   it("adds players in order and makes the first one host", () => {
@@ -451,7 +461,7 @@ describe("kick", () => {
   // the browser tries to rejoin automatically, and must still be refused.
   const threeDone = () =>
     apply(
-      apply(three, start("a")),
+      lastLife(apply(three, start("a"))),
       { type: "timeout", playerId: "a", round: 0 },
       { type: "timeout", playerId: "b", round: 0 },
       { type: "timeout", playerId: "c", round: 0 },
@@ -483,6 +493,66 @@ describe("cleanNickname", () => {
   it("removes control characters and cuts long names", () => {
     expect(cleanNickname("A\u0000nn")).toBe("Ann");
     expect(cleanNickname("x".repeat(40)).length).toBe(16);
+  });
+});
+
+describe("Survival lives", () => {
+  it("everyone starts a Survival game with every life; Sprint has none", () => {
+    expect(withLives.players.map((p) => p.lives)).toEqual([SURVIVAL_LIVES, SURVIVAL_LIVES]);
+    const sprint = apply(twoPlayers, start("a", T0 - COUNTDOWN_MS, "sprint"));
+    expect(sprint.players.map((p) => p.lives)).toEqual([0, 0]);
+  });
+
+  it("a wrong answer costs a life: new letters (the same as the screen picks) and a fresh clock", () => {
+    const before = player(withLives, "a");
+    const after = apply(withLives, answer(withLives, "a", T0 + 500, "zebra"));
+    const { nextPair, advance } = pairAfterSkip(WORDS, "seed-1", before.round, before.pair!);
+    expect(player(after, "a")).toMatchObject({
+      status: "playing",
+      lives: SURVIVAL_LIVES - 1,
+      pair: nextPair,
+      round: before.round + advance,
+      roundStartedAt: T0 + 500, // the new letters' clock starts now
+      streak: 0,
+      usedWords: [],
+    });
+    expect(roundEndsAt(player(after, "a"), after)).toBe(T0 + 500 + 5000);
+  });
+
+  it("a timeout costs a life, and the new clock starts when the old one ran out", () => {
+    // However it's noticed: their own screen, a late answer, or the server's clock.
+    const reported = apply(withLives, { type: "timeout", playerId: "a", round: 0 });
+    const lateAnswer = apply(withLives, answer(withLives, "a", T0 + 5000 + TIMEOUT_GRACE_MS + 1));
+    const serverClock = apply(withLives, { type: "tick", now: T0 + 5000 + TIMEOUT_GRACE_MS + 1 });
+    for (const state of [reported, lateAnswer, serverClock]) {
+      expect(player(state, "a")).toMatchObject({ status: "playing", lives: SURVIVAL_LIVES - 1, roundStartedAt: T0 + 5000 });
+    }
+  });
+
+  it("a late message about the round a life was lost on is ignored", () => {
+    const missed = apply(withLives, { type: "timeout", playerId: "a", round: 0 });
+    expect(apply(missed, { type: "timeout", playerId: "a", round: 0 })).toEqual(missed);
+  });
+
+  it("losing the last life knocks the player out", () => {
+    let state = withLives;
+    for (let i = 0; i < SURVIVAL_LIVES; i++) state = apply(state, answer(state, "a", T0 + 100 * (i + 1), "zebra"));
+    expect(player(state, "a")).toMatchObject({ status: "out", lives: 0, lastInput: "zebra" });
+  });
+
+  it("a server that slept through several rounds takes a life for each one", () => {
+    // Every round is 5s; long enough asleep and every life is gone.
+    const late = T0 + SURVIVAL_LIVES * 5000 + TIMEOUT_GRACE_MS + 1;
+    const state = apply(withLives, { type: "tick", now: late });
+    expect(player(state, "a")).toMatchObject({ status: "out", lives: 0, gameOverReason: "TIMEOUT" });
+    expect(player(state, "a").outAt).toBe(T0 + SURVIVAL_LIVES * 5000); // when the LAST clock ran out
+  });
+
+  it("words found before a lost life still count", () => {
+    const one = apply(withLives, answer(withLives, "a", T0 + 100));
+    const missed = apply(one, answer(one, "a", T0 + 200, "zebra"));
+    expect(player(missed, "a")).toMatchObject({ streak: 1, lives: SURVIVAL_LIVES - 1 });
+    expect(player(missed, "a").usedWords).toHaveLength(1);
   });
 });
 

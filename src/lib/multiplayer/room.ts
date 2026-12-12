@@ -23,14 +23,16 @@
 //
 // Every player gets the SAME sequence of letter pairs (from the shared seed)
 // and plays their own game. Two modes (see lib/game/modes.ts):
-//   Streak  "parallel survival": your own timer per word; a wrong answer or
-//           running out of time knocks you out.
+//   Streak  "parallel survival": your own timer per word, and SURVIVAL_LIVES
+//           lives. A wrong answer or running out of time costs a life: new
+//           letters (pairAfterSkip, the same move the player's screen makes)
+//           with a fresh timer. Losing the last life knocks you out.
 //   Sprint  one shared clock for everyone; wrong answers only warn, so
 //           everyone plays until time is up. A player can SKIP a pair, but
 //           each skip takes SKIP_PENALTY_SECONDS off THEIR clock only (so
 //           skippers run out of time before the others).
 // Each player's place in the pair sequence is their `round`. It's the same
-// as their streak unless they skipped. Answers, skips and timeouts name the
+// as their streak unless they skipped (Sprint) or lost a life (Streak). Answers, skips and timeouts name the
 // round they're for, so a late message about an old pair is ignored.
 // In both, the most POINTS wins: one point per letter of every accepted
 // word (see lib/game/scoring.ts), so longer words beat more short ones.
@@ -41,7 +43,7 @@
 // nobody's clock runs during it. Answers sent before then are ignored.
 // =============================================================================
 
-import { isSprint, modeSeconds, type TimedMode, warnsInstead } from "../game/modes";
+import { hasLives, isSprint, modeSeconds, startingLives, type TimedMode, warnsInstead } from "../game/modes";
 import { SKIP_PENALTY_SECONDS, START_COUNTDOWN_SECONDS } from "../game/config";
 import { pairAfterSkip, pairForRound } from "../game/random";
 import { scoreFor } from "../game/scoring";
@@ -63,8 +65,9 @@ export interface RoomPlayer {
   streak: number;
   usedWords: string[]; // words accepted this game, in order
   pair: LetterPair | null; // the pair this player is answering right now
-  round: number; // where `pair` is in the shared sequence (pairForRound); = streak unless they skipped
+  round: number; // where `pair` is in the shared sequence (pairForRound); = streak unless they skipped or lost a life
   skips: number; // Sprint: pairs skipped this game; each one took SKIP_PENALTY_SECONDS off their clock
+  lives: number; // Streak: lives left (starts at SURVIVAL_LIVES; 0 once out, and always 0 in Sprint)
   roundStartedAt: number | null; // server time (ms) the current round began
   outAt: number | null; // server time (ms) they were knocked out
   gameOverReason: GameOverReason | null;
@@ -123,6 +126,7 @@ function lobbyPlayer(id: string, name: string): RoomPlayer {
     pair: null,
     round: 0,
     skips: 0,
+    lives: 0,
     roundStartedAt: null,
     outAt: null,
     gameOverReason: null,
@@ -218,12 +222,35 @@ function knockOut(player: RoomPlayer, reason: GameOverReason, outAt: number | nu
 }
 
 /**
- * Knock a player out for running out of time. They count as out at the
- * moment their time ran out (roundEndsAt), whoever noticed it: their own
- * screen, a late answer, or the server's clock a moment later.
+ * A wrong answer or a timeout. Streak, with more than one life left: lose a
+ * life and move on to new letters with a fresh timer from `at`. The new pair
+ * comes from pairAfterSkip, exactly as the player's screen picks it (useGame),
+ * so both stay on the same letters. Otherwise (the last life, or Sprint):
+ * knocked out at `at`.
  */
-function timeOut(player: RoomPlayer, state: RoomState, input: string | null): RoomPlayer {
-  return knockOut(player, "TIMEOUT", roundEndsAt(player, state), input);
+function miss(
+  player: RoomPlayer,
+  state: RoomState,
+  words: RoomWords | undefined,
+  reason: GameOverReason,
+  at: number | null,
+  input: string | null,
+): RoomPlayer {
+  const canContinue =
+    state.mode !== null && hasLives(state.mode) && player.lives > 1 && words && state.seed !== null && player.pair;
+  if (!canContinue || at === null) return { ...knockOut(player, reason, at, input), lives: 0 };
+  const { nextPair, advance } = pairAfterSkip(words, state.seed!, player.round, player.pair!);
+  return { ...player, lives: player.lives - 1, pair: nextPair, round: player.round + advance, roundStartedAt: at };
+}
+
+/**
+ * Running out of time: a miss (above) at the moment their time ran out
+ * (roundEndsAt), whoever noticed it: their own screen, a late answer, or the
+ * server's clock a moment later. So a lost life's fresh timer starts right
+ * when the old one ended, and a knockout's `outAt` means the same for everyone.
+ */
+function timeOut(player: RoomPlayer, state: RoomState, words: RoomWords | undefined, input: string | null): RoomPlayer {
+  return miss(player, state, words, "TIMEOUT", roundEndsAt(player, state), input);
 }
 
 /** Free a seat; if it was the host's, the longest-waiting player takes over. */
@@ -269,6 +296,7 @@ function beginGame(state: RoomState, mode: TimedMode, seed: string, now: number,
       ...lobbyPlayer(p.id, p.name),
       status: "playing",
       pair: firstPair,
+      lives: startingLives(mode), // Streak: SURVIVAL_LIVES; Sprint: 0
       roundStartedAt: playStartsAt,
     })),
   };
@@ -353,7 +381,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       // Too late? The server's clock has the final say.
       const deadline = roundDeadline(player, state);
       if (deadline !== null && event.now > deadline) {
-        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, event.input))));
+        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, words, event.input))));
       }
 
       const result = validateAnswer({
@@ -382,7 +410,10 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       // anything): the player just tries again, nothing changes.
       if (warnsInstead(state.mode, result.reason)) return accept(state);
 
-      return accept(finishIfDone(updatePlayer(state, player.id, (p) => knockOut(p, result.reason, event.now, event.input))));
+      // A wrong word: Streak costs a life (knocked out on the last one).
+      return accept(
+        finishIfDone(updatePlayer(state, player.id, (p) => miss(p, state, words, result.reason, event.now, event.input))),
+      );
     }
 
     // --- Sprint: a player skipped their pair ---------------------------------
@@ -405,7 +436,7 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
       // Too late? Their time had already run out.
       const deadline = roundDeadline(player, state);
       if (deadline !== null && event.now > deadline) {
-        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, null))));
+        return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, words, null))));
       }
 
       const { nextPair, advance } = pairAfterSkip(words, state.seed, player.round, player.pair);
@@ -421,25 +452,33 @@ export function roomReducer(state: RoomState, event: RoomEvent, words?: RoomWord
     }
 
     // --- A player's own timer ran out ----------------------------------------
-    // Trusted as-is: claiming your own timeout only ever hurts you.
+    // Trusted as-is: claiming your own timeout only ever hurts you (a life,
+    // or in Sprint and on the last life, the game).
     case "timeout": {
       const player = state.players.find((p) => p.id === event.playerId);
       if (state.phase !== "playing" || !player || player.status !== "playing" || event.round !== player.round) {
         return accept(state);
       }
-      return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, null))));
+      return accept(finishIfDone(updatePlayer(state, player.id, (p) => timeOut(p, state, words, null))));
     }
 
-    // --- The server's clock: knock out anyone whose round has expired --------
+    // --- The server's clock: anyone whose round has expired times out --------
     // This catches players whose browser went quiet (closed laptop, slow
     // network, or a tampered page that never reports its own timeout). In
-    // Sprint it's also what ends the game for everyone at once.
+    // Sprint it's also what ends the game for everyone at once. In Streak a
+    // timeout costs a life; if the server was asleep so long that the NEW
+    // round has expired too, that costs the next life (the loop), until the
+    // player is out or has time left.
     // Outside a game it also frees seats that have been empty too long.
     case "tick": {
       if (state.phase === "playing") {
         const players = state.players.map((p) => {
-          const deadline = roundDeadline(p, state);
-          return deadline !== null && event.now > deadline ? timeOut(p, state, null) : p;
+          let player = p;
+          for (;;) {
+            const deadline = roundDeadline(player, state);
+            if (deadline === null || event.now <= deadline) return player;
+            player = timeOut(player, state, words, null); // a life less (new round), or out (no deadline)
+          }
         });
         return accept(finishIfDone({ ...state, players }));
       }

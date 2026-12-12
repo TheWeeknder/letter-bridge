@@ -10,6 +10,9 @@
 //   judges it again with the same rules and dictionary. The server's verdict
 //   is final: if it knocks you out (e.g. your answer arrived too late), your
 //   screen follows.
+// - STREAK has lives: a miss costs one on your screen AND on the server, and
+//   both move you to the same new letters (pairAfterSkip), so they stay in
+//   step. Your opponents' hearts show in the strip above your letters.
 // - SPRINT has a Skip button: new letters, but SKIP_PENALTY_SECONDS off your
 //   own clock (the server takes them off too, so a reload keeps the penalty).
 // - Everyone's game uses the room's seed, so you all get the same pairs.
@@ -85,7 +88,7 @@ export function MultiplayerGame({
 
   const game = useGame(data, {
     // Pick up exactly where the server says we are: our streak, words, pair,
-    // place in the sequence, skips and the time left on the clock. For a new
+    // place in the sequence, skips, lives and the time left on the clock. For a new
     // game that's round 0.
     autoStart:
       room.seed && room.mode
@@ -100,6 +103,7 @@ export function MultiplayerGame({
                     pair: me.pair,
                     round: me.round,
                     skips: me.skips,
+                    lives: me.lives,
                     secondsLeft,
                   }
                 : undefined,
