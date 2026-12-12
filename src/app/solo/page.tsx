@@ -6,7 +6,7 @@
 // lib/game (pure logic) and are wired together by the useGame hook.
 //
 //   loading / error -> waiting for the word lists
-//   "setup"         -> pick a mode, in two steps: Relaxed (no clock; the code's
+//   "setup"         -> pick a mode, in two steps: Classic (no clock; the code's
 //                      "zen") or Timed, which opens Survival (10s/5s/3s per word)
 //                      and Sprint (1 minute)
 //   "playing"       -> score, letters, countdown bar (Zen: stopwatch, Exit, Skip;
@@ -43,13 +43,13 @@ export default function SoloPage() {
   const { state, secondsLeft, secondsElapsed, startsAt, start, submit, reset, restart, skip, exit, exampleWords } =
     useGame(data);
 
-  // "Pick a mode" has two steps: Relaxed / Timed first, then the timed modes.
+  // "Pick a mode" has two steps: Classic / Timed first, then the timed modes.
   const [setupView, setSetupView] = useState<"choose" | "timed">("choose");
 
   // Next.js keeps this page alive (hidden) when you navigate away, so its
   // state would otherwise still be there when you come back: e.g. the old
   // game-over screen. This cleanup runs whenever the page is hidden and
-  // resets the game, so "Play solo" always opens on the mode options.
+  // resets the game, so "Play classic" always opens on the mode options.
   // (useLayoutEffect: the reset happens before the page is hidden, so the
   // old screen never flashes on the way back.)
   useLayoutEffect(
@@ -69,7 +69,7 @@ export default function SoloPage() {
   // they're right on the very first render.
   const [boardBeforeGame, setBoardBeforeGame] = useState<HighScoreEntry[]>([]);
 
-  /** The Relaxed summary's "Pick a mode": back to the first step. */
+  /** The Classic summary's "Pick a mode": back to the first step. */
   function pickMode() {
     restart();
     setSetupView("choose");
@@ -95,10 +95,10 @@ export default function SoloPage() {
     if (lastMode) startGame(lastMode);
   }
 
-  // Pairs skipped this game (Sprint and Relaxed only; always 0 in Survival).
+  // Pairs skipped this game (Sprint and Classic only; always 0 in Survival).
   const skipped = skippedPairs(state);
 
-  // When a game ends (by a wrong answer, the timer OR Relaxed's Exit):
+  // When a game ends (by a wrong answer, the timer OR Classic's Exit):
   //   1. count it on the Stats page (every solo mode), then
   //   2. save it to the high score board if it made it (timed modes only).
   // An effect is the one place that sees every way a game can end.
@@ -110,12 +110,12 @@ export default function SoloPage() {
     if (handledRoundRef.current === state.roundId) return;
     handledRoundRef.current = state.roundId;
 
-    // 1. Stats. A Relaxed game exited before answering OR skipping anything
+    // 1. Stats. A Classic game exited before answering OR skipping anything
     //    isn't really a game, so it isn't counted.
     const words = state.usedWords.length;
     if (!(isZen(state.mode) && words === 0 && skipped === 0)) record({ mode: state.mode, words, skipped });
 
-    // 2. High scores (Relaxed has no board).
+    // 2. High scores (Classic has no board).
     if (isZen(state.mode)) return;
     if (rankFor(boardBeforeGame, scoreFor(state.usedWords)) === null) return; // didn't make the board
     save(state.mode, { streak: state.streak, words: state.usedWords });
@@ -135,7 +135,7 @@ export default function SoloPage() {
       {data && state.phase === "setup" && setupView === "choose" && (
         <section className="flex w-full flex-col items-center gap-8 text-center">
           <ScreenHeader title="Pick a mode" />
-          <ModeChoice onRelaxed={() => startGame("zen")} onTimed={() => setSetupView("timed")} />
+          <ModeChoice onClassic={() => startGame("zen")} onTimed={() => setSetupView("timed")} />
           <BackLink />
         </section>
       )}

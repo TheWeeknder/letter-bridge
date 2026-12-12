@@ -30,7 +30,7 @@ export const STATS_TABS: readonly StatsTab[] = ["all", "zen", 10, 5, 3, "sprint"
 /** The running totals for one tab. */
 export interface ModeStats {
   played: number; // games finished
-  skipped: number; // pairs skipped, all games together (only Sprint and Relaxed can skip)
+  skipped: number; // pairs skipped, all games together (only Sprint and Classic can skip)
   totalWords: number; // words accepted, all games together (for the average)
   mostWords: number; // the most words in a single game
   // How many games ended with each number of words: { 0: 2, 4: 1 } means two

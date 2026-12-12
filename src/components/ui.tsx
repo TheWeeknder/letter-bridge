@@ -135,7 +135,7 @@ export function Button({ variant = "primary", className = "", type = "button", .
   return <button type={type} className={`${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${className}`} {...rest} />;
 }
 
-/** A link that looks like a Button (for moving to another page, e.g. "Play solo"). */
+/** A link that looks like a Button (for moving to another page, e.g. "Play classic"). */
 export function LinkButton({
   href,
   variant = "primary",
@@ -293,7 +293,7 @@ export function BackButton({ onClick, children = "Back" }: { onClick: () => void
 
 /** The drawn icons for the mode cards, 18px, in the text colour (simple line drawings). */
 const MODE_ICON_PATHS = {
-  // Normal: no clock, as long as you like.
+  // Classic: no clock, as long as you like.
   infinity: <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />,
   // Timed: a stopwatch.
   stopwatch: (
@@ -334,7 +334,7 @@ export function ModeIcon({ name }: { name: keyof typeof MODE_ICON_PATHS }) {
  * (with an optional small icon in a little emerald sticker circle beside it),
  * an optional one-line explanation, its key(s) and (optionally) the bests
  * under them.
- * Used by ModeChoice (Normal / Timed) and ModePicker (Survival / Sprint).
+ * Used by ModeChoice (Classic / Timed) and ModePicker (Survival / Sprint).
  * Pass a drawn icon (see ModeIcon) as `icon`; it's decoration only.
  */
 export function ModeCard({

@@ -2,14 +2,14 @@
 // =============================================================================
 // ModeChoice — the first step of solo's "Pick a mode": just two cards.
 //
-//   Relaxed  no timer, take your time        [Play]      starts right away
+//   Classic  no timer, take your time        [Play]      starts right away
 //   Timed    Survival or Sprint              [Choose →]  opens the timed modes
 //
 // WHY two steps: three or more modes side by side was a lot to take in. The
 // real difference is "with a clock or without", so that's the first choice;
 // the timed modes (ModePicker) come second.
 //
-// "Relaxed" (shown as "Normal") is the mode the code calls "zen" (see
+// "Classic" is the mode the code calls "zen" (see
 // lib/game/modes.ts). Same card look as the timed modes (ModeCard in ui.tsx):
 // solid emerald keys (CHOICE_KEY_STATE.action), because tapping one acts
 // right away.
@@ -18,16 +18,16 @@
 import { CHOICE_KEY, CHOICE_KEY_STATE, ModeCard, ModeIcon } from "./ui";
 
 export interface ModeChoiceProps {
-  onRelaxed: () => void; // start a Relaxed game
+  onClassic: () => void; // start a Classic game
   onTimed: () => void; // show the timed modes
 }
 
-export function ModeChoice({ onRelaxed, onTimed }: ModeChoiceProps) {
+export function ModeChoice({ onClassic, onTimed }: ModeChoiceProps) {
   const key = `${CHOICE_KEY} w-full ${CHOICE_KEY_STATE.action}`;
   return (
     <div className="mt-5 flex w-full flex-col items-center gap-4">
-      <ModeCard title="Normal" hint="" >
-        <button type="button" onClick={onRelaxed} className={key}>
+      <ModeCard title="Classic" hint="">
+        <button type="button" onClick={onClassic} className={key}>
           Play
         </button>
       </ModeCard>

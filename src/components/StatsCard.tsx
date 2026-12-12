@@ -63,7 +63,7 @@ export function StatsCard({
   streak,
   canSkip,
 }: {
-  title: string; // "All modes", "Normal", "Survival · 10s"…
+  title: string; // "All modes", "Classic", "Survival · 10s"…
   stats: ModeStats;
   streak: number; // the current day streak, as shown today (see streakFor)
   canSkip: boolean; // false for Survival: show the average words instead of skips

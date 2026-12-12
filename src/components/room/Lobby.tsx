@@ -94,7 +94,7 @@ export function Lobby({ code, room, myId, error, onStart, onChangeName, onKick, 
       {isHost ? (
         <div className="flex w-full max-w-sm flex-col items-center gap-6">
           {/* The same Survival / Sprint cards as solo's timed screen (rooms
-              never play Relaxed). Paper keys; the chosen one is emerald. */}
+              never play Classic). Paper keys; the chosen one is emerald. */}
           <ModePicker onPick={(picked) => isTimedMode(picked) && setMode(picked)} selected={mode} />
           <Button className="w-full" disabled={!enoughPlayers} onClick={() => onStart(mode)}>
             Start game

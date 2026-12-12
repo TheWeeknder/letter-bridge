@@ -32,7 +32,7 @@ describe("game modes", () => {
   it("labels modes for buttons and headings", () => {
     expect(modeLabel(10)).toBe("10s");
     expect(modeLabel("sprint")).toBe("1 min sprint");
-    expect(modeLabel("zen")).toBe("Relaxed"); // the Zen mode is shown as "Relaxed"
+    expect(modeLabel("zen")).toBe("Classic"); // the Zen mode is shown as "Classic"
   });
 
   it("only the timed modes pass the network check (rooms never play Zen)", () => {

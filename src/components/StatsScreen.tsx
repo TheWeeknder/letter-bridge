@@ -28,18 +28,18 @@ type ScreenTab = StatsTab | "daily";
 /** Every tab, in order: the solo ones, then Daily. */
 const SCREEN_TABS: readonly ScreenTab[] = [...STATS_TABS, "daily"];
 
-/** The short name on each tab (the mode cards call Zen "Normal"). */
+/** The short name on each tab (the mode cards call Zen "Classic"). */
 function tabLabel(tab: ScreenTab): string {
   if (tab === "all") return "All";
   if (tab === "daily") return "Daily";
-  if (tab === "zen") return "Normal";
+  if (tab === "zen") return "Classic";
   return isSprint(tab) ? "Sprint" : `${tab}s`;
 }
 
 /** The heading inside the card. */
 function cardTitle(tab: StatsTab): string {
   if (tab === "all") return "All modes";
-  if (tab === "zen") return "Normal";
+  if (tab === "zen") return "Classic";
   return isSprint(tab) ? `Sprint · ${sprintLength()}` : `Survival · ${tab}s`;
 }
 

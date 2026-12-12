@@ -1,6 +1,6 @@
 "use client";
 // =============================================================================
-// DailyCard — the Daily Weld's card on the home page, above "Play solo"
+// DailyCard — the Daily Weld's card on the home page, above "Play classic"
 // (HomeNav puts it there and reads the day and your saved result).
 //
 //   not played today:  Daily Weld #42  [Today]

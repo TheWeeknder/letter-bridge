@@ -3,7 +3,7 @@
 // visitors who scroll before they play:
 //
 //   WaysToPlay    "Ways to play": the four ways in, one short row each:
-//                 Solo (Normal, no clock), Timed (Survival and Sprint),
+//                 Classic (no clock), Timed (Survival and Sprint),
 //                 the Daily Weld (with the squares key) and With friends
 //   HomeFaq       "Questions": four tap-to-open answers
 //   ClosingBlock  "A new Weld every day." + Play the Daily Weld, then
@@ -65,8 +65,8 @@ export function WaysToPlay() {
         Ways to play
       </h3>
       <ul className={LIST_CARD}>
-        <ModeRow lead="Solo." icon={<path d="M8 5v14l11-7z" />}>
-          Normal mode has no clock: take your time, and skip any pair you&apos;re stuck on.
+        <ModeRow lead="Classic." icon={<path d="M8 5v14l11-7z" />}>
+          No clock: take your time, and skip any pair you&apos;re stuck on.
         </ModeRow>
         <ModeRow
           lead="Timed."
@@ -79,7 +79,7 @@ export function WaysToPlay() {
           }
         >
           Survival: a fresh timer for every word, and one wrong word ends it. Sprint: one clock, {sprintDuration()}{" "}
-          long, for as many words as you can. Play solo or with friends; your best scores are saved on this device.
+          long, for as many words as you can. Play alone or with friends; your best scores are saved on this device.
         </ModeRow>
         <li className="flex gap-3 px-4 py-4 text-sm">
           {/* A calendar: one puzzle a day. */}
@@ -169,10 +169,10 @@ export function HomeFaq() {
           Everyone gets the same {pairs} pairs, so your first try is the fair one to compare on the board and for your
           streak. After that, Practice replays the same pairs as often as you like.
         </Question>
-        <Question question="What's the difference between solo and competitive?">
-          Solo is you against the clock (or no clock at all, in Normal), with your best scores saved on this device.
-          Competitive is a live room with friends: everyone gets the same letters at the same time, and your scores
-          are compared at the end.
+        <Question question="What's the difference between Classic and playing with friends?">
+          Classic is you on your own, with no clock (or against one, in the Timed modes), and your best scores saved
+          on this device. With friends is a live room: everyone gets the same letters at the same time, and your
+          scores are compared at the end.
         </Question>
       </ul>
     </section>

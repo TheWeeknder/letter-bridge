@@ -2,8 +2,8 @@
 // page.tsx — the landing page ("/"): what the game is, and the ways in.
 //
 //   Daily Weld card    -> /daily    (today's puzzle, the same for everyone)
-//   Play solo          -> /solo     (pick a mode: Normal, Survival or Sprint)
-//   Play competitive   -> /friends  (create a room or join one with a code)
+//   Play classic       -> /solo     (pick a mode: Classic, Survival or Sprint)
+//   Play with friends  -> /friends  (create a room or join one with a code)
 //
 // The top follows Wordle's start screen: the picture (the logo's symbol), a
 // big serif title, then a larger, full-strength description under it. It

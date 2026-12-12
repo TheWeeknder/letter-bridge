@@ -114,7 +114,7 @@ export const SPRINT_SECONDS = 60;
 /**
  * Skipping a pair in Sprint isn't free: it takes this many seconds off the
  * clock (solo and multiplayer). Skipping with less time left than this ends
- * the sprint. Relaxed (Zen) skips cost nothing: it has no clock.
+ * the sprint. Classic (Zen) skips cost nothing: it has no clock.
  */
 export const SKIP_PENALTY_SECONDS = 3;
 

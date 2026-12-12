@@ -174,7 +174,7 @@ Two more pieces live in their own files:
 | `StartCountdown` | The "3 · 2 · 1": each number in a round emerald badge (`size-countdown`, `INK_EDGE`, `shadow-stamp-lg`) that springs in from 1.6× with a −14° twist (a plain swap with reduce motion). Nothing else on screen; the answer box waits hidden and locked |
 | `ScoreCounter` | Serif points (`text-5xl`), a floating emerald "+N" after each word |
 | Opponent chips | `rounded-full bg-panel shadow-stamp-sm` + `INK_EDGE` |
-| Relaxed stopwatch | Time on this word in `text-2xl font-bold` (Atkinson, steady digits) with a `text-accent-text` stopwatch icon |
+| Classic stopwatch | Time on this word in `text-2xl font-bold` (Atkinson, steady digits) with a `text-accent-text` stopwatch icon |
 | High score board | `LIST_CARD`; the new row gets `bg-accent/15` and a `border-l-4 border-l-accent` bar |
 | QR code | Black on white (cameras need it), in a white `rounded-card` frame with `INK_EDGE` and `shadow-stamp-lg` |
 
@@ -184,7 +184,7 @@ Two more pieces live in their own files:
 - **Daily tab** (`DailyStatsCard`, last tab): the same card layout with Played · Current streak · Best streak, then Perfect days · Best score, and a "Perfect welds per day" chart (rows 7 down to 0, the latest day highlighted); its button is "Play today's" (→ `/daily`).
 
 ### Daily Weld (`/daily`)
-- **Home card** (`DailyCard`, inside `HomeNav`): a `CARD` above Play solo, serif title "Daily Weld #42". Not played: a tilted `STICKER` "Today", one line of copy and an emerald "Play daily challenge". Played: points, a small `RatingRow` with your board place ("#42 of 1,203", `text-sm text-muted`, right-aligned; left out when you're not on the board or it can't be reached), "Next Weld in 05:12:09" and a secondary "See today's result". **One emerald button at the top of the home page:** the daily's before you've played today, Play solo's after. (The closing block far below has its own emerald "Play the Daily Weld"; the two are never on screen together.)
+- **Home card** (`DailyCard`, inside `HomeNav`): a `CARD` above Play classic, serif title "Daily Weld #42". Not played: a tilted `STICKER` "Today", one line of copy and an emerald "Play daily challenge". Played: points, a small `RatingRow` with your board place ("#42 of 1,203", `text-sm text-muted`, right-aligned; left out when you're not on the board or it can't be reached), "Next Weld in 05:12:09" and a secondary "See today's result". **One emerald button at the top of the home page:** the daily's before you've played today, Play classic's after. (The closing block far below has its own emerald "Play the Daily Weld"; the two are never on screen together.)
 - **Home, below the fold** (`HomeSections`, `SiteFooter`): only seen when you scroll; the top still fits the screen. In order:
   - **"Ways to play":** a `SectionHeading`-style serif heading over a `LIST_CARD` with four rows (Solo, Timed, The Daily Weld with the `RatingKey`, With friends). Each row has a `RuleIcon` and a bold lead, in `text-sm`.
   - **"Questions":** a `LIST_CARD` of native `<details>` rows. The summary is `font-semibold`, tinted `bg-surface-muted` on hover, with an emerald "+" that turns 45° into "×" when open; the answer is `text-sm`.

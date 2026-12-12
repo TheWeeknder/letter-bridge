@@ -17,7 +17,7 @@
 // - The multiplayer waiting room (host only), with `selected`: tapping only
 //   CHOOSES (the host presses Start afterwards), so keys are paper coloured
 //   and the chosen one turns emerald. The room starts on 10s (see Lobby.tsx).
-// (Relaxed, the no-clock mode, is offered by ModeChoice instead; rooms never
+// (Classic, the no-clock mode, is offered by ModeChoice instead; rooms never
 // play it.)
 // =============================================================================
 

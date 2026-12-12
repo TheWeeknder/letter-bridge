@@ -10,9 +10,9 @@ Every correct word scores **one point per letter** ("soaps" = 5, "superheroes" =
 
 ## How to play
 
-The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and two buttons: **Play solo** and **Play competitive** (live rooms with friends). Scrolling down shows a short **Ways to play** (Solo, Timed, the Daily Weld, With friends), four tap-to-open **Questions**, a closing "A new Weld every day" with **Play the Daily Weld** and **Share Weld** (sends a friend the link), and a footer with links (including a short **Privacy** page, `/privacy`) and the word-list credits.
+The landing page has the **Daily Weld** card (see [below](#the-daily-weld)) and two buttons: **Play classic** and **Play with friends** (live rooms). Scrolling down shows a short **Ways to play** (Classic, Timed, the Daily Weld, With friends), four tap-to-open **Questions**, a closing "A new Weld every day" with **Play the Daily Weld** and **Share Weld** (sends a friend the link), and a footer with links (including a short **Privacy** page, `/privacy`) and the word-list credits.
 
-1. Choose **Play solo**, then pick **Relaxed** (no timer) or **Timed**, which opens the two timed modes, **Survival** and **Sprint** (see below).
+1. Choose **Play classic**, then pick **Classic** (no timer) or **Timed**, which opens the two timed modes, **Survival** and **Sprint** (see below).
 2. A quick **3 · 2 · 1** countdown gives you a moment to get ready (in multiplayer everyone's ends at the same moment). The letters and the clock appear when it's over.
 3. Type a word that **starts** with the first letter and **ends** with the second, then press Enter.
 
@@ -26,11 +26,11 @@ If you type a word that's **too short** (under 3 letters) or one you **already u
 
 **Sprint: 1 minute.** One clock for the whole game: find as many words as you can before it runs out. (Sprints used to last 30 seconds; Sprint bests from then were cleared, since they aren't comparable.) Mistakes never end a sprint. A wrong letter, a word that isn't in the dictionary, a too-short or a repeated word only shakes the box and tells you why. You stay on the same letters until you find a word, so a mistake just costs time. Stuck? In solo, **Skip** gives you new letters; the "Time's up!" screen shows how many pairs you skipped.
 
-**Relaxed: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Relaxed has no high scores, since there's no clock to compare against. (In the code this mode is called "zen".)
+**Classic: no timer (solo only).** Take as long as you like. Instead of a countdown, a timer counts **up** to show how long the current word is taking. Mistakes only shake the box. **Skip** gives you new letters (no points), and **Exit** ends the session with a short summary: your points, words found, longest word, your average time per word, and the total time you played. Classic has no high scores, since there's no clock to compare against. (In the code this mode is called "zen".)
 
 When a timed game ends you see your points, how many words you found and your longest one, plus a couple of words that would have worked. Your top 5 scores (by points) for each timed mode, with the words you used, are saved in your browser as high scores.
 
-**Your stats.** The chart icon in the top bar (or "See your stats" after a game) opens **/stats**: games played, your current and best **day streak** (days in a row with at least one solo game), pairs skipped, most words in a game, and a "Words per game" bar chart, with tabs for All, Normal, 10s, 5s, 3s and Sprint. It counts solo games only and lives in your browser, like the high scores. The last tab, **Daily**, has the Daily Weld's own numbers (see below); daily runs don't count in "All".
+**Your stats.** The chart icon in the top bar (or "See your stats" after a game) opens **/stats**: games played, your current and best **day streak** (days in a row with at least one solo game), pairs skipped, most words in a game, and a "Words per game" bar chart, with tabs for All, Classic, 10s, 5s, 3s and Sprint. It counts solo games only and lives in your browser, like the high scores. The last tab, **Daily**, has the Daily Weld's own numbers (see below); daily runs don't count in "All".
 
 ### The Daily Weld
 

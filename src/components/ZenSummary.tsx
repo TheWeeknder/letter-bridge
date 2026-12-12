@@ -1,6 +1,6 @@
 "use client";
 // =============================================================================
-// ZenSummary — what you see after pressing Exit in Relaxed mode (the code
+// ZenSummary — what you see after pressing Exit in Classic mode (the code
 // calls it "zen"): a calm recap instead of a "Game over".
 //
 // The big number is your POINTS, like the game-over screen. Under it, two

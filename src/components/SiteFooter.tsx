@@ -46,7 +46,7 @@ export function SiteFooter() {
     <footer className="shrink-0 border-t-2 border-foreground">
       <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-6 py-8 text-center text-sm">
         <p className="max-w-md text-balance">
-          {APP_NAME} is a free word game: type a word that starts and ends with the given letters. Play solo, take on
+          {APP_NAME} is a free word game: type a word that starts and ends with the given letters. Play Classic, take on
           the Daily {APP_NAME}, or race your friends live. No account or download needed.
         </p>
         <nav aria-label="Footer">
