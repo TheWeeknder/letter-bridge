@@ -7,23 +7,25 @@
 // starts:
 //
 //   Daily Weld #42  [Today]
-//   ▤ 7 pairs, easy → hard. One word for each, starting and ending with
-//     the pair's letters.
-//   ■ Longer words score more. Each pair has a HIDDEN average word length:
-//     beat it for a perfect weld (🟩), all 7 for a perfect day. Revealed
-//     when you're done.
+//   ▤ 7 pairs. Type a word that starts and ends with the given letters.
+//   ■ Longer words score more points.
 //       🟩 beat the average · 🟨 nearly there · ⬜ any other word
-//   ◷ 2 minutes for all 7, plus 1 skip. Skipped / unreached pairs score 0.
-//   ★ Only your first run counts for the board, your streak and share card.
+//   ★ Beat the average. Each pair has a hidden one.
+//   ◷ 2 minutes for all 7, plus 1 skip.
 //   [ Start ]   Not now
+//
+// WHY so short: it's read just before the clock starts, so only what you
+// need to play. The finer points (points per letter, perfect days, the
+// board) are in the home page's Questions and on the results screen.
 //
 // With `onStart` it shows Start (begins the 3 · 2 · 1) and Not now. Without
 // it (the "How it works" link after you've played) it just has "Got it".
 // With `archive` (a past puzzle on /daily/archive/N) the sticker says
-// "Archive" and the last rule says archive games never count.
+// "Archive" and a fifth rule says archive games never count (not obvious
+// on a past puzzle, so it's the one extra line).
 // The numbers come from config.ts, so the text never goes out of date. The
 // icons and the squares key come from RuleParts, shared with the home page's
-// "How it works", so the two always explain the squares the same way.
+// "Ways to play", so the two always explain the squares the same way.
 // =============================================================================
 
 import { DAILY_SECONDS, DAILY_SKIPS, DAILY_TIER_PLAN } from "@/lib/game/config";
@@ -54,13 +56,12 @@ export function DailyRulesDialog({ open, number, onClose, onStart, archive = fal
 
       <ul className="flex flex-col gap-3.5 text-left text-sm">
         <li className="flex gap-3">
-          {/* Steps going up: easy to hard. */}
+          {/* Steps going up: the pairs, one after another. */}
           <RuleIcon>
             <path d="M3 20h4v-5h4v-5h4V5h6" />
           </RuleIcon>
           <span>
-            <strong>{pairs} pairs, easy → hard.</strong> Type one word for each: it has to start and end with the
-            pair&apos;s letters.
+            <strong>{pairs} pairs.</strong> Type a word that starts and ends with the given letters.
           </span>
         </li>
         <li className="flex gap-3">
@@ -69,16 +70,22 @@ export function DailyRulesDialog({ open, number, onClose, onStart, archive = fal
             <path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4" />
           </RuleIcon>
           <span className="flex flex-col gap-1.5">
-            <span>
-              <strong>Longer words score more:</strong> a point per letter. Each pair has a hidden average word
-              length. Beat it for a perfect weld, and beat all {pairs} for a perfect day. You&apos;ll see the
-              averages when you&apos;re done.
-            </span>
+            <strong>Longer words score more points.</strong>
             {/* The squares, drawn the same as on the results screen. */}
             <RatingKey />
           </span>
         </li>
         <li className="flex gap-3">
+          {/* A star: your goal. */}
+          <RuleIcon>
+            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+          </RuleIcon>
+          <span>
+            <strong>Beat the average.</strong> Each pair has an average word length revealed in the end.
+          </span>
+        </li>
+        <li className="flex gap-3">
+          {/* A stopwatch. */}
           <RuleIcon>
             <path d="M10 2h4M12 14l3-3" />
             <circle cx="12" cy="14" r="8" />
@@ -87,26 +94,22 @@ export function DailyRulesDialog({ open, number, onClose, onStart, archive = fal
             <strong>
               {minutes} minutes for all {pairs},
             </strong>{" "}
-            plus {DAILY_SKIPS} skip. Skipped pairs, and any you don&apos;t reach in time, score 0.
+            plus {DAILY_SKIPS} skip.
           </span>
         </li>
-        <li className="flex gap-3">
-          {/* A star: the run that counts. */}
-          <RuleIcon>
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
-          </RuleIcon>
-          {archive ? (
+        {archive && (
+          <li className="flex gap-3">
+            {/* An archive box: a past puzzle. */}
+            <RuleIcon>
+              <rect x="3" y="4" width="18" height="5" rx="1" />
+              <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+            </RuleIcon>
             <span>
               <strong>Archive games don&apos;t count</strong> for the board or your streak. Your best score for this
               puzzle is kept on this device.
             </span>
-          ) : (
-            <span>
-              <strong>Only your first run counts</strong> for the board, your streak and your share card. Practise as
-              much as you like after.
-            </span>
-          )}
-        </li>
+          </li>
+        )}
       </ul>
 
       {onStart ? (
