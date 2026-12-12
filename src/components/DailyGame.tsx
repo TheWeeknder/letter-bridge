@@ -13,7 +13,8 @@
 //                   countdown to tomorrow's puzzle, your words, and
 //                   yesterday's best words. "How it works" reopens the rules.
 //   (from puzzle #2 on, both screens also link to the ARCHIVE of past
-//   puzzles: /daily/archive, see DailyArchive.)
+//   puzzles: /daily/archive, see DailyArchive. On the result it sits beside
+//   "How it works": How it works | Past puzzles.)
 //   practice     -> that practice run's result. It never changes the
 //                   official result or the streak; only the day's best
 //                   practice score is remembered.
@@ -213,10 +214,19 @@ export function DailyGame() {
               </Button>
               <p className="text-sm text-muted">Same pairs, as often as you like. Practice never changes your result.</p>
               <NextWeldCountdown big />
-              <button type="button" className={QUIET_BUTTON} onClick={() => setHowItWorksOpen(true)}>
-                How it works
-              </button>
-              {archiveLink}
+              {/* The two quiet links side by side, a thin bar between (like the
+                  footer's "·"). Puzzle #1 has no archive yet: just How it works. */}
+              <div className="flex items-center justify-center gap-1">
+                <button type="button" className={QUIET_BUTTON} onClick={() => setHowItWorksOpen(true)}>
+                  How it works
+                </button>
+                {archiveLink && (
+                  <>
+                    <span className="h-5 w-0.5 rounded-full bg-line" aria-hidden />
+                    {archiveLink}
+                  </>
+                )}
+              </div>
               <DailyBoard
                 status={board.status}
                 view={board.view}
